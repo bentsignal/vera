@@ -57,7 +57,11 @@ async function homePds({ jwksRedirect }: { jwksRedirect?: string } = {}) {
           ? input.href
           : input.url,
     );
-    if (url.hostname === "cloudflare-dns.com") {
+    // Both DNS resolvers discovery asks give the same answers.
+    if (
+      url.hostname === "cloudflare-dns.com" ||
+      url.hostname === "dns.google"
+    ) {
       const type = url.searchParams.get("type");
       return Promise.resolve(
         Response.json({
