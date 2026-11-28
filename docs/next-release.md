@@ -122,5 +122,5 @@ Every attachment now has one limit, 50 MB, and each account can upload
 2 GB in any 24 hours. Nothing to set up; this is a check.
 
 **Verify:** on production, send a PDF between 20 and 50 MB (it goes), and
-pick a file over 50 MB (the app says "You can send files up to 50.0 MB"
+pick a file over 50 MB (the app says "You can send files up to 50 MB"
 when it's picked, before anything uploads).

@@ -13,7 +13,9 @@ export class TooLargeError extends AttachmentError {}
 export class LimitReachedError extends AttachmentError {}
 
 export function limitsSentence() {
-  return `You can send files up to ${formatBytes(MAX_UPLOAD_BYTES)}.`;
+  // "50 MB", not "50.0 MB".
+  const limit = formatBytes(MAX_UPLOAD_BYTES).replace(".0 ", " ");
+  return `You can send files up to ${limit}.`;
 }
 
 function errorCode(data: unknown) {
