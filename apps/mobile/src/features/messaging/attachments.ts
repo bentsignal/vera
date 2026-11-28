@@ -206,7 +206,7 @@ async function pickFiles() {
 function problemWith(file: StagedFile) {
   // A photo or video that's too big shrinks to fit as it sends, if this
   // build can.
-  if (!needsShrinking(file) && file.size > MAX_UPLOAD_BYTES[file.kind]) {
+  if (!needsShrinking(file) && file.size > MAX_UPLOAD_BYTES) {
     return {
       message: `This ${KIND_NOUN[file.kind]} is ${formatBytes(file.size)}. ${limitsSentence()}`,
       title: "Too Big to Send",

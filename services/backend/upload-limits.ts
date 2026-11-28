@@ -3,12 +3,8 @@
 // picked instead of failing after the person taps Send. Plain functions, so
 // they can be tested without Convex (the PDS side is convex/files.ts).
 
-/** The largest upload for each kind of attachment, in bytes. */
-export const MAX_UPLOAD_BYTES = {
-  file: 20_000_000,
-  image: 10_000_000,
-  video: 50_000_000,
-};
+/** The largest upload, of any kind of attachment, in bytes. */
+export const MAX_UPLOAD_BYTES = 50_000_000;
 
 /**
  * The longest video the app lets you send. Only the app checks it, when a
@@ -16,7 +12,7 @@ export const MAX_UPLOAD_BYTES = {
  */
 export const MAX_VIDEO_SECONDS = 60;
 
-export type UploadKind = keyof typeof MAX_UPLOAD_BYTES;
+export type UploadKind = "file" | "image" | "video";
 
 /** The most one account can upload in any `UPLOAD_WINDOW_MS`. */
 export const UPLOAD_WINDOW_BYTES = 2_000_000_000;
@@ -34,8 +30,8 @@ export const MAX_UNCHECKED_UPLOADS = 40;
  * app didn't know it: app versions before 2026-10 always sent 0 for a
  * video's poster frame, and turning those away made every video fail.
  */
-export function uploadSizeAllowed(kind: UploadKind, size: number) {
-  return Number.isFinite(size) && size >= 0 && size <= MAX_UPLOAD_BYTES[kind];
+export function uploadSizeAllowed(size: number) {
+  return Number.isFinite(size) && size >= 0 && size <= MAX_UPLOAD_BYTES;
 }
 
 /** One upload an account started, as the PDS counts it. */
@@ -44,16 +40,16 @@ export interface UploadRecord {
   bytes: number;
   checked: boolean;
   createdAt: number;
-  /** It came out bigger than its kind allows, so it was deleted. */
+  /** It came out bigger than the limit, so it was deleted. */
   oversize?: boolean;
 }
 
 /**
- * What an upload counts for before it's checked: its size, or the most its
- * kind allows when the app didn't say.
+ * What an upload counts for before it's checked: its size, or the limit
+ * when the app didn't say.
  */
-export function reservedBytes(kind: UploadKind, size: number) {
-  return size > 0 ? size : MAX_UPLOAD_BYTES[kind];
+export function reservedBytes(size: number) {
+  return size > 0 ? size : MAX_UPLOAD_BYTES;
 }
 
 export type UploadRefusal = "UPLOAD_LIMIT_REACHED" | "UPLOAD_TOO_LARGE";
@@ -64,11 +60,10 @@ export type UploadRefusal = "UPLOAD_LIMIT_REACHED" | "UPLOAD_TOO_LARGE";
  */
 export function uploadRefusal(
   recent: readonly UploadRecord[],
-  kind: UploadKind,
   size: number,
   now: number,
 ): UploadRefusal | null {
-  if (!uploadSizeAllowed(kind, size)) return "UPLOAD_TOO_LARGE";
+  if (!uploadSizeAllowed(size)) return "UPLOAD_TOO_LARGE";
   const inWindow = recent.filter(
     (upload) => upload.createdAt > now - UPLOAD_WINDOW_MS,
   );
@@ -83,15 +78,15 @@ export function uploadRefusal(
     return "UPLOAD_LIMIT_REACHED";
   }
   const used = inWindow.reduce((total, upload) => total + upload.bytes, 0);
-  if (used + reservedBytes(kind, size) > UPLOAD_WINDOW_BYTES) {
+  if (used + reservedBytes(size) > UPLOAD_WINDOW_BYTES) {
     return "UPLOAD_LIMIT_REACHED";
   }
   return null;
 }
 
 /** Whether an upload that landed at `actual` bytes has to go. */
-export function uploadOversize(kind: UploadKind, actual: number) {
-  return actual > MAX_UPLOAD_BYTES[kind];
+export function uploadOversize(actual: number) {
+  return actual > MAX_UPLOAD_BYTES;
 }
 
 /**

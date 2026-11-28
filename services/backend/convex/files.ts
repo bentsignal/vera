@@ -3,7 +3,6 @@ import { ConvexError, v } from "convex/values";
 import type { ActionCtx, MutationCtx } from "./_generated/server";
 import {
   localAccountId,
-  MAX_UPLOAD_BYTES,
   reservedBytes,
   UPLOAD_WINDOW_MS,
   uploadContentType,
@@ -36,7 +35,7 @@ import { requireEnvironment } from "./lib";
 // (upload-limits.ts) from the moment its address is made. The app uploads
 // straight to bunny.net, which doesn't hold an upload to the size it was
 // signed for, so each one is checked once it lands and deleted if it's
-// bigger than its kind allows.
+// bigger than the limit.
 
 const kind = v.union(v.literal("image"), v.literal("video"), v.literal("file"));
 
@@ -129,14 +128,13 @@ export const reserve = internalMutation({
       .collect();
     const refusal = uploadRefusal(
       recent.map((upload) => ({ ...upload, createdAt: upload._creationTime })),
-      kind,
       size,
       now,
     );
     if (refusal !== null) throw new ConvexError({ code: refusal });
     const uploadId = await ctx.db.insert("uploads", {
       accountId,
-      bytes: reservedBytes(kind, size),
+      bytes: reservedBytes(size),
       checked: false,
       kind,
       path,
@@ -172,7 +170,7 @@ export const settle = internalMutation({
 
 /**
  * Looks at an upload once it should have landed: records its real size,
- * and deletes it if it's bigger than its kind allows.
+ * and deletes it if it's bigger than the limit.
  */
 export const check = internalAction({
   args: { attempt: v.number(), uploadId: v.id("uploads") },
@@ -209,7 +207,7 @@ export const check = internalAction({
       });
       return;
     }
-    const oversize = uploadOversize(upload.kind, size);
+    const oversize = uploadOversize(size);
     if (oversize) await deleteStorageObject(storage, upload.path);
     await ctx.runMutation(internal.files.settle, {
       bytes: size,
@@ -222,11 +220,12 @@ export const check = internalAction({
 /** Turns a finished Convex storage upload into a public URL. */
 export const completeUpload = mutation({
   args: {
-    // Sent by app versions from 2026-11; older ones get the largest limit.
+    // Sent by app versions from 2026-11 while kinds had their own limits;
+    // there's one limit now, so it's accepted and unused.
     kind: v.optional(kind),
     storageId: v.id("_storage"),
   },
-  handler: async (ctx, { kind: uploadKind, storageId }) => {
+  handler: async (ctx, { storageId }) => {
     const accountId = await requireLocalAccount(ctx);
     const file = await ctx.db.system.get(storageId);
     if (file === null) throw new ConvexError({ code: "UPLOAD_NOT_FOUND" });
@@ -244,11 +243,7 @@ export const completeUpload = mutation({
         ),
       )
       .first();
-    const oversize =
-      file.size >
-      (uploadKind === undefined
-        ? Math.max(...Object.values(MAX_UPLOAD_BYTES))
-        : MAX_UPLOAD_BYTES[uploadKind]);
+    const oversize = uploadOversize(file.size);
     if (pending !== null) {
       await ctx.db.patch(pending._id, {
         bytes: file.size,

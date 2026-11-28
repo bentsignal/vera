@@ -113,3 +113,14 @@ curl -sI https://media.vera.chat/<path of a recent photo> | grep -i 'content-\|n
 A PDF attachment's URL answers with no `content-disposition` and no
 `content-security-policy`, and opens in a browser. Any other file (a
 `.txt`, say) answers with `content-disposition: attachment`.
+
+## Check the new upload limit after shipping
+
+**When:** after the backend deploy and the update.
+
+Every attachment now has one limit, 50 MB, and each account can upload
+2 GB in any 24 hours. Nothing to set up; this is a check.
+
+**Verify:** on production, send a PDF between 20 and 50 MB (it goes), and
+pick a file over 50 MB (the app says "You can send files up to 50.0 MB"
+when it's picked, before anything uploads).

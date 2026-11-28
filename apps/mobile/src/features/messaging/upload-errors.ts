@@ -13,7 +13,7 @@ export class TooLargeError extends AttachmentError {}
 export class LimitReachedError extends AttachmentError {}
 
 export function limitsSentence() {
-  return `You can send videos up to ${formatBytes(MAX_UPLOAD_BYTES.video)}, photos up to ${formatBytes(MAX_UPLOAD_BYTES.image)}, and other files up to ${formatBytes(MAX_UPLOAD_BYTES.file)}.`;
+  return `You can send files up to ${formatBytes(MAX_UPLOAD_BYTES)}.`;
 }
 
 function errorCode(data: unknown) {

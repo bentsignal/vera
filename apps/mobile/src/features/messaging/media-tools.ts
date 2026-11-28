@@ -78,8 +78,8 @@ interface Sendable {
 /** Whether a file shrinks before it uploads, in this build. */
 export function needsShrinking(file: Sendable) {
   if (tools === null) return false;
-  if (file.kind === "video") return videoOverCap(file, MAX_UPLOAD_BYTES.video);
-  if (file.kind === "image") return photoOverCap(file, MAX_UPLOAD_BYTES.image);
+  if (file.kind === "video") return videoOverCap(file, MAX_UPLOAD_BYTES);
+  if (file.kind === "image") return photoOverCap(file, MAX_UPLOAD_BYTES);
   return false;
 }
 
@@ -122,7 +122,7 @@ async function shrinkVideo(
   file: Sendable,
   onProgress: (fraction: number) => void,
 ) {
-  const limit = MAX_UPLOAD_BYTES.video;
+  const limit = MAX_UPLOAD_BYTES;
   const first = videoBitrate(file.durationMs, limit, MAX_VIDEO_SECONDS * 1000);
   const result = await shrinkVideoOnce(module, file.uri, first, onProgress);
   if (fits(result, limit)) return result;
@@ -161,7 +161,7 @@ export async function fitForUpload<File extends Sendable>(
     file.kind === "video"
       ? await shrinkVideo(tools, file, onProgress)
       : await shrinkPhoto(tools, file.uri);
-  if (shrunk === null || shrunk.size > MAX_UPLOAD_BYTES[file.kind]) {
+  if (shrunk === null || shrunk.size > MAX_UPLOAD_BYTES) {
     throw new TooLargeError(limitsSentence());
   }
   const video = file.kind === "video";
