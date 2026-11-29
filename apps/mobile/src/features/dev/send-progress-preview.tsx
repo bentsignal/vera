@@ -5,8 +5,9 @@ import Svg, { Defs, LinearGradient, Path, Rect, Stop } from "react-native-svg";
 import { SymbolView } from "expo-symbols";
 import { useCSSVariable } from "uniwind";
 
-import type { ProgressStyle } from "./send-progress-styles";
-import { SendProgress, STYLES } from "./send-progress-styles";
+import type { ProgressStyle } from "./send-progress-list";
+import { STYLES } from "./send-progress-list";
+import { SendProgress } from "./send-progress-styles";
 
 // Development only: `/dev-send-progress`, every progress style on a photo,
 // a video and a file, in bubbles and stacked, with made-up progress that

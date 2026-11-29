@@ -6,6 +6,8 @@ import Animated, {
 } from "react-native-reanimated";
 import Svg, { Circle, Rect } from "react-native-svg";
 
+import type { ProgressStyle } from "./send-progress-list";
+
 // Development only, for choosing how a send shows its progress (the
 // `/dev-send-progress` screen). One progress covers the whole send:
 // coming down from iCloud, shrinking, then uploading. Remove with the
@@ -13,16 +15,6 @@ import Svg, { Circle, Rect } from "react-native-svg";
 
 const AnimatedCircle = Animated.createAnimatedComponent(Circle);
 const AnimatedRect = Animated.createAnimatedComponent(Rect);
-
-export type ProgressStyle = "bar" | "pie" | "reveal" | "ring" | "trace";
-
-export const STYLES = [
-  { key: "bar", name: "1. Edge bar" },
-  { key: "ring", name: "2. Ring" },
-  { key: "reveal", name: "3. Reveal" },
-  { key: "trace", name: "4. Border trace" },
-  { key: "pie", name: "5. Corner pie" },
-] as const satisfies readonly { key: ProgressStyle; name: string }[];
 
 export interface ProgressProps {
   readonly accent: string;
