@@ -95,6 +95,11 @@ export function DeveloperSection() {
         variant="text"
         onPress={() => void openLongThread()}
       />
+      <Button
+        label="Send Progress Styles"
+        variant="text"
+        onPress={() => router.push("/dev-send-progress")}
+      />
       <ServerAnswersRow />
       <Button
         label="Forget Saved Conversations"
