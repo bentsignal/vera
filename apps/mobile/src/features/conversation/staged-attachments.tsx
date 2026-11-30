@@ -1,4 +1,4 @@
-import { Keyboard, Text, View } from "react-native";
+import { ActivityIndicator, Keyboard, Text, View } from "react-native";
 import Animated, {
   FadeIn,
   FadeOut,
@@ -8,10 +8,12 @@ import Animated, {
   ZoomIn,
   ZoomOut,
 } from "react-native-reanimated";
+import Svg, { Circle } from "react-native-svg";
 import { Image } from "expo-image";
 import { useRouter } from "expo-router";
 
 import type { StagedFile } from "~/features/messaging/attachments";
+import type { IncomingItem } from "~/features/messaging/incoming-media";
 import { GesturePressable } from "~/components/gesture-pressable";
 import { SymbolIcon } from "~/components/symbol-icon";
 import { formatBytes, formatDuration } from "~/lib/format";
@@ -22,16 +24,16 @@ const GAP = 8;
 const STRIP_HEIGHT = TILE + GAP;
 
 function RemoveButton({
-  file,
+  label,
   onPress,
 }: {
-  file: StagedFile;
+  label: string;
   onPress: () => void;
 }) {
   return (
     <GesturePressable
       accessibilityRole="button"
-      accessibilityLabel={`Remove ${file.name}`}
+      accessibilityLabel={label}
       onPress={onPress}
       hitSlop={8}
       className="absolute top-1 right-1 size-[22px] items-center justify-center rounded-full bg-black/60"
@@ -125,6 +127,71 @@ function FileTile({ file }: { file: StagedFile }) {
   );
 }
 
+const RING = 28;
+const RING_STROKE = 3;
+
+/** How far along an item on its way is: a ring that fills, or a spinner. */
+function Arriving({ progress }: { progress: number | null }) {
+  if (progress === null) return <ActivityIndicator color="#ffffff" />;
+  const radius = (RING - RING_STROKE) / 2;
+  const length = 2 * Math.PI * radius;
+  return (
+    <Svg
+      width={RING}
+      height={RING}
+      style={{ transform: [{ rotate: "-90deg" }] }}
+    >
+      <Circle
+        cx={RING / 2}
+        cy={RING / 2}
+        r={radius}
+        stroke="rgba(255,255,255,0.35)"
+        strokeWidth={RING_STROKE}
+        fill="none"
+      />
+      <Circle
+        cx={RING / 2}
+        cy={RING / 2}
+        r={radius}
+        stroke="#ffffff"
+        strokeWidth={RING_STROKE}
+        strokeLinecap="round"
+        strokeDasharray={length}
+        strokeDashoffset={length * (1 - progress)}
+        fill="none"
+      />
+    </Svg>
+  );
+}
+
+/**
+ * A photo or video still coming over (from iCloud, say): how far along it
+ * is, and a button that stops it.
+ */
+function IncomingTile({
+  item,
+  onCancel,
+}: {
+  item: IncomingItem;
+  onCancel: () => void;
+}) {
+  return (
+    <Animated.View
+      entering={FadeIn.duration(160)}
+      exiting={FadeOut.duration(120)}
+    >
+      <View
+        accessibilityLabel={`${item.kind === "video" ? "Video" : "Photo"} loading`}
+        className="items-center justify-center overflow-hidden rounded-xl bg-neutral-500"
+        style={{ borderCurve: "continuous", height: TILE, width: TILE }}
+      >
+        <Arriving progress={item.progress} />
+      </View>
+      <RemoveButton label={`Cancel ${item.name}`} onPress={onCancel} />
+    </Animated.View>
+  );
+}
+
 function StagedTile({
   file,
   onRemove,
@@ -148,7 +215,7 @@ function StagedTile({
         ) : (
           <MediaTile file={file} />
         )}
-        <RemoveButton file={file} onPress={onRemove} />
+        <RemoveButton label={`Remove ${file.name}`} onPress={onRemove} />
       </Animated.View>
     </Animated.View>
   );
@@ -157,17 +224,23 @@ function StagedTile({
 /**
  * What's attached to the message being written, above its text: photo and
  * video thumbnails and file chips, each with a remove button. It opens and
- * closes with its first and last item, and shows nothing while a picker is
- * open: items appear once they're ready to send.
+ * closes with its first and last item. Photos and videos still coming over
+ * show their progress, with a button to stop them.
  */
 export function StagedAttachments({
   files,
+  incoming,
   onRemove,
+  onCancel,
 }: {
   files: readonly StagedFile[];
+  /** Photos and videos still coming over, shown after the rest. */
+  incoming: readonly IncomingItem[];
   onRemove: (id: string) => void;
+  onCancel: (id: string) => void;
 }) {
-  const open = files.length > 0;
+  const items = [...files, ...incoming];
+  const open = items.length > 0;
   const style = useAnimatedStyle(() => ({
     // eslint-disable-next-line vera/no-layout-animation -- Known: re-lays out the composer, and the list under it, on each frame; to be fixed in its own PR.
     height: withTiming(open ? STRIP_HEIGHT : 0, { duration: 220 }),
@@ -177,11 +250,15 @@ export function StagedAttachments({
     <Animated.View style={[{ overflow: "hidden" }, style]}>
       <Animated.FlatList
         horizontal
-        data={files}
-        keyExtractor={(file) => file.id}
-        renderItem={({ item }) => (
-          <StagedTile file={item} onRemove={() => onRemove(item.id)} />
-        )}
+        data={items}
+        keyExtractor={(item) => item.id}
+        renderItem={({ item }) =>
+          "progress" in item ? (
+            <IncomingTile item={item} onCancel={() => onCancel(item.id)} />
+          ) : (
+            <StagedTile file={item} onRemove={() => onRemove(item.id)} />
+          )
+        }
         itemLayoutAnimation={LinearTransition.duration(200)}
         showsHorizontalScrollIndicator={false}
         keyboardShouldPersistTaps="always"

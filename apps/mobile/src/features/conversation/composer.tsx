@@ -327,6 +327,7 @@ export function Composer({
           {editing === undefined && <AttachMenu onPick={onPick} />}
           <GlassField {...glass} minHeight={CONTROL}>
             <FieldTop
+              draftKey={draftKey}
               edit={edit}
               replyingTo={replyingTo}
               onCancelReply={() => onCancelReply?.()}

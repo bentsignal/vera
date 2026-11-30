@@ -5,10 +5,39 @@ import ExpoModulesCore
 /// so builds without it send media as picked and open files in a browser.
 public class MediaToolsModule: Module {
   private let preview = FilePreview()
+  private let picker = LibraryPicker()
 
   public func definition() -> ModuleDefinition {
     Name("VeraMediaTools")
-    Events("onProgress")
+    Events("onProgress", "onPickProgress", "onPickReady", "onPickFailed")
+
+    OnCreate {
+      self.picker.onProgress = { [weak self] id, fraction in
+        self?.sendEvent("onPickProgress", ["fraction": fraction, "id": id])
+      }
+      self.picker.onReady = { [weak self] id, file in
+        self?.sendEvent("onPickReady", ["file": file, "id": id])
+      }
+      self.picker.onFailed = { [weak self] id, message in
+        self?.sendEvent("onPickFailed", ["id": id, "message": message])
+      }
+    }
+
+    // Opens the photo library picker; answers as soon as it closes (see
+    // LibraryPicker), with an empty list when cancelled.
+    AsyncFunction("pickLibraryAsync") { (limit: Int, promise: Promise) in
+      guard let presenter = self.appContext?.utilities?.currentViewController() else {
+        promise.resolve(nil)
+        return
+      }
+      self.picker.present(limit: limit, from: presenter) { items in
+        promise.resolve(items)
+      }
+    }.runOnQueue(.main)
+
+    AsyncFunction("cancelPickAsync") { (id: String) in
+      self.picker.cancel(id)
+    }
 
     AsyncFunction("shrinkVideoAsync") { (options: VideoOptions, promise: Promise) in
       Task {

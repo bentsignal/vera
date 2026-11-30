@@ -54,7 +54,7 @@ async function sizeOf(uri: string, reported: number | null | undefined) {
   return reported ?? 0;
 }
 
-async function posterFor(uri: string) {
+export async function posterFor(uri: string) {
   const frame = await VideoThumbnails.getThumbnailAsync(uri, {
     quality: 0.7,
     time: 0,
@@ -126,7 +126,7 @@ function videoLimit() {
   return minutes === 1 ? "1 minute" : `${minutes} minutes`;
 }
 
-const TOO_LONG = {
+export const TOO_LONG = {
   message: `Videos can be up to ${videoLimit()} long.`,
   title: "Video Too Long",
 };
@@ -203,7 +203,7 @@ async function pickFiles() {
 }
 
 /** Why a picked file can't be sent, in words for the person. */
-function problemWith(file: StagedFile) {
+export function problemWith(file: StagedFile) {
   // A photo or video that's too big shrinks to fit as it sends, if this
   // build can.
   if (!needsShrinking(file) && file.size > MAX_UPLOAD_BYTES) {
