@@ -232,6 +232,7 @@ final class FileView: UIView {
   private let glyph = UIImageView()
   private let name = TextView()
   private let size = TextView()
+  private let pie = PieView(backdrop: false)
 
   override init(frame: CGRect) {
     super.init(frame: frame)
@@ -245,11 +246,12 @@ final class FileView: UIView {
     icon.addSubview(glyph)
     addSubview(name)
     addSubview(size)
+    addSubview(pie)
   }
 
   required init?(coder: NSCoder) { fatalError() }
 
-  func set(name: TextBox, size: TextBox, icon frame: CGRect, theme: Theme) {
+  func set(name: TextBox, size: TextBox, icon frame: CGRect, uploadId: String?, theme: Theme) {
     backgroundColor = theme.bubbleIncoming
     icon.backgroundColor = theme.accent
     glyph.tintColor = theme.onAccent
@@ -259,6 +261,10 @@ final class FileView: UIView {
     self.name.frame = name.frame
     self.size.text = size.string
     self.size.frame = size.frame
+    // While it uploads, its corner pie over the end of the card.
+    pie.color = theme.accent
+    pie.uploadId = uploadId
+    pie.center = CGPoint(x: bounds.width - 12 - PieView.size / 2, y: bounds.height / 2)
   }
 }
 

@@ -144,7 +144,8 @@ class AvatarView(context: Context, private val units: Units) : FixedImageView(co
 /**
  * A photo or a video's poster, its size known before it loads, with
  * rounded corners on the fill color until it does. Videos get a play
- * badge and their length.
+ * badge and their length, and anything sending its corner pie
+ * (UploadPies).
  */
 class MediaView(context: Context, private val units: Units) : FixedImageView(context) {
   var item: MediaItem? = null
@@ -161,7 +162,8 @@ class MediaView(context: Context, private val units: Units) : FixedImageView(con
   }
   private val triangle = Path()
   private var duration: String? = null
-  private var pulse: ValueAnimator? = null
+  /** Drawn only on its own: a group's covers and the like pass false. */
+  var showsPie = true
 
   init {
     scaleType = ScaleType.CENTER_CROP
@@ -172,6 +174,7 @@ class MediaView(context: Context, private val units: Units) : FixedImageView(con
       }
     }
     importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+    UploadPies.attach(this)
   }
 
   /**
@@ -207,54 +210,13 @@ class MediaView(context: Context, private val units: Units) : FixedImageView(con
   fun bind(item: MediaItem, theme: Theme, images: Images) {
     val previous = this.item
     this.item = item
-    tracePulse { "rebind previousUploading=${previous?.uploading}" }
     setBackgroundColor(theme.fill)
     if (previous?.shownUrl != item.shownUrl || drawable == null) {
       images.load(this, item.shownUrl, widthPx, heightPx)
     }
     duration = item.durationSeconds?.let { formatDuration(it) }
     durationText.textSize = units.sp(theme.caption.size)
-    if (item.uploading) startPulse("bind") else stopPulse("notUploading")
     invalidate()
-  }
-
-  private fun startPulse(reason: String) {
-    if (pulse != null) return
-    pulse = ValueAnimator.ofFloat(0.8f, 1f).apply {
-      duration = 1400
-      repeatMode = ValueAnimator.REVERSE
-      repeatCount = ValueAnimator.INFINITE
-      addUpdateListener { imageAlpha = ((it.animatedValue as Float) * 255).toInt() }
-      start()
-    }
-    tracePulse { "START reason=$reason" }
-  }
-
-  private fun stopPulse(reason: String) {
-    if (pulse != null) tracePulse { "STOP reason=$reason" }
-    pulse?.cancel()
-    pulse = null
-    imageAlpha = 255
-  }
-
-  override fun onDetachedFromWindow() {
-    super.onDetachedFromWindow()
-    tracePulse { "detach" }
-    stopPulse("detach")
-  }
-
-  override fun onAttachedToWindow() {
-    super.onAttachedToWindow()
-    tracePulse { "attach" }
-    if (item?.uploading == true) startPulse("attach")
-  }
-
-  // Lifetime events only, never frames, content, IDs or URLs. Inlining keeps
-  // the disabled path free of diagnostic strings/closures and per-view state.
-  private inline fun tracePulse(event: () -> String) = mediaUploadTrace(this) {
-    "${event()} view=${System.identityHashCode(this)} uploading=${item?.uploading} pulse=${pulse != null} " +
-      "attached=$isAttachedToWindow shown=$isShown bounds=$left,$top,$right,$bottom " +
-      "drawable=${drawable?.javaClass?.simpleName} hardware=$isHardwareAccelerated layer=$layerType"
   }
 
   override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
@@ -263,6 +225,10 @@ class MediaView(context: Context, private val units: Units) : FixedImageView(con
 
   override fun onDraw(canvas: Canvas) {
     super.onDraw(canvas)
+    if (showsPie) {
+      val corner = units.pxf(8f) + units.pxf(12f)
+      drawPie(canvas, units, item?.id, width - corner, height - corner, 0xFFFFFFFF.toInt(), backdrop = true)
+    }
     if (item?.isVideo != true) return
     val cx = width / 2f
     val cy = height / 2f

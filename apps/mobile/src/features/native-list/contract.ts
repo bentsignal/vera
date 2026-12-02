@@ -227,6 +227,12 @@ export interface FileBlock extends BlockBase {
   /** "2.4 MB". */
   readonly sizeLabel: string;
   readonly url: string;
+  /**
+   * While it's sent from this device: the ID its corner pie goes by
+   * (`setUploadProgress`, on `uploadPie` binaries). A media item's is its
+   * `id`.
+   */
+  readonly uploadId?: string;
 }
 
 export interface LinkCardBlock extends BlockBase {

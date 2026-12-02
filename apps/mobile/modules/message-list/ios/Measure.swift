@@ -151,7 +151,7 @@ enum PartContent {
   case media(MediaItem, radius: CGFloat)
   case carousel(CarouselLayout)
   case deck(DeckLayout)
-  case file(name: TextBox, size: TextBox, icon: CGRect, url: String)
+  case file(name: TextBox, size: TextBox, icon: CGRect, url: String, uploadId: String?)
   case linkCard(LinkCardLayout)
   /// A reply's quote card (bubbles).
   case quote(author: TextBox, text: TextBox, thumbnail: CGRect?, thumbnailUrl: URL?, messageId: String)
@@ -594,8 +594,8 @@ struct Measurer {
           }
           content = .deck(deck)
         }
-      case let .file(name, sizeLabel, url, _):
-        let card = fileCard(name: name, sizeLabel: sizeLabel, url: url, width: min(Metrics.cardWidth, available))
+      case let .file(name, sizeLabel, url, _, uploadId):
+        let card = fileCard(name: name, sizeLabel: sizeLabel, url: url, uploadId: uploadId, width: min(Metrics.cardWidth, available))
         size = CGSize(width: min(Metrics.cardWidth, available), height: card.height)
         content = card.content
       case let .linkCard(card):
@@ -748,7 +748,7 @@ struct Measurer {
 
   /// A file: its icon, and its name over its size, both centered in the
   /// card's height (at least the icon's).
-  func fileCard(name: String, sizeLabel: String, url: String, width: CGFloat) -> (content: PartContent, height: CGFloat) {
+  func fileCard(name: String, sizeLabel: String, url: String, uploadId: String?, width: CGFloat) -> (content: PartContent, height: CGFloat) {
     let nameLine = theme.text(20)
     let sizeLine = theme.text(18)
     let inner = max(40, nameLine + sizeLine)
@@ -756,7 +756,7 @@ struct Measurer {
     let nameBox = box(plain(name, theme.text(15), theme.foreground, weight: .semibold, lineHeight: nameLine, truncate: true), x: 64, y: textTop, maxWidth: width - 76, lineHeight: nameLine, maxLines: 1)
     let sizeBox = box(plain(sizeLabel, theme.text(13), theme.muted, lineHeight: sizeLine, truncate: true), x: 64, y: textTop + nameLine, maxWidth: width - 76, lineHeight: sizeLine, maxLines: 1)
     let icon = CGRect(x: 12, y: 12 + (inner - 40) / 2, width: 40, height: 40)
-    return (.file(name: nameBox, size: sizeBox, icon: icon, url: url), inner + 24)
+    return (.file(name: nameBox, size: sizeBox, icon: icon, url: url, uploadId: uploadId), inner + 24)
   }
 
   func linkCard(_ card: Block.LinkCard, width: CGFloat) -> (layout: LinkCardLayout, height: CGFloat) {
@@ -914,9 +914,9 @@ struct Measurer {
             layout.avatarRecede = max(0.4, (frame.minY - 2 - photo.minY) / photo.height)
           }
         }
-      case let .file(name, sizeLabel, url, _):
+      case let .file(name, sizeLabel, url, _, uploadId):
         let cardWidth = min(Metrics.cardWidth, contentWidth)
-        let card = fileCard(name: name, sizeLabel: sizeLabel, url: url, width: cardWidth)
+        let card = fileCard(name: name, sizeLabel: sizeLabel, url: url, uploadId: uploadId, width: cardWidth)
         frame = CGRect(x: contentX, y: y, width: cardWidth, height: card.height)
         content = card.content
       case let .linkCard(card):

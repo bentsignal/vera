@@ -1,8 +1,10 @@
 import { ActivityIndicator, Keyboard, Text, View } from "react-native";
 import Animated, {
+  Easing,
   FadeIn,
   FadeOut,
   LinearTransition,
+  useAnimatedProps,
   useAnimatedStyle,
   withTiming,
   ZoomIn,
@@ -130,11 +132,23 @@ function FileTile({ file }: { file: StagedFile }) {
 const RING = 28;
 const RING_STROKE = 3;
 
-/** How far along an item on its way is: a ring that fills, or a spinner. */
+const AnimatedCircle = Animated.createAnimatedComponent(Circle);
+
+/**
+ * How far along an item on its way is: a ring that fills, gliding to each
+ * new value instead of jumping, or a spinner when the phone can't say.
+ */
 function Arriving({ progress }: { progress: number | null }) {
-  if (progress === null) return <ActivityIndicator color="#ffffff" />;
   const radius = (RING - RING_STROKE) / 2;
   const length = 2 * Math.PI * radius;
+  const fraction = progress ?? 0;
+  const arc = useAnimatedProps(() => ({
+    strokeDashoffset: withTiming(length * (1 - fraction), {
+      duration: 450,
+      easing: Easing.inOut(Easing.ease),
+    }),
+  }));
+  if (progress === null) return <ActivityIndicator color="#ffffff" />;
   return (
     <Svg
       width={RING}
@@ -149,7 +163,7 @@ function Arriving({ progress }: { progress: number | null }) {
         strokeWidth={RING_STROKE}
         fill="none"
       />
-      <Circle
+      <AnimatedCircle
         cx={RING / 2}
         cy={RING / 2}
         r={radius}
@@ -157,7 +171,7 @@ function Arriving({ progress }: { progress: number | null }) {
         strokeWidth={RING_STROKE}
         strokeLinecap="round"
         strokeDasharray={length}
-        strokeDashoffset={length * (1 - progress)}
+        animatedProps={arc}
         fill="none"
       />
     </Svg>

@@ -167,6 +167,7 @@ function fileBlock(
       ? "Not uploaded. Tap to retry."
       : formatBytes(attachment.size),
     type: "file",
+    uploadId: attachment.localUrl,
     url: attachment.url,
   } satisfies Block;
 }

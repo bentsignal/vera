@@ -4,13 +4,14 @@ import UIKit
 // cards (bubbles), as on the `t3/stacked-media-carousel` branch.
 
 /// One photo or video: the image (a video's poster), a play badge and its
-/// length for videos, and a pulse while it uploads.
+/// length for videos, and its corner pie while it uploads (UploadPies).
 final class MediaTileView: UIView {
   let image = UIImageView()
   private let play = UIView()
   private let playGlyph = UIImageView()
   private let duration = UILabel()
   private let durationBack = UIView()
+  private let pie = PieView(backdrop: true)
   private(set) var item: MediaItem?
 
   override init(frame: CGRect) {
@@ -36,6 +37,7 @@ final class MediaTileView: UIView {
     duration.textAlignment = .center
     addSubview(durationBack)
     addSubview(duration)
+    addSubview(pie)
     isUserInteractionEnabled = false
   }
 
@@ -62,20 +64,9 @@ final class MediaTileView: UIView {
       duration.isHidden = true
       durationBack.isHidden = true
     }
-    if item.uploading {
-      if layer.animation(forKey: "pulse") == nil {
-        let pulse = CABasicAnimation(keyPath: "opacity")
-        pulse.fromValue = 1
-        pulse.toValue = 0.8
-        pulse.duration = 0.7
-        pulse.autoreverses = true
-        pulse.repeatCount = .infinity
-        pulse.timingFunction = CAMediaTimingFunction(name: .easeInEaseOut)
-        layer.add(pulse, forKey: "pulse")
-      }
-    } else {
-      layer.removeAnimation(forKey: "pulse")
-    }
+    // Its upload, by the item's ID (its local file while it was sent from
+    // here); the pie shows only while that upload is being drawn.
+    pie.uploadId = badges ? item.id : nil
     accessibilityLabel = item.kind == .video ? "Video" : "Photo"
     setNeedsLayout()
   }
@@ -91,6 +82,7 @@ final class MediaTileView: UIView {
     durationBack.frame = CGRect(x: 8, y: bounds.height - 8 - height, width: size.width + 16, height: height)
     durationBack.layer.cornerRadius = height / 2
     duration.frame = durationBack.frame
+    pie.center = CGPoint(x: bounds.width - 8 - PieView.size / 2, y: bounds.height - 8 - PieView.size / 2)
   }
 }
 

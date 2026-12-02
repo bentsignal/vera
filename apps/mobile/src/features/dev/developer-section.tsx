@@ -96,7 +96,7 @@ export function DeveloperSection() {
         onPress={() => void openLongThread()}
       />
       <Button
-        label="Send Progress Styles"
+        label="Corner Pie Preview"
         variant="text"
         onPress={() => router.push("/dev-send-progress")}
       />

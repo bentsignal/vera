@@ -8,7 +8,7 @@ package chat.vera.messagelist
 const val CONTRACT_VERSION = 1
 val ROW_KINDS = listOf("message", "header", "notice", "typing", "custom")
 val BLOCK_TYPES = listOf("text", "media", "file", "linkCard", "quote", "deleted")
-val FEATURES = listOf("benchFling", "lift", "liftHandoff", "composerLayout")
+val FEATURES = listOf("benchFling", "lift", "liftHandoff", "composerLayout", "uploadPie")
 
 data class Person(
   val id: String,
@@ -74,6 +74,8 @@ data class FileBlock(
   val sizeLabel: String,
   val url: String,
   override val part: String?,
+  /** While it uploads from here, for its corner pie (UploadPies). */
+  val uploadId: String? = null,
 ) : Block()
 
 data class LinkCardBlock(

@@ -16,7 +16,7 @@ import type { AccountSession } from "~/features/session/account-session";
 import { enqueueSend, sendPatiently } from "./send-limit";
 import { sendTimer } from "./send-timing";
 import { failedUploadState, retriable } from "./upload-errors";
-import { setUploadProgress } from "./upload-progress";
+import { endUploadProgress, setUploadProgress } from "./upload-progress";
 import { withUploadSlot } from "./upload-slots";
 import { uploadStaged } from "./upload-staged";
 
@@ -156,7 +156,8 @@ async function upload(
   item: OutgoingItem,
   log: TimingLog,
 ) {
-  setUploadProgress(item.id, 0);
+  const pie = item.file.uri;
+  setUploadProgress(item.id, 0, pie);
   const queued = Date.now();
   const attachment = await withUploadSlot(() => {
     log(
@@ -165,16 +166,18 @@ async function upload(
     return uploadStaged(
       session,
       item.file,
-      (fraction) => setUploadProgress(item.id, fraction),
+      (fraction) => setUploadProgress(item.id, fraction, pie),
       log,
     );
   }).catch((error: unknown) => {
+    endUploadProgress(pie, false);
     updateItem(messageId, item.id, {
       state: failedUploadState(error),
     });
     return undefined;
   });
   if (attachment === undefined) return;
+  endUploadProgress(pie, true);
   updateItem(messageId, item.id, { attachment, state: "uploaded" });
   // Warm the image cache, so switching from this device's copy to the
   // uploaded one never shows a blank frame.
