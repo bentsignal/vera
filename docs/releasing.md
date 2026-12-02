@@ -248,7 +248,13 @@ the release a PR removes the finished steps.
    first, in the iOS simulator and Android emulator, and fixes what fails.
    Then it sends Shawn the notes, what it checked (with evidence), and the
    steps left for him: what a simulator can't settle.
-2. **Test on internal builds.** Push `main`'s backend to the shared dev
+2. **Security audit.** Before every release, Mythos (`claude-mythos-5-2`)
+   audits everything changed since the last release (app and backend; the
+   `vera-release` skill has the range and the prompt). Every finding is
+   settled before shipping: fixed in a merged PR, or Shawn decides it isn't
+   a problem. An unsettled finding blocks the release. Findings stay out
+   of the public repo until they're fixed.
+3. **Test on internal builds.** Push `main`'s backend to the shared dev
    deployment (`pnpm release backend dev`; usually already current, since
    backend PRs push it when they merge), then build `main` for both of
    Shawn's phones (`pnpm release build internal`, then `--android`; about
@@ -257,12 +263,12 @@ the release a PR removes the finished steps.
    times, animations, and notification opens match what people get, and
    Shawn's notes on load times are the baseline for the next release
    test. A dev client loads its JavaScript from Metro and runs slower.
-3. **Shawn tests** the steps left for him, plus his own quick use of the
+4. **Shawn tests** the steps left for him, plus his own quick use of the
    app, and approves, or asks for fixes. Every fix lands on `main`. A
    JavaScript fix reaches the internal builds over the air
    (`pnpm release ota internal "<summary>"`); a native fix needs new
    internal builds. Then back to step 1.
-4. **Ship.**
+5. **Ship.**
    - If the backend changed, ship it together with the app:
      `pnpm release ota production "<notes>" --with-backend` deploys it
      between building and publishing the update, so open apps wait seconds
@@ -290,7 +296,7 @@ the release a PR removes the finished steps.
      then `plan` says so, and the update reaches only the new build.
    - After it's out, Shawn reinstalls main's dev clients for feature work
      (`scripts/phone.sh main`, `scripts/phone.sh --android main`).
-5. **App Store**, only when Shawn says so: `pnpm release appstore <build>`
+6. **App Store**, only when Shawn says so: `pnpm release appstore <build>`
    submits the TestFlight build for App Review. The first submission needs
    the store listing filled in first (see the skill).
 
