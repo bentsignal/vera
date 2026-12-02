@@ -15,7 +15,7 @@ import kotlin.math.min
  * Each sending photo's, video's or file's corner pie: how far its upload
  * has come, eased so it never jumps, always playing its whole fill (even
  * when the upload is already done), up for a moment, then fading and
- * growing as it goes. JavaScript reports progress and the end by the
+ * shrinking as it goes. JavaScript reports progress and the end by the
  * item's upload ID (`setUploadProgress`, `endUpload`); the views showing
  * that item draw it (`drawPie`). The motion matches
  * src/features/messaging/pie-motion.ts. Main thread only.
@@ -37,7 +37,7 @@ object UploadPies {
   private const val IN_SECONDS = 0.2
   private const val MIN_SECONDS = 0.9
   private const val OUT_SECONDS = 0.3
-  private const val OUT_SCALE = 1.35f
+  private const val OUT_SCALE = 0.4f
 
   private val states = HashMap<String, State>()
   private val views = WeakHashMap<View, Unit>()

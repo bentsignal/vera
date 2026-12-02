@@ -95,11 +95,6 @@ export function DeveloperSection() {
         variant="text"
         onPress={() => void openLongThread()}
       />
-      <Button
-        label="Corner Pie Preview"
-        variant="text"
-        onPress={() => router.push("/dev-send-progress")}
-      />
       <ServerAnswersRow />
       <Button
         label="Forget Saved Conversations"

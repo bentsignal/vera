@@ -1,9 +1,9 @@
 // How a sending item's corner pie moves, frame by frame: it eases toward
 // the real progress without jumping, always plays its whole fill (even
 // when the upload is already done), stays up for a moment, then leaves
-// with a fade and a zoom. The native message list draws the same motion
-// (modules/message-list, UploadPie); the dev preview uses this directly.
-// Plain functions, run on the UI thread as worklets.
+// with a fade, shrinking. The native message list draws the same motion
+// (modules/message-list, UploadPies); these plain functions are its
+// tested description, kept in step with it.
 
 export interface PieTiming {
   /** The fastest a whole fill plays, in seconds. */
@@ -21,7 +21,7 @@ export const DEFAULT_PIE = {
   fillSeconds: 0.6,
   inSeconds: 0.2,
   minSeconds: 0.9,
-  outScale: 1.35,
+  outScale: 0.4,
   outSeconds: 0.3,
 } satisfies PieTiming;
 

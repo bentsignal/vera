@@ -52,11 +52,11 @@ void test("an upload done at once still plays the whole fill, then holds", () =>
   assert.ok((full.leavingAt ?? 0) >= DEFAULT_PIE.minSeconds);
 });
 
-void test("it fades and grows as it goes, then is gone", () => {
+void test("it fades and shrinks as it goes, then is gone", () => {
   let state = run({ ...startPie(), ended: "sent", target: 1 }, 1.5);
   assert.ok(state.leavingAt !== undefined);
   const leaving = pieLook(stepPie(state, 0.15));
-  assert.ok(leaving.opacity < 1 && leaving.scale > 1);
+  assert.ok(leaving.opacity < 1 && leaving.scale < 1);
   state = run(state, 1);
   assert.equal(pieGone(state), true);
   assert.equal(pieLook(state).opacity, 0);

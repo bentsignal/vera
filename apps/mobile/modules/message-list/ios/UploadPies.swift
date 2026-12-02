@@ -4,7 +4,7 @@ import UIKit
 /// Each sending photo's, video's or file's corner pie: how far its upload
 /// has come, eased so it never jumps, always playing its whole fill (even
 /// when the upload is already done), up for a moment, then fading and
-/// growing as it goes. JavaScript reports progress and the end by the
+/// shrinking as it goes. JavaScript reports progress and the end by the
 /// item's upload ID (`setUploadProgress`, `endUpload`); the views showing
 /// that item draw it. The motion matches
 /// src/features/messaging/pie-motion.ts.
@@ -24,7 +24,7 @@ final class UploadPies {
   private let inSeconds = 0.2
   private let minSeconds = 0.9
   private let outSeconds = 0.3
-  private let outScale: CGFloat = 1.35
+  private let outScale: CGFloat = 0.4
 
   private var states: [String: State] = [:]
   private let views = NSHashTable<PieView>.weakObjects()
