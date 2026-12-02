@@ -258,10 +258,10 @@ the release a PR removes the finished steps.
    Shawn's notes on load times are the baseline for the next release
    test. A dev client loads its JavaScript from Metro and runs slower.
 3. **Shawn tests** the steps left for him, plus his own quick use of the
-   app, and approves, or asks for fixes. Every fix lands on `main` (straight
-   there when small, feature PRs on the dev client when not), then reaches
-   the internal builds with `pnpm release ota internal "<summary>"`, or new
-   internal builds when it changed native code. Then back to step 1.
+   app, and approves, or asks for fixes. Every fix lands on `main`. A
+   JavaScript fix reaches the internal builds over the air
+   (`pnpm release ota internal "<summary>"`); a native fix needs new
+   internal builds. Then back to step 1.
 4. **Ship.**
    - If the backend changed, ship it together with the app:
      `pnpm release ota production "<notes>" --with-backend` deploys it

@@ -169,12 +169,11 @@ He tests the "For you" part of the list and either approves ("ship it",
 the list at his own pace; don't send it again item by item.
 
 Fixes found during the release test happen in the release thread, not new
-T3 threads. Every fix lands on `main` first, and his final look is always
-on an internal build running `main`:
+T3 threads, and every one lands on `main` before he retests. How it
+reaches his phone depends only on what it changes:
 
-- **Small JavaScript fixes.** Fix them in the release checkout, run
-  the required validation, review the diff, commit, and push to `main`.
-  Then publish them to his internal builds:
+- **JavaScript.** Any fix that changes only JavaScript, whatever its size,
+  goes to his internal builds over the air:
 
   ```sh
   git fetch origin && git checkout --detach origin/main
@@ -185,22 +184,17 @@ on an internal build running `main`:
   whose latest internal build has the current runtime. Internal OTAs don't
   count as releases: `plan` compares against production tags only. Tell
   him to open Vera Dev; it restarts into the update within a few seconds.
-- **Many or large fixes.** These get a PR each, following the
-  `vera-feature` skill, and so does a fix that needs several rounds of
-  feel on his phone (an animation, a gesture). The dev client is for
-  that iteration: `phone.sh up` serves the PR's worktree and edits
-  hot-reload. Subagents in their own worktrees can take independent
-  fixes in parallel. For that round he installs a dev client over the
-  internal build: main's from `scripts/phone.sh main`, or the PR's own
-  from `phone.sh up` when it changed native code. Once the PRs merge, run
-  `ota internal` from `origin/main` and send him the install pages from
-  step 2 again. Reinstalling the internal build puts him back on bundled
-  JavaScript, and the OTA brings the fixes. An install page stays up for
-  30 days.
-- **A fix that changes native code** needs new internal builds (step 2)
-  after it merges. An OTA can't carry it.
-- **A backend fix** goes to the dev PDS (`pnpm release backend dev`)
-  before he retests.
+- **Native code.** New internal builds (step 2). An OTA can't carry it.
+- **Backend.** Push it to the dev PDS (`pnpm release backend dev`) before
+  he retests.
+
+Small fixes go straight to `main` from the release checkout: fix, run the
+required validation, review the diff, commit, push. Larger ones get a PR
+(the `vera-feature` skill), and subagents in their own worktrees can take
+independent ones in parallel; skip the PR's phone test, since he tests it
+on the internal build once it merges. If a fix is big enough that it
+should be its own feature, ask Shawn whether the release waits for it or
+ships without it.
 
 Once the fixes are in, update the release notes and the list (step 1),
 running new or changed steps in the simulators first. Don't ship without
