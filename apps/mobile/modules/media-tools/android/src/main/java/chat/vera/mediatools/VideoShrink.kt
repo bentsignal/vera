@@ -9,7 +9,10 @@ import androidx.media3.common.MediaItem
 import androidx.media3.common.MimeTypes
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.effect.Presentation
+import androidx.media3.common.util.Clock
 import androidx.media3.transformer.Composition
+import androidx.media3.transformer.DefaultAssetLoaderFactory
+import androidx.media3.transformer.DefaultDecoderFactory
 import androidx.media3.transformer.DefaultEncoderFactory
 import androidx.media3.transformer.EditedMediaItem
 import androidx.media3.transformer.EditedMediaItemSequence
@@ -77,6 +80,17 @@ internal fun shrinkVideo(
     var done = false
     transformer = Transformer.Builder(context)
       .setVideoMimeType(MimeTypes.VIDEO_H264)
+      // A hardware decoder that can't read the video hands it to another.
+      .setAssetLoaderFactory(
+        DefaultAssetLoaderFactory(
+          context,
+          DefaultDecoderFactory.Builder(context)
+            .setEnableDecoderFallback(true)
+            .build(),
+          Clock.DEFAULT,
+          null,
+        ),
+      )
       .setEncoderFactory(
         DefaultEncoderFactory.Builder(context)
           .setRequestedVideoEncoderSettings(

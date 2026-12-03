@@ -7,8 +7,6 @@ import Animated, {
   useAnimatedProps,
   useAnimatedStyle,
   withTiming,
-  ZoomIn,
-  ZoomOut,
 } from "react-native-reanimated";
 import Svg, { Circle } from "react-native-svg";
 import { Image } from "expo-image";
@@ -213,24 +211,18 @@ function StagedTile({
   file: StagedFile;
   onRemove: () => void;
 }) {
+  // Fades, without growing: one coming over turns into this in place.
   return (
     <Animated.View
-      entering={ZoomIn.duration(200).withInitialValues({
-        transform: [{ scale: 0.6 }],
-      })}
-      exiting={ZoomOut.duration(160)}
+      entering={FadeIn.duration(160)}
+      exiting={FadeOut.duration(120)}
     >
-      <Animated.View
-        entering={FadeIn.duration(160)}
-        exiting={FadeOut.duration(120)}
-      >
-        {file.kind === "file" ? (
-          <FileTile file={file} />
-        ) : (
-          <MediaTile file={file} />
-        )}
-        <RemoveButton label={`Remove ${file.name}`} onPress={onRemove} />
-      </Animated.View>
+      {file.kind === "file" ? (
+        <FileTile file={file} />
+      ) : (
+        <MediaTile file={file} />
+      )}
+      <RemoveButton label={`Remove ${file.name}`} onPress={onRemove} />
     </Animated.View>
   );
 }

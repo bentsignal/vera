@@ -20,6 +20,8 @@ dependencies {
   implementation "androidx.media3:media3-transformer:${media3Version}"
   implementation "androidx.media3:media3-effect:${media3Version}"
   implementation "androidx.media3:media3-common:${media3Version}"
+  // The frame extractor plays the video to grab a frame.
+  implementation "androidx.media3:media3-exoplayer:${media3Version}"
   // FileProvider, to hand a downloaded file to a viewer app.
   implementation "androidx.core:core:1.13.1"
 }

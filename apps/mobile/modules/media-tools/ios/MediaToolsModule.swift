@@ -6,12 +6,16 @@ import ExpoModulesCore
 public class MediaToolsModule: Module {
   private let preview = FilePreview()
   private let picker = LibraryPicker()
+  private let uploads = FileUploads()
 
   public func definition() -> ModuleDefinition {
     Name("VeraMediaTools")
-    Events("onProgress", "onPickProgress", "onPickReady", "onPickFailed")
+    Events("onProgress", "onPickProgress", "onPickReady", "onPickFailed", "onUploadProgress")
 
     OnCreate {
+      self.uploads.onProgress = { [weak self] id, sent in
+        self?.sendEvent("onUploadProgress", ["id": id, "sent": Double(sent)])
+      }
       self.picker.onProgress = { [weak self] id, fraction in
         self?.sendEvent("onPickProgress", ["fraction": fraction, "id": id])
       }
@@ -48,6 +52,26 @@ public class MediaToolsModule: Module {
           promise.resolve(result)
         } catch {
           promise.reject("ERR_VIDEO_SHRINK", "\(error)")
+        }
+      }
+    }
+
+    // Sends a file as a request's body with progress (FileUploads).
+    AsyncFunction("uploadFileAsync") { (options: UploadOptions, promise: Promise) in
+      self.uploads.upload(options) { result in
+        switch result {
+        case let .success((status, body)): promise.resolve(["body": body, "status": status])
+        case let .failure(error): promise.reject("ERR_UPLOAD", error.localizedDescription)
+        }
+      }
+    }
+
+    AsyncFunction("posterAsync") { (uri: String, maxSide: Int, promise: Promise) in
+      Task {
+        do {
+          promise.resolve(try await videoPoster(uri: uri, maxSide: maxSide))
+        } catch {
+          promise.reject("ERR_VIDEO_POSTER", "\(error)")
         }
       }
     }

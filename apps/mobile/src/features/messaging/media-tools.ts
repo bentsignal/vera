@@ -34,12 +34,21 @@ interface Shrunk {
 type ToolEvents = Record<
   "onProgress",
   (event: { fraction: number; id: string }) => void
->;
+> &
+  Record<"onUploadProgress", (event: { id: string; sent: number }) => void>;
 
 type MediaToolsModule = InstanceType<typeof EventEmitter<ToolEvents>> & {
   /** iOS: opens Quick Look at once, loading, for `previewFileAsync`. */
   beginPreviewAsync?: (title: string) => Promise<boolean>;
   cancelPreviewAsync?: () => Promise<void>;
+  posterAsync?: (uri: string, maxSide: number) => Promise<Shrunk>;
+  uploadFileAsync?: (options: {
+    headers: Readonly<Record<string, string>>;
+    id: string;
+    method: string;
+    uri: string;
+    url: string;
+  }) => Promise<{ body: string; status: number }>;
   previewFileAsync: (uri: string) => Promise<boolean>;
   shrinkImageAsync: (options: {
     maxSide: number;
@@ -218,4 +227,49 @@ export function beginPreview(title: string) {
 /** Closes a viewer `beginPreview` opened, when its file can't be had. */
 export function cancelPreview() {
   return tools?.cancelPreviewAsync?.().catch(() => undefined);
+}
+
+/**
+ * A video's first frame as a JPEG for its poster, made natively (which
+ * reads HDR camera videos that expo-video-thumbnails can't on Android), or
+ * null in a build without it or when it fails.
+ */
+export async function nativePoster(uri: string) {
+  const poster = tools?.posterAsync;
+  if (tools === null || poster === undefined) return null;
+  const made = await poster.call(tools, uri, MAX_PHOTO_SIDE).catch(() => null);
+  return made === null
+    ? null
+    : {
+        mimeType: "image/jpeg",
+        name: "poster.jpg",
+        size: made.size,
+        uri: made.uri,
+      };
+}
+
+/**
+ * Sends a file from disk as a request's body, reporting bytes sent as it
+ * goes, in builds whose native side can (iOS, where expo-file-system's
+ * upload reports no progress); null when this build can't.
+ */
+export function nativeUpload(
+  request: {
+    headers: Readonly<Record<string, string>>;
+    method: string;
+    uri: string;
+    url: string;
+  },
+  onBytesSent?: (bytes: number) => void,
+) {
+  const upload = tools?.uploadFileAsync;
+  if (tools === null || upload === undefined) return null;
+  const module = tools;
+  const id = Crypto.randomUUID();
+  const subscription = module.addListener("onUploadProgress", (event) => {
+    if (event.id === id) onBytesSent?.(event.sent);
+  });
+  return upload
+    .call(module, { ...request, id })
+    .finally(() => subscription.remove());
 }

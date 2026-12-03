@@ -9,6 +9,8 @@ import {
 } from "expo-file-system/legacy";
 import { api } from "@vera/backend/api";
 
+import { nativeUpload } from "./media-tools";
+
 export type UploadTarget = FunctionReturnType<typeof api.files.createUpload>;
 
 interface LocalUpload {
@@ -46,6 +48,22 @@ async function sendBinary({
   headers?: Readonly<Record<string, string>>;
   onBytesSent?: OnBytesSent;
 }) {
+  const native = nativeUpload(
+    {
+      headers: { "Content-Type": file.mimeType, ...headers },
+      method: httpMethod,
+      uri: file.uri,
+      url,
+    },
+    onBytesSent,
+  );
+  if (native !== null) {
+    const { body, status } = await native;
+    if (status < 200 || status >= 300) {
+      throw new Error(`Upload failed (${status})`);
+    }
+    return body;
+  }
   const task = createUploadTask(
     url,
     file.uri,

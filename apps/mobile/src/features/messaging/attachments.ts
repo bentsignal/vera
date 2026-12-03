@@ -14,7 +14,7 @@ import type { PastedImage } from "~/lib/paste-images";
 import { formatBytes } from "~/lib/format";
 import { useAccount } from "./account";
 import { cropPhoto, cropsAfterPicking, cropsInPicker } from "./crop-photo";
-import { needsShrinking } from "./media-tools";
+import { nativePoster, needsShrinking } from "./media-tools";
 import { limitsSentence } from "./upload-errors";
 import { uploadStaged } from "./upload-staged";
 
@@ -55,6 +55,8 @@ async function sizeOf(uri: string, reported: number | null | undefined) {
 }
 
 export async function posterFor(uri: string) {
+  const made = await nativePoster(uri);
+  if (made !== null) return made satisfies LocalFile;
   const frame = await VideoThumbnails.getThumbnailAsync(uri, {
     quality: 0.7,
     time: 0,

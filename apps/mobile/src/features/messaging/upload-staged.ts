@@ -6,7 +6,11 @@ import type { AccountSession } from "~/features/session/account-session";
 import { formatBytes } from "~/lib/format";
 import { fitForUpload, fitPoster, needsShrinking } from "./media-tools";
 import { attachmentError } from "./upload-errors";
+import { uploadShare } from "./upload-pace";
 import { sendUpload } from "./upload-transports";
+
+/** Where an upload's progress starts, before its first bytes go. */
+const UPLOAD_HEAD_START = 0.05;
 
 /** Writes one line of a send's timing to the dev log (outbox.ts). */
 export type TimingLog = (line: string) => void;
@@ -25,8 +29,12 @@ async function uploadOne(
   session: AccountSession,
   kind: Attachment["kind"],
   file: LocalFile,
-  onBytesSent: (bytes: number) => void,
+  {
+    onBytesSent,
+    log = () => undefined,
+  }: { onBytesSent: (bytes: number) => void; log?: TimingLog },
 ) {
+  const lap = stopwatch();
   const convex = await session.convex();
   const target = await convex
     .action(api.files.createUpload, {
@@ -38,11 +46,39 @@ async function uploadOne(
     .catch((error: unknown) => {
       throw attachmentError(error);
     });
-  return sendUpload(convex, { file, kind, onBytesSent, target }).catch(
-    (error: unknown) => {
-      throw attachmentError(error);
-    },
+  log(`${file.name}: upload address ${lap()}`);
+  // When the first bytes go, and how often progress arrives after.
+  let reports = 0;
+  let sentBytes = 0;
+  const started = Date.now();
+  function show() {
+    const share = uploadShare(
+      sentBytes,
+      file.size,
+      (Date.now() - started) / 1000,
+    );
+    onBytesSent(share * file.size);
+  }
+  function sent(bytes: number) {
+    reports += 1;
+    if (reports === 1) log(`${file.name}: first progress ${lap()}`);
+    sentBytes = bytes;
+    show();
+  }
+  // Moves at an estimated pace between reports (upload-pace.ts).
+  const pacing = setInterval(show, 250);
+  const done = sendUpload(convex, {
+    file,
+    kind,
+    onBytesSent: sent,
+    target,
+  }).finally(() => clearInterval(pacing));
+  void done.then(() =>
+    log(`${file.name}: sent ${lap()}, ${reports} progress reports`),
   );
+  return done.catch((error: unknown) => {
+    throw attachmentError(error);
+  });
 }
 
 /**
@@ -72,21 +108,27 @@ export async function uploadStaged(
       `${label}: shrink ${lap()}, ${formatBytes(staged.size)} → ${formatBytes(file.size)}`,
     );
   }
+  // The upload's share starts with a small step while its address comes
+  // back, so the progress moves as soon as work starts.
+  const start = shrinks ? 0.5 : UPLOAD_HEAD_START;
   function onProgress(fraction: number) {
-    reportProgress(shrinks ? 0.5 + fraction / 2 : fraction);
+    reportProgress(start + (1 - start) * fraction);
   }
+  onProgress(0);
   const posterSize = poster?.size ?? 0;
   const total = Math.max(1, file.size + posterSize);
-  const url = await uploadOne(session, file.kind, file, (bytes) =>
-    onProgress(Math.min(bytes, file.size) / total),
-  );
+  const url = await uploadOne(session, file.kind, file, {
+    log,
+    onBytesSent: (bytes) => onProgress(Math.min(bytes, file.size) / total),
+  });
   log(`${label}: upload ${lap()}, ${formatBytes(file.size)}`);
   const thumbnailUrl =
     poster === undefined
       ? undefined
-      : await uploadOne(session, "image", poster, (bytes) =>
-          onProgress((file.size + Math.min(bytes, posterSize)) / total),
-        ).catch(() => undefined);
+      : await uploadOne(session, "image", poster, {
+          onBytesSent: (bytes) =>
+            onProgress((file.size + Math.min(bytes, posterSize)) / total),
+        }).catch(() => undefined);
   if (poster !== undefined) {
     log(`${label}: poster upload ${lap()}, ${formatBytes(posterSize)}`);
   }

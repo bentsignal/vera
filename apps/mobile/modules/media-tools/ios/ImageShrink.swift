@@ -26,6 +26,12 @@ func shrinkImage(_ options: ImageOptions) throws -> [String: Any] {
   else {
     throw MediaToolsError.noImage
   }
+  return try writeJPEG(image, quality: options.quality)
+}
+
+/// `image` as a JPEG file in the temporary folder: its address, size and
+/// pixel size.
+func writeJPEG(_ image: CGImage, quality: Double) throws -> [String: Any] {
   let output = FileManager.default.temporaryDirectory
     .appendingPathComponent("shrunk-\(UUID().uuidString).jpg")
   guard
@@ -36,7 +42,7 @@ func shrinkImage(_ options: ImageOptions) throws -> [String: Any] {
   }
   CGImageDestinationAddImage(
     destination, image,
-    [kCGImageDestinationLossyCompressionQuality: options.quality] as CFDictionary)
+    [kCGImageDestinationLossyCompressionQuality: quality] as CFDictionary)
   guard CGImageDestinationFinalize(destination) else {
     throw MediaToolsError.failed("jpeg")
   }

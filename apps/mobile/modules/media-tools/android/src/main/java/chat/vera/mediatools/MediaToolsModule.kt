@@ -53,6 +53,10 @@ class MediaToolsModule : Module() {
       }
     }
 
+    AsyncFunction("posterAsync") { uri: String, maxSide: Int, promise: Promise ->
+      videoPoster(context, uri, maxSide, promise)
+    }
+
     AsyncFunction("shrinkImageAsync") { options: ImageOptions ->
       shrinkImage(context, options)
     }
