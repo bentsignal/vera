@@ -311,11 +311,20 @@ class FileCardView(context: Context, private val units: Units) : RoundedBox(cont
   }
   private val size = plainText(context).apply { isSingleLine = true }
   private var cardWidth = 0
+  private var uploadId: String? = null
+  private var pieColor = 0
 
   init {
     addView(icon)
     addView(name)
     addView(size)
+    UploadPies.attach(this)
+  }
+
+  /** While it uploads, its corner pie over the end of the card. */
+  override fun dispatchDraw(canvas: Canvas) {
+    super.dispatchDraw(canvas)
+    drawPie(canvas, units, uploadId, width - units.pxf(24f), height / 2f, pieColor, backdrop = false)
   }
 
   fun bind(block: FileBlock, theme: Theme, maxWidth: Int) {
@@ -328,7 +337,10 @@ class FileCardView(context: Context, private val units: Units) : RoundedBox(cont
     name.text = block.name
     size.style(units, theme.footnote, theme.muted)
     size.text = block.sizeLabel
+    uploadId = block.uploadId
+    pieColor = theme.accent
     requestLayout()
+    invalidate()
   }
 
   override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {

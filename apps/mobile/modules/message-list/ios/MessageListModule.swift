@@ -9,7 +9,7 @@ public class MessageListModule: Module {
   static let blockTypes = ["text", "media", "file", "linkCard", "quote", "deleted"]
   /// What this binary does beyond version 1's basics (contract.ts,
   /// `NativeSupport.features`).
-  static let features = ["lift", "customRows", "benchFling"]
+  static let features = ["lift", "customRows", "benchFling", "uploadPie"]
 
   public func definition() -> ModuleDefinition {
     let composerReady = ComposerMounts.prepare(context: appContext)
@@ -23,6 +23,14 @@ public class MessageListModule: Module {
         "features": Self.features + (composerReady ? ["composerLayout"] : []),
       ]
     }
+
+    // A sending item's progress, for its corner pie (UploadPies).
+    AsyncFunction("setUploadProgress") { (id: String, fraction: Double) in
+      UploadPies.shared.progress(id, fraction)
+    }.runOnQueue(.main)
+    AsyncFunction("endUpload") { (id: String, sent: Bool) in
+      UploadPies.shared.end(id, sent: sent)
+    }.runOnQueue(.main)
 
     View(MessageListView.self) {
       Events("onEvent")

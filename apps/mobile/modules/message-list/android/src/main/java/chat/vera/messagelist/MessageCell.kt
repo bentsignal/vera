@@ -235,10 +235,14 @@ class MessageCell(context: Context, private val env: CellEnv, val signature: Sig
       val index = blockIndex[slot]
       val block = row.blocks.getOrNull(index) ?: continue
       bindBlock(row, index, block, view, maxWidth, index == tailBlock(row))
-      val target = if (row.status == "sending") 0.5f else 1f
+      // Photos, videos and files show their own progress (UploadPies).
+      val attached = block is MediaBlock || block is FileBlock
+      val target = if (row.status == "sending" && !attached) 0.5f else 1f
       view.animate().cancel()
       // Sent: fades up to full (RN's SENT_FADE_MS), instead of a "Delivered" label.
-      if (animate && before?.status == "sending" && target == 1f) {
+      // Only a part that was dimmed fades up; photos, videos and files
+      // never dimmed, and fading them would flash them.
+      if (animate && before?.status == "sending" && !attached && target == 1f) {
         view.alpha = 0.5f
         view.animate().alpha(1f).setDuration(300).setInterpolator(EASE_OUT).start()
       } else {

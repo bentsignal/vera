@@ -19,6 +19,13 @@ import {
   pickAttachments,
   stagePasted,
 } from "~/features/messaging/attachments";
+import { pickIncoming } from "~/features/messaging/incoming-media";
+import {
+  addIncoming,
+  incomingFor,
+  removeIncoming,
+  setIncomingProgress,
+} from "~/features/messaging/incoming-store";
 import { useLinkPrefetch } from "~/features/messaging/link-previews";
 import { Composer, useComposerBottomInset } from "./composer";
 import {
@@ -39,6 +46,37 @@ function alsoTo(
     first(text);
     then?.(text, sent);
   };
+}
+
+/**
+ * Opens a picker and stages what's picked in `key`'s draft. From the
+ * library, items show as soon as the picker closes, while they come over
+ * (incoming-media.ts); other pickers show nothing until the files are
+ * ready, then they animate in.
+ */
+async function pickInto(
+  key: string,
+  source: AttachmentSource,
+  limit: number,
+  add: (files: readonly StagedFile[]) => void,
+) {
+  const incoming =
+    source === "library"
+      ? await pickIncoming(limit, {
+          onProgress: (id, progress) => setIncomingProgress(key, id, progress),
+          onSettled: (id, file) => {
+            removeIncoming(key, id);
+            if (file !== null) add([file]);
+          },
+        }).catch(() => null)
+      : null;
+  if (incoming !== null) {
+    if (incoming.items.length > 0) {
+      addIncoming(key, incoming.items, incoming.cancel);
+    }
+    return;
+  }
+  add(await pickAttachments(source, { limit }));
 }
 
 /**
@@ -107,7 +145,9 @@ export function FloatingComposer({
   const picking = useRef(false);
 
   function full() {
-    if (staged.length < MAX_ATTACHMENTS) return false;
+    if (staged.length + incomingFor(key).length < MAX_ATTACHMENTS) {
+      return false;
+    }
     Alert.alert(
       "Too Many Attachments",
       `You can send up to ${MAX_ATTACHMENTS} at a time.`,
@@ -123,15 +163,11 @@ export function FloatingComposer({
 
   async function pick(source: AttachmentSource) {
     if (picking.current || full()) return;
-    // Nothing shows in the composer until the files are ready; then they
-    // animate in.
     picking.current = true;
-    const files = await pickAttachments(source, {
-      limit: MAX_ATTACHMENTS - staged.length,
-    }).finally(() => {
+    const limit = MAX_ATTACHMENTS - staged.length - incomingFor(key).length;
+    await pickInto(key, source, limit, add).finally(() => {
       picking.current = false;
     });
-    add(files);
   }
 
   function paste(images: readonly PastedImage[]) {

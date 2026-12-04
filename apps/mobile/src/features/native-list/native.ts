@@ -18,7 +18,23 @@ export * from "./contract";
 
 const module = requireOptionalNativeModule<{
   support: NativeSupport;
+  setUploadProgress?: (id: string, fraction: number) => Promise<void>;
+  endUpload?: (id: string, sent: boolean) => Promise<void>;
 }>("MessageList");
+
+/**
+ * How far a sending item has come, from 0 to 1, for its corner pie, by its
+ * upload ID (a media item's `id`, a file's `uploadId`). Older binaries
+ * pulse instead and ignore this.
+ */
+export function reportUploadProgress(id: string, fraction: number) {
+  void module?.setUploadProgress?.(id, fraction).catch(() => undefined);
+}
+
+/** A sending item's upload ended: its pie fills and goes, or just goes. */
+export function reportUploadEnd(id: string, sent: boolean) {
+  void module?.endUpload?.(id, sent).catch(() => undefined);
+}
 
 /**
  * What the installed binary can draw, or null without the module (tests).

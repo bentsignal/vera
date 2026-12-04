@@ -112,6 +112,7 @@ private fun block(map: ReadableMap, fallback: String): Block {
         sizeLabel = map.str("sizeLabel") ?: "",
         url = map.str("url") ?: "",
         part = part,
+        uploadId = map.str("uploadId"),
       )
     "linkCard" ->
       LinkCardBlock(

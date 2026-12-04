@@ -147,7 +147,7 @@ struct FooterLine: Equatable {
 enum Block: Equatable {
   case text(spans: [Span], jumbo: Bool, part: String?)
   case media(items: [MediaItem], part: String?)
-  case file(name: String, sizeLabel: String, url: String, part: String?)
+  case file(name: String, sizeLabel: String, url: String, part: String?, uploadId: String?)
   case linkCard(LinkCard)
   case quote(author: Person, text: String, thumbnailUrl: URL?, messageId: String, part: String?)
   case deleted(label: String, part: String?)
@@ -173,7 +173,10 @@ enum Block: Equatable {
       let items = json.objects("items").map(MediaItem.init)
       self = items.isEmpty ? .unknown : .media(items: items, part: part)
     case "file":
-      self = .file(name: json.str("name"), sizeLabel: json.str("sizeLabel"), url: json.str("url"), part: part)
+      self = .file(
+        name: json.str("name"), sizeLabel: json.str("sizeLabel"), url: json.str("url"), part: part,
+        uploadId: json.string("uploadId")
+      )
     case "linkCard":
       self = .linkCard(LinkCard(
         url: json.str("url"),
@@ -202,7 +205,7 @@ enum Block: Equatable {
 
   var part: String? {
     switch self {
-    case let .text(_, _, part), let .media(_, part), let .file(_, _, _, part),
+    case let .text(_, _, part), let .media(_, part), let .file(_, _, _, part, _),
          let .quote(_, _, _, _, part), let .deleted(_, part):
       return part
     case let .linkCard(card): return card.part

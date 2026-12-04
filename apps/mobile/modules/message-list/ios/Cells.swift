@@ -245,7 +245,14 @@ final class MessageCell: RowCell {
     parts.frame = bounds
     tapbackBox.frame = bounds
     highlight.frame = bounds
-    parts.alpha = message.status == .sending ? 0.5 : 1
+    // Photos, videos and files show their own progress (UploadPies), so
+    // only a message without them fades while it sends.
+    let attached = message.blocks.contains { block in
+      if case .media = block { return true }
+      if case .file = block { return true }
+      return false
+    }
+    parts.alpha = message.status == .sending && !attached ? 0.5 : 1
 
     /// A view that was hidden (or is new) takes its place without flying in
     /// from wherever it last was, fading in if the row is animating; one
@@ -348,11 +355,11 @@ final class MessageCell: RowCell {
           view.onIndex = { [weak state] index in state?.deckIndices[key] = index }
         }
         views.append(view)
-      case let .file(nameBox, sizeBox, icon, _):
+      case let .file(nameBox, sizeBox, icon, _, uploadId):
         let view = take(&files) { FileView() }
         show(view) {
           view.frame = part.frame
-          view.set(name: nameBox, size: sizeBox, icon: icon, theme: theme)
+          view.set(name: nameBox, size: sizeBox, icon: icon, uploadId: uploadId, theme: theme)
         }
         views.append(view)
       case let .linkCard(card):
@@ -629,7 +636,7 @@ final class MessageCell: RowCell {
         guard let stack = view as? DeckView else { break }
         let card = stack.index
         return press("media", ["index": card, "part": deck.items[card].part], frame: frontCard(stack, deck), view: stack.front)
-      case let .file(_, _, _, url):
+      case let .file(_, _, _, url, _):
         return press("file", ["url": url], frame: part.frame, view: view)
       case let .linkCard(card):
         return press("linkCard", ["url": card.card.url], frame: part.frame, view: view)
@@ -751,7 +758,7 @@ final class MessageCell: RowCell {
                    ["target": "reaction", "reactionKey": reaction.key, "part": item.part])
           }
         }
-      case let .file(name, _, url, _):
+      case let .file(name, _, url, _, _):
         action(name, ["target": "file", "url": url])
       case let .linkCard(card):
         action(card.title ?? card.site, ["target": "linkCard", "url": card.url])

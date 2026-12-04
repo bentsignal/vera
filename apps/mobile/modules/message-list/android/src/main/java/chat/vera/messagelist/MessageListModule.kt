@@ -26,6 +26,10 @@ class MessageListModule : Module() {
       )
     }
 
+    // A sending item's progress, for its corner pie (UploadPies).
+    AsyncFunction("setUploadProgress") { id: String, fraction: Double -> UploadPies.progress(id, fraction) }
+    AsyncFunction("endUpload") { id: String, sent: Boolean -> UploadPies.end(id, sent) }
+
     // Expo aliases its FIRST View as the module default. Keep the list first.
     View(MessageListView::class) {
       Events("onEvent")
