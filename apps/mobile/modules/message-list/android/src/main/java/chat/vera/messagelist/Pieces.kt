@@ -19,6 +19,10 @@ import android.view.View
 import android.view.ViewOutlineProvider
 import android.widget.ImageView
 import com.bumptech.glide.RequestManager
+import com.bumptech.glide.load.DataSource
+import com.bumptech.glide.request.transition.DrawableCrossFadeFactory
+import com.bumptech.glide.request.transition.NoTransition
+import com.bumptech.glide.request.transition.TransitionFactory
 import com.bumptech.glide.load.resource.drawable.DrawableTransitionOptions
 import com.bumptech.glide.request.RequestOptions
 
@@ -27,7 +31,18 @@ import com.bumptech.glide.request.RequestOptions
 
 /** Loads photos: the list's Glide, which expo-image configured. */
 class Images(val requests: RequestManager) {
-  private val fade = DrawableTransitionOptions.withCrossFade(150)
+  private val crossFade = DrawableCrossFadeFactory.Builder(150).setCrossFadeEnabled(true).build()
+
+  /**
+   * Fades in only what came over the network. A photo from this phone or
+   * its caches (a message just sent, or a row moved to another view)
+   * shows at once: fading those in made sent photos flash.
+   */
+  private val fade = DrawableTransitionOptions.with(
+    TransitionFactory<Drawable> { dataSource, isFirstResource ->
+      if (dataSource == DataSource.REMOTE) crossFade.build(dataSource, isFirstResource) else NoTransition.get()
+    },
+  )
 
   /** Loads `url` into `view`, decoded at the view's size. */
   fun load(view: ImageView, url: String?, width: Int, height: Int, circle: Boolean = false) {
