@@ -22,33 +22,26 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: read
-      issues: write
-      pull-requests: write
+    outputs:
+      breaking: ${{ steps.compare.outputs.breaking }}
+      runtime: ${{ steps.compare.outputs.runtime }}
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
         with:
+          persist-credentials: false
           fetch-depth: 0
 
-      - uses: actions/setup-node@v5
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5.0.0
         with:
           node-version: 24
           # No install needed, so no pnpm (setup-node caches it by default).
           package-manager-cache: false
 
-      - name: Check the description's release steps
+      # Compare before validation so even a wrong description gets labels.
+      - name: Compare versions
+        id: compare
         env:
-          PR_BODY: ${{ github.event.pull_request.body }}
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
-        run: node --experimental-strip-types scripts/check-release-steps.ts
-
-      # From the file itself, so the label is right even when the
-      # description's line isn't.
-      - name: Label
-        if: ${{ !cancelled() }}
-        env:
-          GH_TOKEN: ${{ github.token }}
-          BASE_SHA: ${{ github.event.pull_request.base.sha }}
-          PR: ${{ github.event.pull_request.number }}
         run: |
           version() {
             git show "$1:services/backend/breaking-version.ts" 2>/dev/null \
@@ -56,26 +49,58 @@ jobs:
           }
           before="$(version "$BASE_SHA")"
           after="$(version HEAD)"
-          label="💥 Breaking Backend"
-          gh label create "$label" --color b60205 --force \
-            --description "Raises BREAKING_VERSION: ship with pnpm release ota production --with-backend" \
-            --repo "$GITHUB_REPOSITORY"
-          if [ -n "$before" ] && [ "$before" != "$after" ]; then
-            gh pr edit "$PR" --add-label "$label" --repo "$GITHUB_REPOSITORY"
-          else
-            gh pr edit "$PR" --remove-label "$label" --repo "$GITHUB_REPOSITORY" || true
-          fi
+          breaking=false
+          if [ -n "$before" ] && [ "$before" != "$after" ]; then breaking=true; fi
+          echo "breaking=$breaking" >> "$GITHUB_OUTPUT"
+
           runtimes() {
             git show "$1:apps/mobile/app.config.ts" 2>/dev/null \
               | sed -n '/const RUNTIME_VERSION = {/,/};/p' || true
           }
           before="$(runtimes "$BASE_SHA")"
           after="$(runtimes HEAD)"
+          runtime=false
+          if [ -n "$before" ] && [ "$before" != "$after" ]; then runtime=true; fi
+          echo "runtime=$runtime" >> "$GITHUB_OUTPUT"
+
+      - name: Check the description's release steps
+        env:
+          PR_BODY: ${{ github.event.pull_request.body }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: node --experimental-strip-types scripts/check-release-steps.ts
+
+  # Only the comparison results cross into the write-enabled job.
+  label:
+    needs: release-steps
+    if: >-
+      !cancelled() && github.event.pull_request.head.repo.full_name == github.repository &&
+      needs.release-steps.outputs.breaking != '' && needs.release-steps.outputs.runtime != ''
+    runs-on: ubuntu-latest
+    permissions:
+      issues: write
+      pull-requests: write
+    steps:
+      - name: Label
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BREAKING: ${{ needs.release-steps.outputs.breaking }}
+          RUNTIME: ${{ needs.release-steps.outputs.runtime }}
+          PR: ${{ github.event.pull_request.number }}
+        run: |
+          label="💥 Breaking Backend"
+          gh label create "$label" --color b60205 --force \
+            --description "Raises BREAKING_VERSION: ship with pnpm release ota production --with-backend" \
+            --repo "$GITHUB_REPOSITORY"
+          if [ "$BREAKING" = true ]; then
+            gh pr edit "$PR" --add-label "$label" --repo "$GITHUB_REPOSITORY"
+          else
+            gh pr edit "$PR" --remove-label "$label" --repo "$GITHUB_REPOSITORY" || true
+          fi
           label="⛔ New Runtime"
           gh label create "$label" --color 5319e7 --force \
             --description "Raises the runtime version: older binaries stop getting updates until they install a store build" \
             --repo "$GITHUB_REPOSITORY"
-          if [ -n "$before" ] && [ "$before" != "$after" ]; then
+          if [ "$RUNTIME" = true ]; then
             gh pr edit "$PR" --add-label "$label" --repo "$GITHUB_REPOSITORY"
           else
             gh pr edit "$PR" --remove-label "$label" --repo "$GITHUB_REPOSITORY" || true

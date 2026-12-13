@@ -8,6 +8,12 @@ checkBuildEnvironment(process.env);
 
 const config = getDefaultConfig(__dirname);
 
+// Profiling Metro also makes production transforms. Keep its inlined dev
+// credentials out of exports, including transforms cached before this split.
+config.cacheVersion += process.env.EXPO_PUBLIC_DEV_TOOLS_SECRET
+  ? "-local-dev-tools"
+  : "-without-dev-tools";
+
 // Uniwind must stay the outermost wrapper.
 module.exports = withUniwindConfig(config, {
   cssEntryFile: "./src/global.css",

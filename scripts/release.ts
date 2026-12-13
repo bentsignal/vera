@@ -54,9 +54,22 @@ const BUILD_ENV = {
     APP_VARIANT: "development",
     EXPO_PUBLIC_VERA_DOMAIN: "dev.vera.chat",
   },
-  production: { EXPO_PUBLIC_VERA_DOMAIN: "vera.chat" },
+  production: { APP_VARIANT: "", EXPO_PUBLIC_VERA_DOMAIN: "vera.chat" },
 } as const;
 type Channel = keyof typeof BUILD_ENV;
+
+// Apply this after merging overrides (including the local signing env).
+// Internal builds and updates use the development variant too, but none
+// of the release commands should inherit a local Metro session.
+function releaseEnvironment(overrides?: Record<string, string>) {
+  const env = { ...process.env, ...overrides };
+  delete env.EXPO_PUBLIC_DEV_TOOLS_SECRET;
+  delete env.DEV_TOOLS_SECRET;
+  delete env.VERA_LOCAL_METRO;
+  delete env.VERA_METRO_PROFILE;
+  delete env.EXPO_PUBLIC_PROFILE_BUNDLE;
+  return env;
+}
 
 function run(
   command: string,
@@ -65,7 +78,7 @@ function run(
 ) {
   const result = spawnSync(command, args, {
     cwd: options.cwd ?? ROOT,
-    env: { ...process.env, ...options.env },
+    env: releaseEnvironment(options.env),
     stdio: "inherit",
   });
   if (result.status !== 0) {
@@ -81,7 +94,7 @@ function output(
   return execFileSync(command, args, {
     cwd: options.cwd ?? ROOT,
     encoding: "utf8",
-    env: { ...process.env, ...options.env },
+    env: releaseEnvironment(options.env),
     maxBuffer: 64 * 1024 * 1024,
     stdio: ["ignore", "pipe", "inherit"],
   }).trim();
@@ -185,7 +198,7 @@ function fingerprint(platform: Platform, channel: Channel) {
     {
       cwd: MOBILE,
       env: {
-        APP_VARIANT: channel === "internal" ? "development" : "",
+        ...BUILD_ENV[channel],
         VERA_NOTIFICATION_EXTENSION: "1",
       },
     },
@@ -504,6 +517,7 @@ function build(profile: string | undefined, flags: string[]) {
         cwd: MOBILE,
         env: {
           ...apple,
+          ...BUILD_ENV[profile],
           // fastlane from Homebrew; CocoaPods from rbenv, which only
           // login shells set up.
           PATH: `/opt/homebrew/bin:${homedir()}/.rbenv/shims:${process.env.PATH ?? ""}`,
@@ -614,6 +628,7 @@ function buildAndroid(profile: Channel, artifact: string | undefined) {
       {
         cwd: MOBILE,
         env: {
+          ...BUILD_ENV[profile],
           ANDROID_HOME: androidHome,
           JAVA_HOME: output("/usr/libexec/java_home", ["-v", "17"]),
         },
