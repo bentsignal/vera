@@ -217,3 +217,54 @@ void test("the protocol's address format", () => {
     assert.equal(isAddress(refused), false, refused);
   }
 });
+
+void test("checks numeric ranges on both literals and uncompressed DNS answers", async () => {
+  for (const address of [
+    "192.88.99.0",
+    "192.88.99.255",
+    "FEC0:0000:0000:0000:0000:0000:0000:0001",
+    "feff:ffff::1",
+    "0000:0:0:0:0:ffff:7f00:1",
+    "0:0:0:0:0:0:0:1",
+    "0064:FF9B:0001::1",
+    "100::1",
+    "2001:0::1",
+    "2001:db8::1",
+    "3fff:fff::1",
+    "ff02::1",
+  ]) {
+    assert.equal(isPrivateIpAddress(address), true, address);
+    const literal = address.includes(":") ? `[${address}]` : address;
+    assert.equal(isPublicWebUrl(`https://${literal}/`), false, address);
+    await assert.rejects(
+      fetchPublic(
+        "https://example.com/",
+        {},
+        {
+          fetch: () => assert.fail("no request to a refused address"),
+          resolveHost: () => Promise.resolve(["8.8.8.8", address]),
+        },
+      ),
+      PublicFetchRefused,
+    );
+  }
+  for (const address of [
+    "2001:::1",
+    "2606:1",
+    "2606::1%zone",
+    "[2606::1",
+    "010.0.0.1",
+  ]) {
+    assert.equal(isPrivateIpAddress(address), true, address);
+  }
+  for (const address of [
+    "192.88.98.255",
+    "192.88.100.0",
+    "2001:200::1",
+    "2001:4860:4860::8888",
+    "2606:4700:0000:0000:0000:0000:0000:1111",
+    "3fff:1000::1",
+  ]) {
+    assert.equal(isPrivateIpAddress(address), false, address);
+  }
+});

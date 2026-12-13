@@ -168,6 +168,32 @@ void test("refuses a PDS that discovery found for another domain", async () => {
   await client.close();
 });
 
+void test("home routes constrain live and cached answers as members on the same server change", async () => {
+  const { client, connections } = federation();
+  const request = notesApi.notes.queries.byMember({});
+  const observer = client.watchPdsQuery(request, {
+    revealPartialResultsAfter: 0,
+  });
+  const home = connections.get("https://a.test");
+  const first = note("b");
+  const second = { author: "second@b.test", body: "second" };
+  home?.emit([note("a")], [first.author]);
+  await wait(0);
+  const remote = connections.get("https://b.test");
+  remote?.emit([first, second], [second.author]);
+  assert.deepEqual(observer.getSnapshot().data, [note("a"), first]);
+  assert.deepEqual((await client.pdsQuery(request)).data, [note("a"), first]);
+  home?.emit([note("a")], [second.author]);
+  assert.deepEqual(observer.getSnapshot().data, [note("a"), second]);
+  await wait(0);
+  remote?.emit([first, second]);
+  assert.deepEqual(observer.getSnapshot().data, [note("a"), second]);
+  home?.emit([note("a")], []);
+  assert.deepEqual(observer.getSnapshot().data, [note("a")]);
+  observer.close();
+  await client.close();
+});
+
 function federation(
   overrides: { liar?: Partial<DiscoveredPds["manifest"]> } = {},
 ) {
@@ -205,6 +231,7 @@ function federation(
 
 class ControlledConnection implements FederationConnection {
   readonly #signIn;
+  #latest: unknown;
   #publish?: (
     value: readonly { author: string; body: string }[],
     routes: readonly string[],
@@ -232,7 +259,9 @@ class ControlledConnection implements FederationConnection {
   query<Query extends FederationQueryReference>(): Promise<
     FunctionReturnType<Query>
   > {
-    return Promise.reject(new Error("Not implemented"));
+    // As for subscribe below, the test only issues root queries.
+    // eslint-disable-next-line @typescript-eslint/consistent-type-assertions
+    return Promise.resolve(this.#latest as FunctionReturnType<Query>);
   }
 
   subscribe<Query extends FederationQueryReference>(
@@ -255,6 +284,7 @@ class ControlledConnection implements FederationConnection {
     routes: readonly string[] = [],
     included: readonly unknown[] = [],
   ) {
+    this.#latest = { included, routes, value };
     this.#publish?.(value, routes, included);
   }
 }

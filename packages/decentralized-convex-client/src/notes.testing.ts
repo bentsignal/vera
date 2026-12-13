@@ -26,6 +26,16 @@ export const notesProtocol = definePluginProtocol({
       returns: v.array(v.object({ author: v.string(), body: v.string() })),
       trust: (notes, { owns }) => notes.filter((note) => owns(note.author)),
     }),
+    byMember: defineOperation({
+      args: v.object({}),
+      returns: v.array(v.object({ author: v.string(), body: v.string() })),
+      trust: (notes, { home, owns, routes }) =>
+        notes.filter(
+          (note) =>
+            owns(note.author) &&
+            (home === true || routes === undefined || routes.has(note.author)),
+        ),
+    }),
     /** A query that doesn't say what another PDS is believed about. */
     unchecked: defineOperation({
       args: v.object({}),

@@ -1,3 +1,5 @@
+import type { PdsAnswerSource } from "@decentralized-convex/plugin";
+
 import type {
   Message,
   Reaction,
@@ -13,7 +15,22 @@ import type {
 // anything it sends about another server's accounts is left out before
 // the app sees it.
 
-type Owns = (accountId: string) => boolean;
+type Source = PdsAnswerSource<{ conversationId: string }>;
+
+// Home checks membership when accepting a write. Its own stored history
+// includes people who have since left and assistants summoned into a thread.
+// For another server use the complete member addresses that home routed
+// this query to. A direct ID also names both participants, even on a
+// manually targeted query without routing metadata.
+function participant({ args, home, owns, routes }: Source, accountId: string) {
+  if (!owns(accountId)) return false;
+  if (home === true) return true;
+  if (routes !== undefined && !routes.has(accountId)) return false;
+  const { conversationId } = args;
+  if (!conversationId.startsWith("direct:")) return true;
+  const [, left, right] = conversationId.split(":");
+  return accountId === left || accountId === right;
+}
 
 /**
  * A message from its author's PDS. A reply quoting someone on another
@@ -21,10 +38,15 @@ type Owns = (accountId: string) => boolean;
  * are the replier's PDS's copy, which it could make up. The app shows the
  * quoted message itself when it opens it.
  */
-function ownMessage(message: Message, owns: Owns): Message | null {
-  if (!owns(message.authorId)) return null;
+function ownMessage(message: Message, source: Source): Message | null {
+  if (
+    message.conversationId !== source.args.conversationId ||
+    !participant(source, message.authorId)
+  )
+    return null;
   const { quote } = message;
-  if (quote === undefined || owns(quote.authorId)) return message;
+  if (quote === undefined || participant(source, quote.authorId))
+    return message;
   return {
     ...message,
     quote: {
@@ -36,9 +58,9 @@ function ownMessage(message: Message, owns: Owns): Message | null {
   };
 }
 
-export function ownMessages(messages: readonly Message[], owns: Owns) {
+function ownMessages(messages: readonly Message[], source: Source) {
   return messages.flatMap((message) => {
-    const own = ownMessage(message, owns);
+    const own = ownMessage(message, source);
     return own === null ? [] : [own];
   });
 }
@@ -46,8 +68,8 @@ export function ownMessages(messages: readonly Message[], owns: Owns) {
 /** A page of messages: only those its PDS's own accounts sent. */
 export function trustMessagePage<
   Page extends { readonly messages: readonly Message[] },
->(page: Page, { owns }: { readonly owns: Owns }): Page {
-  return { ...page, messages: ownMessages(page.messages, owns) };
+>(page: Page, source: Source): Page {
+  return { ...page, messages: ownMessages(page.messages, source) };
 }
 
 /** A thread's page: its replies, and its original only from its author's PDS. */
@@ -56,26 +78,22 @@ export function trustThreadPage<
     readonly messages: readonly Message[];
     readonly root: Message | null;
   },
->(page: Page, { owns }: { readonly owns: Owns }): Page {
+>(page: Page, source: Source): Page {
   return {
     ...page,
-    messages: ownMessages(page.messages, owns),
-    root: page.root === null ? null : ownMessage(page.root, owns),
+    messages: ownMessages(page.messages, source),
+    root: page.root === null ? null : ownMessage(page.root, source),
   };
 }
 
-export function trustReactions(
-  reactions: readonly Reaction[],
-  { owns }: { readonly owns: Owns },
-) {
-  return reactions.filter((reaction) => owns(reaction.accountId));
+export function trustReactions(reactions: readonly Reaction[], source: Source) {
+  return reactions.filter((reaction) =>
+    participant(source, reaction.accountId),
+  );
 }
 
-export function trustTypists(
-  typists: readonly Typist[],
-  { owns }: { readonly owns: Owns },
-) {
-  return typists.filter((typist) => owns(typist.accountId));
+export function trustTypists(typists: readonly Typist[], source: Source) {
+  return typists.filter((typist) => participant(source, typist.accountId));
 }
 
 /**
@@ -85,18 +103,18 @@ export function trustTypists(
  */
 function ownSummary<Summary extends ThreadSummary>(
   summary: Summary,
-  owns: Owns,
+  source: Source,
 ): Summary | null {
-  const repliers = summary.repliers.filter(owns);
+  const repliers = summary.repliers.filter((id) => participant(source, id));
   return repliers.length === 0 ? null : { ...summary, repliers };
 }
 
 export function trustThreadSummaries(
   summaries: readonly ThreadSummary[],
-  { owns }: { readonly owns: Owns },
+  source: Source,
 ) {
   return summaries.flatMap((summary) => {
-    const own = ownSummary(summary, owns);
+    const own = ownSummary(summary, source);
     return own === null ? [] : [own];
   });
 }
@@ -107,13 +125,14 @@ export function trustThreadSummaries(
  */
 export function trustThreadListings<
   Page extends { readonly threads: readonly ThreadListing[] },
->(page: Page, { owns }: { readonly owns: Owns }): Page {
+>(page: Page, source: Source): Page {
   return {
     ...page,
     threads: page.threads.flatMap((listing) => {
+      if (listing.conversationId !== source.args.conversationId) return [];
       const root =
-        listing.root === null ? null : ownMessage(listing.root, owns);
-      const repliers = listing.repliers.filter(owns);
+        listing.root === null ? null : ownMessage(listing.root, source);
+      const repliers = listing.repliers.filter((id) => participant(source, id));
       if (repliers.length === 0 && root === null) return [];
       // With none of its own repliers, it stores none of the replies.
       return repliers.length === 0

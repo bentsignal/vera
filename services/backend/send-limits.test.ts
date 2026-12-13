@@ -9,6 +9,7 @@ import {
   DOMAIN_SEND_REFILL_MS,
   SEND_BURST,
   SEND_REFILL_MS,
+  sendAllowance,
   sendKey,
   takeDomainSend,
   takeSend,
@@ -103,4 +104,94 @@ void test("a server with thousands of accounts can't multiply the limit", () => 
     ok: false,
     retryAfterMs: DOMAIN_SEND_REFILL_MS,
   });
+});
+
+const local = {
+  accountId: ME,
+  issuer: "test",
+  subject: "me",
+  tokenIdentifier: "test|me",
+};
+const visitor = {
+  ...local,
+  accountId: " Guest@Other.Test ",
+  home: "other.test",
+};
+
+void test("shared writes use one allowance across operations and one across visitors from a domain", () => {
+  for (const type of [
+    "send",
+    "react",
+    "openDirect",
+    "createGroup",
+    "addGroupMembers",
+    "leaveConversation",
+    "renameGroup",
+    "editMessage",
+    "deleteMessage",
+    "createSpace",
+    "createChannel",
+    "addSpaceMembers",
+    "removeSpaceMember",
+    "inviteToSpace",
+    "acceptSpaceInvite",
+    "declineSpaceInvite",
+    "createSpaceInviteLink",
+    "joinSpaceWithLink",
+    "revokeSpaceInviteLink",
+  ]) {
+    const request = { operation: { type }, plugin: "messages" };
+    assert.deepEqual(
+      sendAllowance({ ...request, identity: local }),
+      { accountId: ME, domain: undefined },
+      type,
+    );
+    assert.deepEqual(
+      sendAllowance({ ...request, identity: visitor }),
+      { accountId: "guest@other.test", domain: "other.test" },
+      type,
+    );
+    assert.deepEqual(
+      sendAllowance({
+        ...request,
+        identity: {
+          ...visitor,
+          accountId: undefined,
+          email: " Second@Other.Test ",
+        },
+      }),
+      { accountId: "second@other.test", domain: "other.test" },
+      type,
+    );
+  }
+});
+
+void test("personal writes only run at home and leave the send allowance alone", () => {
+  for (const type of [
+    "registerPushToken",
+    "unregisterPushToken",
+    "setNotificationSettings",
+    "prefetchLinkPreviews",
+    "markRead",
+    "markThreadRead",
+    "markActivitySeen",
+    "clearBadge",
+    "setTyping",
+    "setPinned",
+    "setAlerts",
+    "setSpaceAlerts",
+    "setThreadFollowed",
+    "upsertMyProfile",
+  ]) {
+    const request = {
+      operation: { type },
+      plugin: type === "upsertMyProfile" ? "accounts" : "messages",
+    };
+    assert.equal(sendAllowance({ ...request, identity: local }), null, type);
+    assert.throws(
+      () => sendAllowance({ ...request, identity: visitor }),
+      /LOCAL_ACCOUNT_REQUIRED/,
+      type,
+    );
+  }
 });

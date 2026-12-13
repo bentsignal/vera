@@ -145,8 +145,12 @@ and visitors get less than this PDS's own accounts:
 - No assistant: Vera and the other assistants answer this PDS's own
   accounts only (`assistantHook.ts`).
 - No link previews fetched for them (their own server does that).
-- Their sends count against their own allowance and, together, against a
-  ceiling for their whole server: 300 at once, refilling 300 a minute
+- Profiles, notification devices and preferences, read state, typing and
+  preview prefetches stay on the account's home PDS.
+- Messages, edits, reactions, invitations and conversation or membership
+  changes share one allowance per account (30 at once, refilling 30 a
+  minute). Each visitor's shared writes also count against a ceiling for
+  their whole server of 300 at once, refilling 300 a minute
   (`send-limits.ts`). Check or clear one with
   `npx convex run sendLimits:domainStatus '{"domain":"example.com"}'` and
   `sendLimits:domainReset`.

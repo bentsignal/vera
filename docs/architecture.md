@@ -123,6 +123,13 @@ The client library enforces it, so no app built on it can skip it:
   DNS-over-HTTPS resolvers agree on it, and only a manifest for the domain
   looked up.
 
+For Messages, the home query routes to the full set of conversation
+members, including every space member for a channel. The client checks
+other servers' authors, repliers, reactions and typing against those
+addresses. It rechecks live results when the routes change. Home checks
+access at write time, so its stored history still includes former members
+and replies from summoned assistants.
+
 Because each PDS sends only its own accounts' rows, a copy from a PDS that
 isn't the author's never reaches the app, so it can't overwrite the
 author's. Two authors claiming one message ID can't both be right; the

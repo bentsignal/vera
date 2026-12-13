@@ -5,14 +5,14 @@ import type { MutationCtx, QueryCtx } from "./_generated/server";
 import {
   currentDomainSends,
   currentSends,
+  sendAllowance,
   sendKey,
   takeDomainSend,
   takeSend,
 } from "../send-limits";
 import { internalMutation, internalQuery } from "./_generated/server";
-import { field } from "./botAccounts";
 
-// How fast one person can send messages (`SEND_BURST` and `SEND_REFILL_MS`
+// How fast one person can make shared changes (`SEND_BURST` and `SEND_REFILL_MS`
 // in send-limits.ts), and all the visitors from one other server together
 // (`DOMAIN_SEND_BURST`). Checked by the PDS router before a client's send
 // reaches the messages Component (pds.ts), which is the only way clients
@@ -34,23 +34,22 @@ function domainBucketOf(ctx: Pick<QueryCtx, "db">, domain: string) {
 }
 
 /**
- * The router's `beforeMutation` (pds.ts): takes one message from the
+ * The router's `beforeMutation` (pds.ts): takes one shared write from the
  * sender's allowance, and for a visitor from their server's too, or refuses
  * the send with `RATE_LIMITED` and how long until it can go
  * (`retryAfterMs`). A refused send writes nothing.
  */
 export async function limitSends(
   ctx: MutationCtx,
-  { identity, operation, plugin }: PdsRouterMutationRequest,
+  request: PdsRouterMutationRequest,
 ) {
-  if (plugin !== "messages" || field(operation, "type") !== "send") return;
-  if (identity?.accountId === undefined) return;
-  const accountId = sendKey(identity.accountId);
+  const allowance = sendAllowance(request);
+  if (allowance === null) return;
+  const { accountId, domain } = allowance;
   const now = Date.now();
   const stored = await bucketOf(ctx, accountId);
   const result = takeSend(currentSends(stored, accountId, now));
   if (!result.ok) refuse(result.retryAfterMs);
-  const domain = identity.home;
   if (domain !== undefined) {
     const storedDomain = await domainBucketOf(ctx, domain);
     const domainResult = takeDomainSend(currentDomainSends(storedDomain, now));
