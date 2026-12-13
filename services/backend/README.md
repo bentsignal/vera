@@ -78,17 +78,22 @@ can't pass) and required everywhere else. Set the keys with the value on
 stdin, never as an argument: `npx convex env set DEVICECHECK_PRIVATE_KEY <
 AuthKey.p8`.
 
+Apple keeps each phone's bits per environment and shares them across all
+of a team's apps. Production asks only Apple's production host (store,
+TestFlight, and internal builds), so a development-signed dev client is
+refused there ("Vera couldn't confirm this phone"). Dev deployments ask
+only the development host. Neither ever falls back to the other.
+
 On dev deployments, including the shared one that internal builds use:
 
 - **Check off (the default):** sign-up works as before on every build. The
   app still asks for a proof (up to 10 seconds) and sends it if it gets
   one; the PDS ignores it and counts nothing.
 - **Check on** (`SIGN_UP_DEVICE_CHECK=required`): a dev deployment asks
-  only Apple's development host, so it never changes a phone's real count
-  (Apple shares a phone's bits across all of Vera's apps, store app
-  included). A development-signed dev client is counted there, apart from
-  the store app. Internal and TestFlight builds carry production tokens,
-  so they're refused ("Vera couldn't confirm this phone"). Android: Vera
+  only Apple's development host. A development-signed dev client is
+  counted there, apart from the store app. Internal and TestFlight builds
+  carry production tokens, so they're refused ("Vera couldn't confirm this
+  phone") and their real count never changes. Android: Vera
   Dev isn't installed from Play, so Google never vouches for it and it's
   refused the same way; Android counts live only in that deployment.
 - Simulators and emulators send no proof: refused with the check on,

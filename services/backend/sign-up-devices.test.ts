@@ -109,17 +109,21 @@ void test("a sign-up without a proof, or with a forged one, is refused", async (
   );
 });
 
-void test("development-signed iPhones are checked at Apple's development host", async () => {
+void test("production never asks Apple's development host, and refuses a dev client's token", async () => {
   const apple = fakeApple({ developmentOnly: ["phone-dev"] });
+  const asked: string[] = [];
+  const fetcher: typeof fetch = (input, init) => {
+    asked.push(input.toString());
+    return apple.fetcher(input, init);
+  };
   const { store } = memoryStore();
   assert.equal(
-    await signUp(store, apple.fetcher, iphone("a", "phone-dev")),
-    null,
+    await signUp(store, fetcher, iphone("a", "phone-dev")),
+    "DEVICE_PROOF_INVALID",
   );
-  assert.equal(
-    await signUp(store, apple.fetcher, iphone("b", "phone-dev")),
-    "DEVICE_LIMIT",
-  );
+  assert.equal(apple.bits.size, 0);
+  assert.ok(asked.length > 0);
+  assert.ok(asked.every((url) => !url.includes("api.development.")));
 });
 
 void test("a dev deployment never counts a phone at Apple's production host", async () => {
@@ -133,7 +137,7 @@ void test("a dev deployment never counts a phone at Apple's production host", as
     }),
     apple: CONFIG.apple,
   };
-  assert.equal(dev.appleProduction, false);
+  assert.match(dev.appleHost, /api\.development\./);
   assert.equal(
     await signUp(store, apple.fetcher, iphone("a"), dev),
     "DEVICE_PROOF_INVALID",

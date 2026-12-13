@@ -41,12 +41,14 @@ export interface DeviceCheckConfig {
   readonly limit: number;
   readonly apple: AppleSettings | null;
   /**
-   * Whether Apple's production DeviceCheck is asked too. Dev deployments
-   * ask only the development host, so a test there never changes what a
-   * real phone has counted for the store app (Apple shares a phone's bits
-   * across all of a team's apps).
+   * Which of Apple's DeviceCheck hosts to ask, and only that one. Apple keeps
+   * a phone's bits per environment and shares them across all of a team's
+   * apps: production (store, TestFlight and internal builds) counts a
+   * phone's real sign-ups, and development (development-signed dev
+   * clients) is a separate count for testing. A token from the other
+   * environment is refused.
    */
-  readonly appleProduction: boolean;
+  readonly appleHost: string;
   readonly google: GoogleSettings | null;
 }
 

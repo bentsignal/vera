@@ -11,11 +11,13 @@ import { DeviceRefused, field, signJwt } from "./sign-up-devices-core.ts";
 /** The most a phone's two bits can count. */
 export const MAX_APPLE_COUNT = 3;
 
-const PRODUCTION_HOST = "https://api.devicecheck.apple.com";
-/** Development-signed builds' tokens; production refuses them. */
-const DEVELOPMENT_HOST = "https://api.development.devicecheck.apple.com";
+/** Store, TestFlight and internal builds' tokens: phones' real counts. */
+export const APPLE_PRODUCTION_HOST = "https://api.devicecheck.apple.com";
+/** Development-signed dev clients' tokens: a separate count for testing. */
+export const APPLE_DEVELOPMENT_HOST =
+  "https://api.development.devicecheck.apple.com";
 
-/** A phone's state at Apple: its sign-up count, and which host knows it. */
+/** A phone's state at Apple: its sign-up count, at the host asked. */
 export interface AppleDevice {
   readonly count: number;
   readonly host: string;
@@ -90,20 +92,16 @@ export async function appleDevice(
   fetcher: typeof fetch = fetch,
 ): Promise<AppleDevice> {
   const apple = requireApple(config);
-  const hosts = config.appleProduction
-    ? [PRODUCTION_HOST, DEVELOPMENT_HOST]
-    : [DEVELOPMENT_HOST];
-  for (const host of hosts) {
-    const count = countOf(
-      await call(apple, fetcher, `${host}/v1/query_two_bits`, {
-        device_token: token,
-      }),
-    );
-    if (count !== null) return { count, host };
-  }
+  const host = config.appleHost;
+  const count = countOf(
+    await call(apple, fetcher, `${host}/v1/query_two_bits`, {
+      device_token: token,
+    }),
+  );
+  if (count !== null) return { count, host };
   throw new DeviceRefused(
     "DEVICE_PROOF_INVALID",
-    "DeviceCheck rejected the token",
+    "DeviceCheck rejected the token (or it's from the other environment)",
   );
 }
 
