@@ -1,91 +1,95 @@
 import { useEffect, useEffectEvent, useState } from "react";
 import { Alert } from "react-native";
 import { useGlobalSearchParams, useRouter } from "expo-router";
-import { useQueries } from "@tanstack/react-query";
+// eslint-disable-next-line no-restricted-imports -- Watches whichever space the screen in front is in; there's no route loader for it.
+import { useQuery } from "@tanstack/react-query";
 import { pdsQuery } from "@decentralized-convex/tanstack-query";
 import { pds } from "@vera/backend/pds";
 
-import type { WatchedSpace } from "./removal";
-import { useVisibleAccounts } from "~/features/messaging/account";
-import { pdsResult } from "~/features/messaging/results";
-import { isScreenInSpace, leftOnPurpose, lostSpaces } from "./removal";
-
-type Snapshot = ReadonlyMap<string, readonly WatchedSpace[]>;
+import type { LostSpace, Watch } from "./removal";
+import { useAccount } from "~/features/messaging/account";
+import { pdsResult, pdsResultOr } from "~/features/messaging/results";
+import { leftOnPurpose, nextWatch, NOT_WATCHING, screenSpace } from "./removal";
 
 /**
- * Each visible account's spaces (the same queries as Home's Spaces list),
- * for the accounts that have answered.
+ * The space the screen in front is inside (`screenSpace`), kept once
+ * known: a channel's conversation stops naming its space the moment the
+ * person is removed from it.
  */
-function useSpacesByAccount() {
-  const accounts = useVisibleAccounts().map((account) => account.address);
-  const results = useQueries({
-    queries: accounts.map((session) =>
-      pdsQuery({
-        args: {},
-        options: { select: pdsResult },
-        query: pds.messages.spaces,
-        session,
-      }),
-    ),
-  });
-  const snapshot = new Map<string, WatchedSpace[]>();
-  results.forEach((result, index) => {
-    const account = accounts[index];
-    if (result.data === undefined || account === undefined) return;
-    snapshot.set(
-      account,
-      result.data.map((space) => ({ ...space, account })),
-    );
-  });
-  return snapshot;
-}
-
-/** Changes when an account's spaces or their channels do. */
-function signature(snapshot: Snapshot) {
-  return JSON.stringify(
-    [...snapshot].map(([account, spaces]) => [
-      account,
-      spaces.map((space) => [
-        space.spaceId,
-        space.channels.map((channel) => channel.conversationId),
-      ]),
-    ]),
+function useScreenSpace() {
+  const params = useGlobalSearchParams();
+  const { address } = useAccount();
+  const account = typeof params.account === "string" ? params.account : address;
+  const named =
+    typeof params.conversationId === "string"
+      ? params.conversationId
+      : undefined;
+  // The same query the channel's screen follows, so its space is known as
+  // soon as the screen's is.
+  const { data: channelSpace } = useQuery(
+    pdsQuery({
+      args: { conversationId: named ?? "" },
+      options: {
+        enabled: named !== undefined,
+        select: (result) => pdsResultOr(result, null)?.[0]?.spaceId,
+      },
+      query: pds.messages.conversation,
+      session: account,
+    }),
   );
+  const found = screenSpace(params, address, () => channelSpace);
+  const screenKey = JSON.stringify([
+    account,
+    params.spaceId,
+    params.conversationId,
+  ]);
+  const [kept, setKept] = useState({ key: screenKey, space: found });
+  if (
+    kept.key !== screenKey ||
+    (found !== null && found.spaceId !== kept.space?.spaceId)
+  ) {
+    setKept({ key: screenKey, space: found });
+  }
+  return kept.key === screenKey ? (kept.space ?? found) : found;
 }
 
 /**
  * Takes someone back to Home with an alert when they're removed from a
  * space (or it's deleted) while the screen in front is inside it: the
  * space, one of its channels or threads, or anything else that names the
- * space or a channel in its route (`isScreenInSpace`). Screens elsewhere
- * stay put, and leaving on your own (`markLeaving`) shows nothing.
- * Mounted once, in the app's layout.
+ * space or a channel in its route (`screenSpace`). It watches that one
+ * space's own query, so it works however many spaces and channels there
+ * are (lists like Home's Spaces show only some). Screens elsewhere stay
+ * put, and leaving on your own (`markLeaving`) shows nothing. Mounted
+ * once, in the app's layout.
  */
 export function useRemovedFromSpace() {
   const router = useRouter();
-  const params = useGlobalSearchParams();
-  const snapshot = useSpacesByAccount();
-  const [seen, setSeen] = useState<{
-    key: string;
-    lost: readonly WatchedSpace[];
-    snapshot: Snapshot;
-  }>({ key: "", lost: [], snapshot: new Map() });
-  const key = signature(snapshot);
-  if (key !== seen.key) {
-    setSeen({ key, lost: lostSpaces(seen.snapshot, snapshot), snapshot });
-  }
+  const { address } = useAccount();
+  const watched = useScreenSpace();
+  const { data } = useQuery(
+    pdsQuery({
+      args: { spaceId: watched?.spaceId ?? "" },
+      options: {
+        enabled: watched !== null,
+        select: (result) => pdsResult(result)?.[0],
+      },
+      query: pds.messages.space,
+      session: watched?.account ?? address,
+    }),
+  );
+  // The space as last answered, to notice it going.
+  const [watch, setWatch] = useState<Watch>(NOT_WATCHING);
+  const next = nextWatch(watch, watched, data);
+  if (next !== watch) setWatch(next);
 
-  const onLost = useEffectEvent((lost: readonly WatchedSpace[]) => {
-    for (const space of lost) {
-      if (leftOnPurpose(space.account, space.spaceId)) continue;
-      if (!isScreenInSpace(params, space)) continue;
-      router.dismissTo("/");
-      Alert.alert(`You were removed from ${space.name}`);
-      return;
-    }
+  const onLost = useEffectEvent((lost: LostSpace) => {
+    if (leftOnPurpose(lost.account, lost.spaceId)) return;
+    router.dismissTo("/");
+    Alert.alert(`You were removed from ${lost.name}`);
   });
   // eslint-disable-next-line no-restricted-syntax -- A space disappearing from a live query isn't an event any screen handles; only watching the query can catch the moment it goes.
   useEffect(() => {
-    if (seen.lost.length > 0) onLost(seen.lost);
-  }, [seen.lost]);
+    if (watch.lost !== null) onLost(watch.lost);
+  }, [watch.lost]);
 }

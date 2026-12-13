@@ -1,57 +1,123 @@
 // Noticing when someone is removed from a space while they're looking at
 // something in it. Plain functions, so they're tested without the app.
 
-/** What a space needs to be matched against a screen. */
-export interface WatchedSpace {
-  readonly account: string;
-  readonly channels: readonly { readonly conversationId: string }[];
-  readonly name: string;
-  readonly spaceId: string;
-}
-
 /** The params of the screen in front (`useGlobalSearchParams`). */
 export type ScreenParams = Readonly<Record<string, unknown>>;
 
-/** Spaces each account had before and no longer has, by account. */
-export function lostSpaces<Space extends WatchedSpace>(
-  before: ReadonlyMap<string, readonly Space[]>,
-  after: ReadonlyMap<string, readonly Space[]>,
-) {
-  return [...after].flatMap(([account, spaces]) => {
-    // An account that hasn't answered yet (or failed to) isn't compared:
-    // only one that answered without a space it had counts.
-    const had = before.get(account) ?? [];
-    const kept = new Set(spaces.map((space) => space.spaceId));
-    return had.filter((space) => !kept.has(space.spaceId));
-  });
+/** The space a screen is inside, as one of the app's accounts. */
+export interface ScreenSpace {
+  readonly account: string;
+  readonly spaceId: string;
 }
 
 /**
- * Whether the screen in front is inside the space: it names the space
- * (`spaceId`) or one of its channels (`conversationId`, which threads,
- * channel info and the like carry too), as the space's account. Any
- * screen added under a space that names it either way is covered.
+ * The space the screen in front is inside, if any: the one its route
+ * names (`spaceId`), or the space of the channel it names
+ * (`conversationId`, which threads, channel info and the like carry too),
+ * as `spaceOfChannel` knows it. As the route's account, or `fallback`
+ * (the account a screen without one shows). Each channel is looked up on
+ * its own, so it doesn't matter how many channels or spaces there are.
  */
-export function isScreenInSpace(params: ScreenParams, space: WatchedSpace) {
-  const { account, conversationId, spaceId } = params;
-  if (typeof account === "string" && account !== space.account) return false;
-  if (spaceId === space.spaceId) return true;
-  return (
-    typeof conversationId === "string" &&
-    space.channels.some((channel) => channel.conversationId === conversationId)
-  );
+export function screenSpace(
+  params: ScreenParams,
+  fallback: string,
+  spaceOfChannel: (account: string, conversationId: string) => unknown,
+) {
+  const account =
+    typeof params.account === "string" ? params.account : fallback;
+  const spaceId =
+    typeof params.spaceId === "string"
+      ? params.spaceId
+      : typeof params.conversationId === "string"
+        ? spaceOfChannel(account, params.conversationId)
+        : undefined;
+  return typeof spaceId === "string"
+    ? ({ account, spaceId } satisfies ScreenSpace)
+    : null;
 }
 
-// Spaces the person is leaving themselves, as "<account> <spaceId>": those
-// go without an alert.
-const leaving = new Set<string>();
+/**
+ * Whether the account lost the space: its last answer had the space and
+ * this one says there's none (removed, or the space was deleted). Not
+ * yet answered, or still loading, isn't losing it.
+ */
+export function wasRemoved(before: unknown, after: unknown) {
+  return before != null && after === null;
+}
+
+/** A space that went away while the screen in front was inside it. */
+export interface LostSpace extends ScreenSpace {
+  readonly name: string;
+}
+
+/** What the watcher knows of the screen's space (see `nextWatch`). */
+export interface Watch {
+  /** "<account> <spaceId>" of the space watched, or null for none. */
+  readonly scope: string | null;
+  /** Its last answer: the space, or null when it isn't (or is no more). */
+  readonly known: { readonly name: string } | null | undefined;
+  /** It was lost with the latest answer. */
+  readonly lost: LostSpace | null;
+}
+
+export const NOT_WATCHING = {
+  known: undefined,
+  lost: null,
+  scope: null,
+} satisfies Watch;
+
+/**
+ * The watch after the screen's space (`space`) answered `answer`. Answers
+ * are compared only within one account and space: moving to another
+ * starts afresh, so a space that's already gone there isn't counted as
+ * lost here. No answer (loading, reconnecting) keeps what was known.
+ * The same watch comes back when nothing changed.
+ */
+export function nextWatch(
+  watch: Watch,
+  space: ScreenSpace | null,
+  answer: { readonly name: string } | null | undefined,
+) {
+  const scope = space === null ? null : `${space.account} ${space.spaceId}`;
+  if (scope !== watch.scope) {
+    return { known: answer, lost: null, scope } satisfies Watch;
+  }
+  if (space === null || answer === undefined || answer === watch.known) {
+    return watch;
+  }
+  const lost =
+    watch.known != null && wasRemoved(watch.known, answer)
+      ? { ...space, name: watch.known.name }
+      : null;
+  return { known: answer, lost, scope } satisfies Watch;
+}
+
+// Spaces the person is leaving themselves, as "<account> <spaceId>", with
+// when: those go without an alert. A mark lasts `LEAVING_FOR`, so one the
+// watcher never asked about (the screen closed first) can't hide a real
+// removal after they join again.
+const leaving = new Map<string, number>();
+
+/** How long leaving on purpose is remembered. */
+export const LEAVING_FOR = 60_000;
 
 /** Notes that the account is leaving the space on its own. */
-export function markLeaving(account: string, spaceId: string) {
-  leaving.add(`${account} ${spaceId}`);
+export function markLeaving(
+  account: string,
+  spaceId: string,
+  now = Date.now(),
+) {
+  leaving.set(`${account} ${spaceId}`, now);
 }
 
-/** Whether the account left the space itself, forgetting it once asked. */
-export function leftOnPurpose(account: string, spaceId: string) {
-  return leaving.delete(`${account} ${spaceId}`);
+/** Whether the account just left the space itself, forgetting it once asked. */
+export function leftOnPurpose(
+  account: string,
+  spaceId: string,
+  now = Date.now(),
+) {
+  const key = `${account} ${spaceId}`;
+  const at = leaving.get(key);
+  leaving.delete(key);
+  return at !== undefined && now - at < LEAVING_FOR;
 }
