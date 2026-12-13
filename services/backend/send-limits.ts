@@ -1,3 +1,88 @@
+import type { messagesProtocol } from "@decentralized-convex/messages";
+import type { PdsRouterMutationRequest } from "@decentralized-convex/server";
+import { ConvexError } from "convex/values";
+
+// Every shared write uses the same allowance, including a change to an
+// existing conversation or invitation. Routine device, read and typing
+// updates stay on the account's home server and cost no sends. Requiring
+// a choice for each mutation keeps new writes from silently opting out.
+const messageWrites: Readonly<Record<string, "home" | "shared">> = {
+  acceptSpaceInvite: "shared",
+  addGroupMembers: "shared",
+  addSpaceMembers: "shared",
+  clearBadge: "home",
+  createChannel: "shared",
+  createGroup: "shared",
+  createSpace: "shared",
+  createSpaceInviteLink: "shared",
+  declineSpaceInvite: "shared",
+  deleteChannel: "shared",
+  deleteMessage: "shared",
+  editMessage: "shared",
+  inviteToSpace: "shared",
+  joinSpaceWithLink: "shared",
+  leaveConversation: "shared",
+  markActivitySeen: "home",
+  markRead: "home",
+  markThreadRead: "home",
+  openDirect: "shared",
+  prefetchLinkPreviews: "home",
+  react: "shared",
+  registerPushToken: "home",
+  removeSpaceMember: "shared",
+  renameChannel: "shared",
+  renameGroup: "shared",
+  renameSpace: "shared",
+  revokeSpaceInviteLink: "shared",
+  send: "shared",
+  setAlerts: "home",
+  setMuted: "home",
+  setNotificationSettings: "home",
+  setPinned: "home",
+  setShowInInbox: "home",
+  setSpaceAlerts: "home",
+  setSpaceInviteLinkExpiry: "shared",
+  setSpaceMuted: "home",
+  setThreadFollowed: "home",
+  setTyping: "home",
+  unregisterPushToken: "home",
+} satisfies Record<keyof typeof messagesProtocol.mutations, "home" | "shared">;
+
+function homeWrite(operation: unknown) {
+  if (
+    typeof operation !== "object" ||
+    operation === null ||
+    !("type" in operation)
+  )
+    return false;
+  return (
+    typeof operation.type === "string" &&
+    messageWrites[operation.type] === "home"
+  );
+}
+
+/** The account and optional visitor domain to charge, before dispatch. */
+export function sendAllowance({
+  identity,
+  operation,
+  plugin,
+}: PdsRouterMutationRequest) {
+  if (identity === null) return null;
+  if (
+    plugin === "accounts" ||
+    (plugin === "messages" && homeWrite(operation))
+  ) {
+    if (identity.home !== undefined) {
+      throw new ConvexError({ code: "LOCAL_ACCOUNT_REQUIRED" });
+    }
+    return null;
+  }
+  // Match requireAccountId in Messages, including email-only identities.
+  const address = identity.accountId ?? identity.email;
+  if (plugin !== "messages" || address === undefined) return null;
+  return { accountId: sendKey(address), domain: identity.home };
+}
+
 // How fast one person can send messages (convex/sendLimits.ts), as plain
 // functions so they can be tested without Convex.
 //

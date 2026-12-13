@@ -10,23 +10,27 @@
 // self-hosted PDS should also block private addresses at its network edge
 // (services/backend/README.md, "Self-hosting").
 
-/** IPv4 ranges that aren't the public internet, as [first octets, bits]. */
-const PRIVATE_IPV4: readonly (readonly [number, number, number])[] = [
-  [0, 0, 8], // "this" network
-  [10, 0, 8], // private
-  [100, 64, 10], // carrier-grade NAT
-  [127, 0, 8], // loopback
-  [169, 254, 16], // link-local, including cloud metadata services
-  [172, 16, 12], // private
-  [192, 0, 24], // protocol assignments
-  [192, 168, 16], // private
-  [198, 18, 15], // benchmarking
-  [224, 0, 3], // multicast and reserved
+/** IPv4 ranges that aren't the public internet, as [first three octets, bits]. */
+const PRIVATE_IPV4: readonly (readonly [number, number, number, number])[] = [
+  [0, 0, 0, 8], // "this" network
+  [10, 0, 0, 8], // private
+  [100, 64, 0, 10], // carrier-grade NAT
+  [127, 0, 0, 8], // loopback
+  [169, 254, 0, 16], // link-local, including cloud metadata services
+  [172, 16, 0, 12], // private
+  [192, 0, 0, 24], // protocol assignments
+  [192, 88, 99, 24], // deprecated 6to4 relay anycast
+  [192, 168, 0, 16], // private
+  [198, 18, 0, 15], // benchmarking
+  [224, 0, 0, 3], // multicast and reserved
 ];
 
 function ipv4Value(host: string) {
   const parts = host.split(".");
-  if (parts.length !== 4 || parts.some((part) => !/^\d{1,3}$/.test(part))) {
+  if (
+    parts.length !== 4 ||
+    parts.some((part) => !/^(?:0|[1-9]\d{0,2})$/.test(part))
+  ) {
     return null;
   }
   const octets = parts.map(Number);
@@ -35,32 +39,50 @@ function ipv4Value(host: string) {
 }
 
 function isPrivateIpv4Value(address: number) {
-  return PRIVATE_IPV4.some(([a, b, bits]) => {
-    const start = a * 2 ** 24 + b * 2 ** 16;
+  return PRIVATE_IPV4.some(([a, b, c, bits]) => {
+    const start = a * 2 ** 24 + b * 2 ** 16 + c * 256;
     return address >= start && address < start + 2 ** (32 - bits);
   });
 }
 
 /**
- * Whether an IPv6 address (as the URL parser writes it, lowercase and
- * compressed) is outside the public internet. Addresses that carry an IPv4
- * one inside (mapped, NAT64, 6to4) are refused whole.
+ * DNS answers need not be compressed like URL literals. Validate and
+ * canonicalize both with the URL parser, then compare the first 32 bits
+ * (enough for all the prefixes below). An empty hextet in either position
+ * represents zero. Only currently allocated global unicast (2000::/3)
+ * qualifies, excluding special networks within it. This also excludes
+ * mapped IPv4, NAT64, link-local, site-local, and multicast addresses.
  */
 function isPrivateIpv6(host: string) {
+  if (!/^[0-9a-f:.]+$/.test(host)) return true;
+  const url = parseUrl(`http://[${host}]/`);
+  if (url === null) return true;
+  const [first = "", second = ""] = url.hostname.slice(1, -1).split(":");
+  return isSpecialPrefix(
+    Number.parseInt(`0${first}`, 16),
+    Number.parseInt(`0${second}`, 16),
+  );
+}
+
+function isSpecialPrefix(high: number, low: number) {
   return (
-    // Unspecified, loopback, and IPv4-mapped or -compatible.
-    host.startsWith("::") ||
-    host.startsWith("64:ff9b:") ||
-    host.startsWith("2002:") ||
-    /^f[cd]/.test(host) ||
-    /^fe[89ab]/.test(host) ||
-    host.startsWith("ff")
+    high < 0x2000 ||
+    high > 0x3fff ||
+    (high === 0x2001 && low < 0x0200) || // IETF protocols, including Teredo
+    (high === 0x2001 && low === 0x0db8) || // documentation
+    high === 0x2002 || // 6to4
+    high === 0x3ffe || // former 6bone
+    (high === 0x3fff && low < 0x1000) // documentation
   );
 }
 
 /** Whether an IP address, v4 or v6, is outside the public internet. */
 export function isPrivateIpAddress(address: string) {
-  const host = address.toLowerCase().replace(/^\[|\]$/g, "");
+  const host = (
+    address.startsWith("[") && address.endsWith("]")
+      ? address.slice(1, -1)
+      : address
+  ).toLowerCase();
   if (host.includes(":")) return isPrivateIpv6(host);
   const value = ipv4Value(host);
   return value === null || isPrivateIpv4Value(value);

@@ -65,7 +65,10 @@ export const { dispatchMutation, dispatchQueries, dispatchQuery } =
             ctx,
             requireAccountId(identity),
             args,
-            sending.startLinkCards,
+            (ctx, messageId, body, now) =>
+              sending.startLinkCards(ctx, messageId, body, now, {
+                fetchesLinks: !isVisitor(identity),
+              }),
           ),
         deleteChannel: (ctx, { args, identity }) =>
           spaces.deleteChannel(ctx, requireAccountId(identity), args),

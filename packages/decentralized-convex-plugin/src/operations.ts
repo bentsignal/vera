@@ -26,6 +26,10 @@ export interface Operation<
 /** Whose answer `Operation.trust` is checking, and what was asked. */
 export interface PdsAnswerSource<Args> {
   readonly args: Args;
+  /** True for the caller's own PDS, including results it included. */
+  readonly home?: boolean;
+  /** For routed reads, the routes from home, never from a remote answer. */
+  readonly routes?: ReadonlySet<string>;
   /** Whether an account (an address such as `maya@vera.chat`) is this PDS's own. */
   readonly owns: (accountId: string) => boolean;
 }

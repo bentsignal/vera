@@ -20,7 +20,7 @@ import { PdsClient } from "./pds.ts";
 import { resolvedTargets, unresolvedSources } from "./routes.ts";
 import { createFederatedSnapshot } from "./snapshot.ts";
 import { federationTargetKey, groupFederationTargets } from "./targets.ts";
-import { sourceDomains, tryTrustedAnswer } from "./trust.ts";
+import { RoutedAnswers } from "./trust.ts";
 
 export class RoutedPdsQueryObserver<
   Request extends AnyPdsQueryRequest,
@@ -51,6 +51,7 @@ export class RoutedPdsQueryObserver<
   #completedInitialLoad = false;
   #partialResultsTimer?: ReturnType<typeof setTimeout>;
   #routesResolved = false;
+  readonly #answers;
   #routingGeneration = 0;
   #snapshot: FederatedQuerySnapshot<Combined, PdsRequestResult<Request>>;
   readonly #startedAt = Date.now();
@@ -80,6 +81,10 @@ export class RoutedPdsQueryObserver<
     this.#include = options.include;
     this.#initialResponseTimeout = options.initialResponseTimeout;
     this.#request = options.request;
+    this.#answers = new RoutedAnswers<PdsRequestResult<Request>>(
+      options.request,
+      this.#homeKey,
+    );
     this.#homeTarget = options.home;
     this.#knownPds = options.knownPds ?? new Map<string, DiscoveredPds>();
     this.#revealPartialResultsAfter = options.revealPartialResultsAfter;
@@ -131,6 +136,7 @@ export class RoutedPdsQueryObserver<
             this.#knownPds,
           );
         }
+        this.#answers.checkRoutes(routes, this.#sources);
         this.#update(this.#homeKey, { data, status: "live" });
         void this.#reconcileRoutes(routes).catch(() => {
           // The point query exposes route-discovery failures through its normal error result.
@@ -177,6 +183,7 @@ export class RoutedPdsQueryObserver<
       this.#unsubscribes.get(key)?.();
       this.#unsubscribes.delete(key);
       this.#clearInitialResponseTimer(key);
+      this.#answers.forget(key);
       this.#sources.delete(key);
       removed = true;
     }
@@ -224,6 +231,7 @@ export class RoutedPdsQueryObserver<
       this.#unsubscribes.get(key)?.();
       this.#unsubscribes.delete(key);
       this.#clearInitialResponseTimer(key);
+      this.#answers.forget(key);
       this.#sources.set(key, source);
     }
     return failed.length > 0;
@@ -239,28 +247,7 @@ export class RoutedPdsQueryObserver<
     const source = this.#sources.get(key);
     if (source === undefined) return;
     this.#clearInitialResponseTimer(key);
-    // What this PDS is believed about, before anything combines it.
-    const update =
-      received.status === "live"
-        ? tryTrustedAnswer(
-            this.#request,
-            received.data,
-            sourceDomains(source.target),
-            { home: key === this.#homeKey },
-          )
-        : received;
-    this.#sources.set(
-      key,
-      update.status === "error" &&
-        (source.status === "live" || source.status === "stale")
-        ? {
-            data: source.data,
-            error: update.error,
-            status: "stale",
-            target: source.target,
-          }
-        : { ...update, target: source.target },
-    );
+    this.#sources.set(key, this.#answers.update(key, source, received));
     this.#publish();
   }
 

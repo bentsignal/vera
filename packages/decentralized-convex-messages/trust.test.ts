@@ -31,6 +31,8 @@ type Rule = (
   source: {
     args: Record<string, unknown>;
     owns: (accountId: string) => boolean;
+    home: boolean;
+    routes?: ReadonlySet<string>;
   },
 ) => unknown;
 
@@ -38,7 +40,9 @@ type Rule = (
 function trust<Value>(
   name: keyof typeof queries,
   value: Value,
-  args: Record<string, unknown> = {},
+  args: Record<string, unknown> = { conversationId: "c" },
+  routes?: ReadonlySet<string>,
+  home = false,
 ): Value {
   const operation: { trust?: unknown } = queries[name];
   assert.ok(
@@ -49,7 +53,12 @@ function trust<Value>(
   // eslint-disable-next-line @typescript-eslint/consistent-type-assertions
   const rule = operation.trust as Rule;
   // eslint-disable-next-line @typescript-eslint/consistent-type-assertions
-  return rule.call(operation, value, { args, ...fromLiar }) as Value;
+  return rule.call(operation, value, {
+    args,
+    home,
+    routes,
+    ...fromLiar,
+  }) as Value;
 }
 
 void test("every query gathered from several PDSs says what each is believed about", () => {
@@ -182,5 +191,61 @@ void test("thread lists leave out another server's originals and repliers", () =
   assert.deepEqual(
     trust("threads", { hasMore: false, threads: [ownRoot] }).threads,
     [{ ...ownRoot, replyCount: 0, repliers: [], unreadCount: 0 }],
+  );
+});
+
+void test("remote rows must name participants routed by home, including in large channels", () => {
+  const args = { conversationId: "channel:vera.chat:general" };
+  const member = "zed@liar.test";
+  const other = "other@liar.test";
+  const routes = new Set(
+    Array.from({ length: 500 }, (_, index) => `member${index}@vera.chat`),
+  );
+  routes.add(member);
+  const genuine = message(member, args);
+  const outsider = message(other, args);
+  const elsewhere = message(member, { conversationId: "elsewhere" });
+  const page = { messages: [outsider, elsewhere, genuine] };
+  assert.deepEqual(trust("list", page, args, routes).messages, [genuine]);
+  assert.deepEqual(trust("thread", { ...page, root: outsider }, args, routes), {
+    messages: [genuine],
+    root: null,
+  });
+  const accounts = [{ accountId: member }, { accountId: other }];
+  for (const name of ["typing", "reactions"] as const) {
+    assert.deepEqual(trust(name, accounts, args, routes), [
+      { accountId: member },
+    ]);
+  }
+  const summary = { repliers: [other, member], threadId: "t" };
+  assert.deepEqual(trust("threadSummaries", [summary], args, routes), [
+    { ...summary, repliers: [member] },
+  ]);
+  const listing = { ...args, ...summary, root: outsider };
+  assert.deepEqual(
+    trust("threads", { threads: [listing] }, args, routes).threads,
+    [{ ...listing, root: null, repliers: [member] }],
+  );
+});
+
+void test("a direct ID identifies the other participant even without routes", () => {
+  const args = { conversationId: "direct:maya@vera.chat:zed@liar.test" };
+  const member = message("zed@liar.test", args);
+  const outsider = message("alice@liar.test", args);
+  assert.deepEqual(
+    trust("list", { messages: [member, outsider] }, args).messages,
+    [member],
+  );
+});
+
+void test("home keeps its departed members' history and summoned assistants", () => {
+  const args = { conversationId: "group:liar.test:old" };
+  const departed = message("former@liar.test", args);
+  const assistant = message("assistant@liar.test", args);
+  const foreign = message("foreign@vera.chat", args);
+  const page = { messages: [departed, assistant, foreign], root: departed };
+  assert.deepEqual(
+    trust("thread", page, args, new Set(["current@liar.test"]), true),
+    { messages: [departed, assistant], root: departed },
   );
 });

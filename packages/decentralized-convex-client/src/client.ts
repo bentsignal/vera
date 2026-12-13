@@ -190,6 +190,7 @@ export class DecentralizedConvexClient {
       homeTarget,
       this.#pds.byDomain,
     );
+    const homeRoutes = new Set(homeResult.routes);
     const answered = await Promise.all(
       targets.map(async (target) => {
         const home =
@@ -205,7 +206,10 @@ export class DecentralizedConvexClient {
                 target.url,
               );
           return {
-            ...tryTrustedAnswer(request, data, sourceDomains(target), { home }),
+            ...tryTrustedAnswer(request, data, sourceDomains(target), {
+              home,
+              routes: homeRoutes,
+            }),
             target,
           };
         } catch (error) {
