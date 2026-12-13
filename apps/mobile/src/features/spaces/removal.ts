@@ -1,45 +1,48 @@
 // Noticing when someone is removed from a space while they're looking at
 // something in it. Plain functions, so they're tested without the app.
 
-/** What a space needs to be matched against a screen. */
-export interface WatchedSpace {
-  readonly account: string;
-  readonly channels: readonly { readonly conversationId: string }[];
-  readonly name: string;
-  readonly spaceId: string;
-}
-
 /** The params of the screen in front (`useGlobalSearchParams`). */
 export type ScreenParams = Readonly<Record<string, unknown>>;
 
-/** Spaces each account had before and no longer has, by account. */
-export function lostSpaces<Space extends WatchedSpace>(
-  before: ReadonlyMap<string, readonly Space[]>,
-  after: ReadonlyMap<string, readonly Space[]>,
-) {
-  return [...after].flatMap(([account, spaces]) => {
-    // An account that hasn't answered yet (or failed to) isn't compared:
-    // only one that answered without a space it had counts.
-    const had = before.get(account) ?? [];
-    const kept = new Set(spaces.map((space) => space.spaceId));
-    return had.filter((space) => !kept.has(space.spaceId));
-  });
+/** The space a screen is inside, as one of the app's accounts. */
+export interface ScreenSpace {
+  readonly account: string;
+  readonly spaceId: string;
 }
 
 /**
- * Whether the screen in front is inside the space: it names the space
- * (`spaceId`) or one of its channels (`conversationId`, which threads,
- * channel info and the like carry too), as the space's account. Any
- * screen added under a space that names it either way is covered.
+ * The space the screen in front is inside, if any: the one its route
+ * names (`spaceId`), or the space of the channel it names
+ * (`conversationId`, which threads, channel info and the like carry too),
+ * as `spaceOfChannel` knows it. As the route's account, or `fallback`
+ * (the account a screen without one shows). Each channel is looked up on
+ * its own, so it doesn't matter how many channels or spaces there are.
  */
-export function isScreenInSpace(params: ScreenParams, space: WatchedSpace) {
-  const { account, conversationId, spaceId } = params;
-  if (typeof account === "string" && account !== space.account) return false;
-  if (spaceId === space.spaceId) return true;
-  return (
-    typeof conversationId === "string" &&
-    space.channels.some((channel) => channel.conversationId === conversationId)
-  );
+export function screenSpace(
+  params: ScreenParams,
+  fallback: string,
+  spaceOfChannel: (account: string, conversationId: string) => unknown,
+) {
+  const account =
+    typeof params.account === "string" ? params.account : fallback;
+  const spaceId =
+    typeof params.spaceId === "string"
+      ? params.spaceId
+      : typeof params.conversationId === "string"
+        ? spaceOfChannel(account, params.conversationId)
+        : undefined;
+  return typeof spaceId === "string"
+    ? ({ account, spaceId } satisfies ScreenSpace)
+    : null;
+}
+
+/**
+ * Whether the account lost the space: its last answer had the space and
+ * this one says there's none (removed, or the space was deleted). Not
+ * yet answered, or still loading, isn't losing it.
+ */
+export function wasRemoved(before: unknown, after: unknown) {
+  return before != null && after === null;
 }
 
 // Spaces the person is leaving themselves, as "<account> <spaceId>": those

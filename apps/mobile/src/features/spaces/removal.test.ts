@@ -1,73 +1,80 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import type { WatchedSpace } from "./removal.ts";
 import {
-  isScreenInSpace,
   leftOnPurpose,
-  lostSpaces,
   markLeaving,
+  screenSpace,
+  wasRemoved,
 } from "./removal.ts";
 
 const ME = "me@vera.chat";
 const OTHER = "other@vera.chat";
 
-const club = {
-  account: ME,
-  channels: [
-    { conversationId: "channel:general" },
-    { conversationId: "channel:books" },
-  ],
-  name: "Book Club",
-  spaceId: "space:club",
-} satisfies WatchedSpace;
+/** Each channel's space, as its conversation names it. */
+const channels = new Map([
+  ["channel:art", "space:art"],
+  ["channel:books", "space:club"],
+  ["channel:general", "space:club"],
+]);
 
-const art = {
-  account: ME,
-  channels: [{ conversationId: "channel:art" }],
-  name: "Art",
-  spaceId: "space:art",
-} satisfies WatchedSpace;
-
-void test("a space an account answered without is lost", () => {
-  const lost = lostSpaces(new Map([[ME, [club, art]]]), new Map([[ME, [art]]]));
-  assert.deepEqual(lost, [club]);
-});
-
-void test("an account that hasn't answered loses nothing", () => {
-  // Not answered yet after: not compared. Not answered before: nothing to lose.
-  assert.deepEqual(lostSpaces(new Map([[ME, [club]]]), new Map()), []);
-  assert.deepEqual(lostSpaces(new Map(), new Map([[ME, []]])), []);
-});
+function spaceOf(_account: string, conversationId: string) {
+  return channels.get(conversationId);
+}
 
 void test("the space's own screen, channels, and threads are inside it", () => {
-  assert.equal(isScreenInSpace({ spaceId: "space:club" }, club), true);
-  assert.equal(
-    isScreenInSpace({ conversationId: "channel:books" }, club),
-    true,
+  assert.deepEqual(screenSpace({ spaceId: "space:club" }, ME, spaceOf), {
+    account: ME,
+    spaceId: "space:club",
+  });
+  assert.deepEqual(
+    screenSpace({ conversationId: "channel:books" }, ME, spaceOf),
+    { account: ME, spaceId: "space:club" },
   );
   // A thread carries its channel's conversationId.
-  assert.equal(
-    isScreenInSpace(
+  assert.deepEqual(
+    screenSpace(
       { conversationId: "channel:general", threadId: "thread:1" },
-      club,
+      ME,
+      spaceOf,
     ),
-    true,
+    { account: ME, spaceId: "space:club" },
   );
 });
 
-void test("screens elsewhere, or as another account, aren't", () => {
-  assert.equal(isScreenInSpace({}, club), false);
-  assert.equal(isScreenInSpace({ conversationId: "channel:art" }, club), false);
-  assert.equal(isScreenInSpace({ spaceId: "space:art" }, club), false);
-  assert.equal(
-    isScreenInSpace({ account: OTHER, spaceId: "space:club" }, club),
-    false,
+void test("any channel is found, however many the space has", () => {
+  // Lists like Home's Spaces carry only a space's first channels; the
+  // screen's own channel names its space whatever its place.
+  const many = new Map(
+    Array.from({ length: 120 }, (_, index) => [
+      `channel:${index}`,
+      "space:big",
+    ]),
   );
-  assert.equal(
-    isScreenInSpace({ account: ME, spaceId: "space:club" }, club),
-    true,
+  assert.deepEqual(
+    screenSpace({ conversationId: "channel:119" }, ME, (_, id) => many.get(id)),
+    { account: ME, spaceId: "space:big" },
   );
+});
+
+void test("screens elsewhere aren't in a space; a route's account wins", () => {
+  assert.equal(screenSpace({}, ME, spaceOf), null);
+  // A direct message or group has no space.
+  assert.equal(screenSpace({ conversationId: "direct:1" }, ME, spaceOf), null);
+  assert.deepEqual(
+    screenSpace({ account: OTHER, spaceId: "space:club" }, ME, spaceOf),
+    { account: OTHER, spaceId: "space:club" },
+  );
+});
+
+void test("a space is lost only when an answer says it's gone", () => {
+  const space = { name: "Book Club", spaceId: "space:club" };
+  assert.equal(wasRemoved(space, null), true);
+  // Not answered yet, or still loading: nothing lost.
+  assert.equal(wasRemoved(space, undefined), false);
+  assert.equal(wasRemoved(undefined, null), false);
+  assert.equal(wasRemoved(null, null), false);
+  assert.equal(wasRemoved(space, space), false);
 });
 
 void test("leaving on purpose is remembered once", () => {
