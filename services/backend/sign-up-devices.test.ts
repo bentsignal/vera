@@ -112,10 +112,10 @@ void test("a sign-up without a proof, or with a forged one, is refused", async (
 void test("production never asks Apple's development host, and refuses a dev client's token", async () => {
   const apple = fakeApple({ developmentOnly: ["phone-dev"] });
   const asked: string[] = [];
-  const fetcher: typeof fetch = (input, init) => {
-    asked.push(input.toString());
+  function fetcher(input: string | URL | Request, init?: RequestInit) {
+    asked.push(input instanceof Request ? input.url : input.toString());
     return apple.fetcher(input, init);
-  };
+  }
   const { store } = memoryStore();
   assert.equal(
     await signUp(store, fetcher, iphone("a", "phone-dev")),
