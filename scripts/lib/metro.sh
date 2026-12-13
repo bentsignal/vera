@@ -49,8 +49,8 @@ start_metro() {
   # The dev PDSs ask every dev sign-in and bot action for it
   # (services/backend/dev-tools.ts); Metro inlines it into the bundles it
   # serves to Vera Dev, and only to those (apps/mobile/plugins/build-environment.cjs).
+  local EXPO_PUBLIC_DEV_TOOLS_SECRET
   EXPO_PUBLIC_DEV_TOOLS_SECRET="$("$ROOT/scripts/dev-tools-secret.sh")"
-  export EXPO_PUBLIC_DEV_TOOLS_SECRET
   PORT=$((8100 + $(hash_of "$ROOT") % 800))
   while port_in_use "$PORT"; do PORT=$((PORT + 1)); done
   inputs="$(cache_inputs)"
@@ -60,6 +60,7 @@ start_metro() {
   fi
   (
     cd "$MOBILE"
+    export EXPO_PUBLIC_DEV_TOOLS_SECRET
     # VERA_METRO_PROFILE=1 serves a production bundle (minified, without
     # React's development checks) to the dev client, for measuring
     # performance as a release build would have it.
@@ -75,7 +76,7 @@ const { spawn } = require("node:child_process");
 const { openSync, closeSync } = require("node:fs");
 const [log, port, inspectorPreload, ...flags] = process.argv.slice(2);
 const output = openSync(log, "w");
-const env = { ...process.env };
+const env = { ...process.env, VERA_LOCAL_METRO: "1" };
 if (flags.includes("--no-dev")) {
   env.NODE_OPTIONS = `${env.NODE_OPTIONS ?? ""} --require ${JSON.stringify(inspectorPreload)}`;
 }

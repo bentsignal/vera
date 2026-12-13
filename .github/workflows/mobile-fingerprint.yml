@@ -33,13 +33,14 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: read
-      issues: write
-      pull-requests: write
+    outputs:
+      changed: ${{ steps.compare.outputs.changed }}
     env:
       VERA_NOTIFICATION_EXTENSION: "1"
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
         with:
+          persist-credentials: false
           # The default checkout is the merge result, which is what main
           # would become.
           fetch-depth: 0
@@ -99,26 +100,11 @@ jobs:
               done
             fi
           } >> "$GITHUB_STEP_SUMMARY"
-          echo "changed=${changed# }" >> "$GITHUB_OUTPUT"
-
-      - name: Label
-        env:
-          GH_TOKEN: ${{ github.token }}
-          CHANGED: ${{ steps.compare.outputs.changed }}
-          PR: ${{ github.event.pull_request.number }}
-        run: |
-          label="📱 Native Change"
-          gh label create "$label" --color d93f0b --force \
-            --description "Changes native code; it reaches people in the next store build" \
-            --repo "$GITHUB_REPOSITORY"
-          if [ -n "$CHANGED" ]; then
-            gh pr edit "$PR" --add-label "$label" --repo "$GITHUB_REPOSITORY"
-          else
-            gh pr edit "$PR" --remove-label "$label" --repo "$GITHUB_REPOSITORY" || true
-          fi
+          changed="${changed# }"
+          echo "changed=${changed:-none}" >> "$GITHUB_OUTPUT"
 
       - name: Check the description's Native change line
-        if: ${{ steps.compare.outputs.changed != '' }}
+        if: ${{ steps.compare.outputs.changed != 'none' }}
         env:
           CHANGED: ${{ steps.compare.outputs.changed }}
           PR_BODY: ${{ github.event.pull_request.body }}
@@ -130,3 +116,31 @@ jobs:
             exit 1
           fi
           echo "native change: $line"
+
+  # A failed description check still needs its label. Never check out PR
+  # code here or pass its output to the shell as executable text.
+  label:
+    needs: fingerprint
+    if: >-
+      !cancelled() && github.event.pull_request.head.repo.full_name == github.repository &&
+      needs.fingerprint.outputs.changed != ''
+    runs-on: ubuntu-latest
+    permissions:
+      issues: write
+      pull-requests: write
+    steps:
+      - name: Label
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CHANGED: ${{ needs.fingerprint.outputs.changed }}
+          PR: ${{ github.event.pull_request.number }}
+        run: |
+          label="📱 Native Change"
+          gh label create "$label" --color d93f0b --force \
+            --description "Changes native code; it reaches people in the next store build" \
+            --repo "$GITHUB_REPOSITORY"
+          if [ "$CHANGED" != none ]; then
+            gh pr edit "$PR" --add-label "$label" --repo "$GITHUB_REPOSITORY"
+          else
+            gh pr edit "$PR" --remove-label "$label" --repo "$GITHUB_REPOSITORY" || true
+          fi

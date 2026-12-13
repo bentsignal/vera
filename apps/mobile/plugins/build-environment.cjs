@@ -1,21 +1,34 @@
-// Checks the environment a JavaScript bundle is built with, before Metro
-// bundles anything (metro.config.cjs): exports, OTA updates, and the bundle
-// step of every native build. A store bundle (any variant but Vera Dev,
-// app.config.ts) must name its PDS, since src/env.ts falls back to the dev
-// server, and must never carry the dev tools secret (src/env.ts).
+// Metro loads this before exports, OTA updates, and native bundle steps.
+// Internal releases share APP_VARIANT with local dev clients. Only the
+// worktree's "expo start --dev-client" may use the dev tools secret, even
+// when an export inherits the entire environment of a running dev server.
 
-/** @param {Record<string, string | undefined>} env */
-function buildEnvironmentProblems(env) {
-  if (env.APP_VARIANT === "development") return [];
+/**
+ * @param {Record<string, string | undefined>} env
+ * @param {string[]} args
+ */
+function buildEnvironmentProblems(env, args = process.argv.slice(2)) {
   const problems = [];
-  if (!env.EXPO_PUBLIC_VERA_DOMAIN) {
+  const development = env.APP_VARIANT === "development";
+  const domain = env.EXPO_PUBLIC_VERA_DOMAIN;
+  if (!development && !domain) {
     problems.push(
       "EXPO_PUBLIC_VERA_DOMAIN is unset: a store bundle would talk to the dev server. Set it (eas.json does for each profile).",
     );
   }
-  if (env.EXPO_PUBLIC_DEV_TOOLS_SECRET) {
+  const localMetro =
+    development &&
+    env.VERA_LOCAL_METRO === "1" &&
+    args[0] === "start" &&
+    args.includes("--dev-client") &&
+    !env.EAS_BUILD &&
+    !env.EAS_BUILD_PROFILE &&
+    (domain === undefined ||
+      domain === "dev.vera.chat" ||
+      domain.endsWith(".dev.vera.chat"));
+  if (env.EXPO_PUBLIC_DEV_TOOLS_SECRET && !localMetro) {
     problems.push(
-      "EXPO_PUBLIC_DEV_TOOLS_SECRET is set: only Vera Dev bundles (APP_VARIANT=development) may carry it.",
+      "EXPO_PUBLIC_DEV_TOOLS_SECRET is set: only local Vera Dev Metro servers may carry it.",
     );
   }
   return problems;

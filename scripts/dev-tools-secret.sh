@@ -19,11 +19,11 @@ ROOT="$(git -C "$(dirname "$0")" rev-parse --show-toplevel)"
 SHARED_DEPLOYMENT="perceptive-magpie-29"
 CACHE="${VERA_DEV_TOOLS_SECRET_FILE:-$HOME/.config/vera/dev-tools-secret}"
 
-convex() { (cd "$ROOT/services/backend" && npx convex "$@" </dev/null); }
+convex() { (cd "$ROOT/services/backend" && npx convex "$@"); }
 
 fetch() {
   local secret
-  secret="$(convex env get DEV_TOOLS_SECRET --deployment "$SHARED_DEPLOYMENT" 2>/dev/null || true)"
+  secret="$(convex env get DEV_TOOLS_SECRET --deployment "$SHARED_DEPLOYMENT" </dev/null 2>/dev/null || true)"
   if [ "${#secret}" -lt 32 ]; then
     echo "the shared dev deployment has no DEV_TOOLS_SECRET; make one with $0 --rotate" >&2
     exit 1
@@ -34,7 +34,9 @@ fetch() {
 
 case "${1:-}" in
   --rotate)
-    convex env set DEV_TOOLS_SECRET "$(openssl rand -hex 32)" --deployment "$SHARED_DEPLOYMENT" >/dev/null
+    # Generate before starting Convex so a failed generator cannot clear it.
+    secret="$(openssl rand -hex 32)"
+    printf '%s' "$secret" | convex env set DEV_TOOLS_SECRET --deployment "$SHARED_DEPLOYMENT" >/dev/null
     fetch
     echo "rotated; isolated backends pick it up on their next scripts/backend.sh push" >&2
     exit 0
