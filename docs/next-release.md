@@ -124,3 +124,98 @@ Every attachment now has one limit, 50 MB, and each account can upload
 **Verify:** on production, send a PDF between 20 and 50 MB (it goes), and
 pick a file over 50 MB (the app says "You can send files up to 50 MB"
 when it's picked, before anything uploads).
+
+## One account per phone at sign-up
+
+Sign-up now asks each phone to prove which phone it is (Apple's
+DeviceCheck on iPhone, Google Play Integrity on Android), and production
+refuses a second account from the same phone. Older binaries can't send
+that proof, so the check stays off on production until the store builds
+that can are out. Background: `services/backend/sign-up-devices.ts`.
+
+### 1. Check what's already set (done December 13)
+
+Already on production; nothing to do but check before the deploy:
+
+- `SIGN_UP_DEVICE_CHECK=off`, so today's binaries can still sign up until
+  step 5.
+- Apple: `APPLE_TEAM_ID` (39K6A9FP99), `DEVICECHECK_KEY_ID`, and
+  `DEVICECHECK_PRIVATE_KEY`, from a setup key that step 2 replaces.
+- Google: Play Integrity is linked to Cloud project `vera-c5690`, and the
+  `play-integrity` service account's key is in
+  `PLAY_INTEGRITY_SERVICE_ACCOUNT`.
+
+**Verify:** from `services/backend`,
+`npx convex env get --prod SIGN_UP_DEVICE_CHECK` prints `off`, and
+`npx convex env list --prod | grep -cE '^(APPLE_TEAM_ID|DEVICECHECK_|PLAY_INTEGRITY_)'`
+prints 4 (it counts names; don't print the values).
+
+### 2. Replace the DeviceCheck key before production uses it (Shawn, or Codex in the Apple Developer site)
+
+**When:** before step 5. Required: the key set on December 13 was for
+setting up and testing, and production starts on a fresh one.
+
+1. developer.apple.com → Certificates, Identifiers & Profiles → Keys →
+   **+**. Name it "Vera DeviceCheck production", tick **DeviceCheck**,
+   Continue, Register, download the `.p8`, and note its Key ID.
+2. From `services/backend`, with the `.p8` path in `KEY_FILE` and the new
+   ID in `KEY_ID` (the key goes in on stdin, never as an argument):
+
+   ```sh
+   npx convex env set --prod DEVICECHECK_PRIVATE_KEY < "$KEY_FILE"
+   npx convex env set --prod DEVICECHECK_KEY_ID "$KEY_ID"
+   ```
+
+   Then delete the `.p8` (a new key can always be made).
+3. Back in Keys, revoke the old key, `369A4J7CK2`. Only after step 2 is
+   set: once it's revoked, Apple refuses anything signed with it.
+
+**Verify:**
+
+- `npx convex env get --prod DEVICECHECK_KEY_ID` prints the new ID, not
+  `369A4J7CK2` (the ID isn't secret; never `env get` the private key).
+- Keys on developer.apple.com lists `369A4J7CK2` as revoked, or not at
+  all.
+- After step 5, the first test sign-up works. A key Apple doesn't accept
+  shows as "Try again in a few minutes" in the app and
+  `sign-up refused: DEVICE_CHECK_UNAVAILABLE … DeviceCheck 401` in
+  `npx convex logs --prod`.
+
+### 3. Dev deployments keep the setup key
+
+The isolated test backend for this PR has the setup key too. It stops
+working once step 2 revokes it, which is fine: dev deployments leave the
+check off unless told otherwise. To test the check on a dev deployment
+later, set a current key there the same way (without `--prod`).
+
+### 4. Store builds on both platforms
+
+**When:** with this release. The device proof is native code
+(`apps/mobile/modules/device-proof`), so it reaches people only in a store
+build: `pnpm release build production` and
+`pnpm release build production --android`, then TestFlight as usual.
+
+### 5. Turn the check on
+
+**When:** once both store builds are available in TestFlight and Play
+internal testing, and step 2 is done.
+
+```sh
+npx convex env remove --prod SIGN_UP_DEVICE_CHECK
+```
+
+(Unset means on in production.) People on older binaries who try to
+create an account are told to update Vera.
+
+**Verify:** on Shawn's iPhone with the new TestFlight build, create an
+account (it works: phones aren't counted for accounts made before this),
+then try a second: "This phone already has a Vera account." Check the
+same on his Android phone with the Play build. For later test accounts,
+let a username past for a day:
+
+```sh
+npx convex run --prod signUpDevices:allow '{"username":"<name>"}'
+```
+
+If sign-ups fail for everyone, `npx convex logs --prod` shows why
+("sign-up refused: …"); `SIGN_UP_DEVICE_CHECK=off` turns it back off.
