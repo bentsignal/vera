@@ -63,3 +63,34 @@ export const joinSpace = internalAction({
     return { count };
   },
 });
+
+/**
+ * A space made by a pen pal with `username` and `count` pen pals in it,
+ * so its member list is longer than a page (`SPACE_PAGE_SIZE`).
+ * `npx convex run devMany:bigSpace '{"username":"ios","count":80}'`.
+ */
+export const bigSpace = internalAction({
+  args: { count: v.number(), username: v.string() },
+  handler: async (ctx, { count, username }) => {
+    requireDevTools();
+    const owner = identityFor(botAddress("penpal1"), "Pen Pal 1");
+    const spaceId = stringField(
+      await asAccount(ctx, owner, {
+        args: { name: "Big Space" },
+        type: "createSpace",
+      }),
+      "spaceId",
+    );
+    const members = [
+      botAddress(username),
+      ...Array.from({ length: count }, (_, index) =>
+        botAddress(`penpal${index + 2}`),
+      ),
+    ];
+    await asAccount(ctx, owner, {
+      args: { members, spaceId },
+      type: "addSpaceMembers",
+    });
+    return { spaceId };
+  },
+});
