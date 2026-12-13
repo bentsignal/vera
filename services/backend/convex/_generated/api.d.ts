@@ -20,6 +20,7 @@ import type * as assistantHook from "../assistantHook.js";
 import type * as assistantImages from "../assistantImages.js";
 import type * as assistantImagesNode from "../assistantImagesNode.js";
 import type * as auth from "../auth.js";
+import type * as authLimits from "../authLimits.js";
 import type * as botAccounts from "../botAccounts.js";
 import type * as bots from "../bots.js";
 import type * as bunny from "../bunny.js";
@@ -90,6 +91,7 @@ declare const fullApi: ApiFromModules<{
   assistantImages: typeof assistantImages;
   assistantImagesNode: typeof assistantImagesNode;
   auth: typeof auth;
+  authLimits: typeof authLimits;
   botAccounts: typeof botAccounts;
   bots: typeof bots;
   bunny: typeof bunny;

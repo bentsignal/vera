@@ -25,20 +25,16 @@ const ALLOWANCE_MS = 24 * 60 * 60 * 1000;
 
 function store(ctx: ActionCtx): SignUpDeviceStore {
   return {
+    take: (flow, target) =>
+      ctx.runMutation(internal.authLimits.take, { flow, target }),
     allowed: (address) =>
       ctx.runQuery(internal.signUpDevices.allowed, { address }),
-    claim: (address, deviceKey, limit) =>
-      ctx.runMutation(internal.signUpDevices.claim, {
-        address,
-        deviceKey,
-        limit,
-      }),
-    finish: (address) =>
-      ctx.runMutation(internal.signUpDevices.finish, { address }),
-    lock: () => ctx.runMutation(internal.signUpDevices.lock, {}),
-    unlock: async () => {
-      await ctx.runMutation(internal.signUpDevices.unlock, {});
-    },
+    claim: (claim, limit) =>
+      ctx.runMutation(internal.signUpDevices.claim, { ...claim, limit }),
+    finish: (claim) => ctx.runMutation(internal.signUpDevices.finish, claim),
+    lock: (owner) => ctx.runMutation(internal.signUpDevices.lock, { owner }),
+    unlock: (owner) =>
+      ctx.runMutation(internal.signUpDevices.unlock, { owner }),
     useAllowance: (address) =>
       ctx.runMutation(internal.signUpDevices.useAllowance, { address }),
   };
@@ -60,34 +56,34 @@ const LOCK = "apple";
 
 /** Takes the iPhone sign-up slot, unless another sign-up holds it. */
 export const lock = internalMutation({
-  args: {},
-  handler: async (ctx) => {
+  args: { owner: v.string() },
+  handler: async (ctx, { owner }) => {
     const now = Date.now();
     const held = await ctx.db
       .query("signUpLocks")
       .withIndex("by_name", (q) => q.eq("name", LOCK))
       .unique();
-    if (held !== null && held.expiresAt > now) return false;
+    if (held !== null && held.expiresAt > now) return null;
+    const expiresAt = now + LOCK_MS;
     if (held === null) {
-      await ctx.db.insert("signUpLocks", {
-        expiresAt: now + LOCK_MS,
-        name: LOCK,
-      });
+      await ctx.db.insert("signUpLocks", { expiresAt, name: LOCK, owner });
     } else {
-      await ctx.db.patch(held._id, { expiresAt: now + LOCK_MS });
+      await ctx.db.patch(held._id, { expiresAt, owner });
     }
-    return true;
+    return expiresAt;
   },
 });
 
 export const unlock = internalMutation({
-  args: {},
-  handler: async (ctx) => {
+  args: { owner: v.string() },
+  handler: async (ctx, { owner }) => {
     const held = await ctx.db
       .query("signUpLocks")
       .withIndex("by_name", (q) => q.eq("name", LOCK))
       .unique();
-    if (held !== null) await ctx.db.patch(held._id, { expiresAt: 0 });
+    if (held?.owner !== owner || held.expiresAt <= Date.now()) return false;
+    await ctx.db.delete(held._id);
+    return true;
   },
 });
 
@@ -115,14 +111,20 @@ export const useAllowance = internalMutation({
   },
 });
 
+const claimFields = {
+  address: v.string(),
+  deviceKey: v.string(),
+  registrationId: v.string(),
+};
+
 /**
  * Holds one of this Android phone's sign-ups for `address` while its
  * passkey is made: false when the phone's accounts, plus the sign-ups it
  * has under way, already reach the limit.
  */
 export const claim = internalMutation({
-  args: { address: v.string(), deviceKey: v.string(), limit: v.number() },
-  handler: async (ctx, { address, deviceKey, limit }) => {
+  args: { ...claimFields, limit: v.number() },
+  handler: async (ctx, { address, deviceKey, registrationId, limit }) => {
     const now = Date.now();
     const device = await ctx.db
       .query("signUpDevices")
@@ -137,44 +139,42 @@ export const claim = internalMutation({
     ) {
       return false;
     }
-    // This address's earlier attempt, and expired ones, make way.
+    // A retry replaces only this profile's previous challenge.
     for (const row of claims) {
-      if (row.expiresAt <= now) await ctx.db.delete(row._id);
-    }
-    for (const row of await ctx.db
-      .query("signUpClaims")
-      .withIndex("by_address", (q) => q.eq("address", address))
-      .collect()) {
-      await ctx.db.delete(row._id);
+      if (row.expiresAt <= now || row.address === address)
+        await ctx.db.delete(row._id);
     }
     await ctx.db.insert("signUpClaims", {
       address,
       deviceKey,
+      registrationId,
       expiresAt: now + CLAIM_MS,
     });
     return true;
   },
 });
 
-/** Turns the address's claim into one of its phone's accounts. */
+/** Consume exactly the registration checked at the start, once. */
 export const finish = internalMutation({
-  args: { address: v.string() },
-  handler: async (ctx, { address }) => {
+  args: claimFields,
+  handler: async (ctx, { address, deviceKey, registrationId }) => {
     const claims = await ctx.db
       .query("signUpClaims")
-      .withIndex("by_address", (q) => q.eq("address", address))
+      .withIndex("by_device", (q) => q.eq("deviceKey", deviceKey))
       .collect();
-    await Promise.all(claims.map((row) => ctx.db.delete(row._id)));
-    const live = claims.find((row) => row.expiresAt > Date.now());
-    if (live === undefined) return false;
+    const live = claims.find(
+      (row) => row.address === address && row.registrationId === registrationId,
+    );
+    if (!live || live.expiresAt <= Date.now()) return false;
+    await ctx.db.delete(live._id);
     const device = await ctx.db
       .query("signUpDevices")
-      .withIndex("by_device", (q) => q.eq("deviceKey", live.deviceKey))
+      .withIndex("by_device", (q) => q.eq("deviceKey", deviceKey))
       .unique();
     if (device === null) {
       await ctx.db.insert("signUpDevices", {
         accounts: 1,
-        deviceKey: live.deviceKey,
+        deviceKey,
       });
     } else {
       await ctx.db.patch(device._id, { accounts: device.accounts + 1 });

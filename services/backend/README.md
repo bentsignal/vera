@@ -53,10 +53,17 @@ the passkey registration `context`; the server checks it when issuing
 registration options, checks again after the passkey is verified, then creates
 the account and starts a session.
 
-### One account per phone
+### Sign-up limits
 
-Each phone can sign up one account (`SIGN_UPS_PER_DEVICE`, up to 3). The app
-sends a proof of which phone it is with the sign-up context
+Sign-up starts and finishes each allow a burst of 30 across the PDS and
+refill at six per minute. Each address gets five attempts per step and
+recovers one per minute. Federation exchanges allow a burst of 120 and
+refill at two per second, with a separate burst of 30 per home domain
+and one more per second. These budgets persist across requests. The
+shared limits apply regardless of the address, domain or device supplied.
+
+Each iPhone or Android user profile can sign up one account
+(`SIGN_UPS_PER_DEVICE`, up to 3). The app sends a proof with the sign-up context
 (`apps/mobile/modules/device-proof`), and both steps check it before the
 passkey is made and before the account is created (`sign-up-devices.ts`,
 `convex/signUpDevices.ts`):
@@ -68,9 +75,12 @@ passkey is made and before the account is created (`sign-up-devices.ts`,
 - **Android:** a Play Integrity token, whose nonce ties it to the phone's
   Android ID and the username. Google decodes it and must say it's Vera
   from Play on a real, unmodified phone; the PDS counts sign-ups by the
-  Android ID, hashed (the same for Vera across reinstalls, new after a
-  factory reset). Needs `PLAY_INTEGRITY_SERVICE_ACCOUNT`, a service
-  account key from the Cloud project linked in Play Console.
+  hashed [Android ID](https://developer.android.com/reference/android/provider/Settings.Secure#ANDROID_ID).
+  It survives reinstalling Vera with the same signing key in the same
+  user profile. Other profiles on that phone have different IDs, and a
+  profile or factory reset can give a new ID. Needs
+  `PLAY_INTEGRITY_SERVICE_ACCOUNT`, a service account key from the Cloud
+  project linked in Play Console.
 
 `SIGN_UP_DEVICE_CHECK` is `required` or `off`. Unset, it's off on dev
 deployments (`DEV_TOOLS=true`, since simulators, emulators, and dev builds

@@ -115,12 +115,16 @@ export const ANDROID_ID = "1f2e3d4c5b6a7980";
 /** Google: signs the service account in, then decodes tokens (JSON here). */
 export function fakeGoogle() {
   let decodes = 0;
+  let grants = 0;
   function fetcher(input: string | URL | Request, init?: RequestInit) {
     const url = urlOf(input);
     if (url === "https://oauth2.googleapis.com/token") {
+      grants += 1;
       const assertion = new URLSearchParams(bodyText(init)).get("assertion");
       assert.equal(assertion?.split(".").length, 3);
-      return Promise.resolve(Response.json({ access_token: "access" }));
+      return Promise.resolve(
+        Response.json({ access_token: "access", expires_in: 3600 }),
+      );
     }
     assert.equal(
       url,
@@ -134,7 +138,7 @@ export function fakeGoogle() {
     const verdict: unknown = JSON.parse(token);
     return Promise.resolve(Response.json({ tokenPayloadExternal: verdict }));
   }
-  return { decodes: () => decodes, fetcher };
+  return { decodes: () => decodes, grants: () => grants, fetcher };
 }
 
 /** A token as a genuine phone running Vera from Play would get it. */
@@ -164,6 +168,7 @@ export async function androidToken(
 export function iphone(username: string, token = "phone-1"): SignUpAttempt {
   return {
     address: `${username}@vera.chat`,
+    registrationId: crypto.randomUUID(),
     device: { platform: "ios", token },
     username,
   };
@@ -176,6 +181,7 @@ export function android(
 ): SignUpAttempt {
   return {
     address: `${username}@vera.chat`,
+    registrationId: crypto.randomUUID(),
     device: { androidId, platform: "android", token },
     username,
   };
@@ -184,22 +190,29 @@ export function android(
 /** The PDS's side, in memory (convex/signUpDevices.ts keeps it in tables). */
 export function memoryStore() {
   const accounts = new Map<string, number>();
-  const claims: { address: string; deviceKey: string; expiresAt: number }[] =
-    [];
+  const claims: {
+    address: string;
+    deviceKey: string;
+    registrationId: string;
+    expiresAt: number;
+  }[] = [];
   const allowances = new Set<string>();
-  let locked = false;
+  let lease: { owner: string; expiresAt: number } | undefined;
   const store: SignUpDeviceStore = {
-    lock: () => {
-      const free = !locked;
-      locked = true;
-      return Promise.resolve(free);
+    take: () => Promise.resolve(true),
+    lock: (owner) => {
+      if (lease && lease.expiresAt > Date.now()) return Promise.resolve(null);
+      lease = { owner, expiresAt: Date.now() + 30_000 };
+      return Promise.resolve(lease.expiresAt);
     },
-    unlock: () => {
-      locked = false;
-      return Promise.resolve();
+    unlock: (owner) => {
+      if (lease?.owner !== owner || lease.expiresAt <= Date.now())
+        return Promise.resolve(false);
+      lease = undefined;
+      return Promise.resolve(true);
     },
     allowed: (address) => Promise.resolve(allowances.has(address)),
-    claim: (address, deviceKey, limit) => {
+    claim: ({ address, deviceKey, registrationId }, limit) => {
       const room = hasRoom({
         accounts: accounts.get(deviceKey) ?? 0,
         address,
@@ -208,12 +221,27 @@ export function memoryStore() {
         now: Date.now(),
       });
       if (room) {
-        claims.push({ address, deviceKey, expiresAt: Date.now() + 900_000 });
+        const previous = claims.findIndex(
+          (row) => row.deviceKey === deviceKey && row.address === address,
+        );
+        if (previous !== -1) claims.splice(previous, 1);
+        claims.push({
+          address,
+          deviceKey,
+          registrationId,
+          expiresAt: Date.now() + 900_000,
+        });
       }
       return Promise.resolve(room);
     },
-    finish: (address) => {
-      const index = claims.findIndex((claim) => claim.address === address);
+    finish: ({ address, deviceKey, registrationId }) => {
+      const index = claims.findIndex(
+        (claim) =>
+          claim.address === address &&
+          claim.registrationId === registrationId &&
+          claim.deviceKey === deviceKey &&
+          claim.expiresAt > Date.now(),
+      );
       if (index === -1) return Promise.resolve(false);
       const [claim] = claims.splice(index, 1);
       accounts.set(claim.deviceKey, (accounts.get(claim.deviceKey) ?? 0) + 1);

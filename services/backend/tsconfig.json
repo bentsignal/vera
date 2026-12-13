@@ -13,6 +13,8 @@
     "./assistant-models.test.ts",
     "./assistant-threads.ts",
     "./assistant-threads.test.ts",
+    "./auth-limits.ts",
+    "./auth-limits.test.ts",
     "./bug-reports.ts",
     "./bug-reports.test.ts",
     "./dev-tools.ts",

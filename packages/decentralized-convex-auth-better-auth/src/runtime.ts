@@ -7,6 +7,10 @@ import { createFederationPlugin } from "./federation-plugin.ts";
 /** Adds the PDS federation endpoints to a normal Better Auth configuration. */
 export function betterAuthPdsPlugin(
   adapter: BetterAuthPdsAdapter,
+  /** Charge the host's exchange budget before looking up this unverified domain. */
+  allowExchange?: (homeDomain: string) => Promise<boolean>,
 ): BetterAuthPlugin {
-  return createFederationPlugin(adapter[betterAuthRuntimeConfig]());
+  return createFederationPlugin(adapter[betterAuthRuntimeConfig](), {
+    allowExchange,
+  });
 }

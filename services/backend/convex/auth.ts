@@ -92,22 +92,32 @@ export function createAuth(ctx: GenericCtx<DataModel>) {
           requireSession: false,
           resolveUser: async ({ context, ctx: endpoint }) => {
             const request = await validateSignUp(endpoint, context);
+            const registrationId = crypto.randomUUID();
             await deviceStep(() =>
-              signUpDeviceStep(actionCtx(ctx), "check", deviceAttempt(request)),
+              signUpDeviceStep(
+                actionCtx(ctx),
+                "check",
+                deviceAttempt(request, registrationId),
+              ),
             );
             return {
               displayName: request.username,
-              id: crypto.randomUUID(),
+              id: registrationId,
               name: request.address,
             };
           },
-          afterVerification: async ({ context, ctx: endpoint }) => {
+          afterVerification: async ({
+            context,
+            ctx: endpoint,
+            user: registration,
+          }) => {
             const request = await validateSignUp(endpoint, context);
             await deviceStep(() =>
               signUpDeviceStep(
                 actionCtx(ctx),
                 "finish",
-                deviceAttempt(request),
+                // Better Auth saved resolveUser's ID with the challenge.
+                deviceAttempt(request, registration.id),
               ),
             );
             const user = await endpoint.context.internalAdapter.createUser({
@@ -124,7 +134,12 @@ export function createAuth(ctx: GenericCtx<DataModel>) {
         rpID: requireEnvironment("PASSKEY_RP_ID"),
         rpName: "Vera",
       }),
-      betterAuthPdsPlugin(pdsAuth),
+      betterAuthPdsPlugin(pdsAuth, (homeDomain) =>
+        actionCtx(ctx).runMutation(internal.authLimits.take, {
+          flow: "exchange",
+          target: homeDomain,
+        }),
+      ),
       ...(devToolsEnabled() ? [devSignIn()] : []),
     ],
     databaseHooks: {
@@ -145,10 +160,11 @@ export function createAuth(ctx: GenericCtx<DataModel>) {
   });
 }
 
-function deviceAttempt(request: SignUpRequest) {
+function deviceAttempt(request: SignUpRequest, registrationId: string) {
   return {
     address: request.address,
     device: request.device,
+    registrationId,
     username: request.requestedUsername,
   };
 }

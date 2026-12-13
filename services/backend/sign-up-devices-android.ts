@@ -1,8 +1,9 @@
 // Android: Google Play Integrity (sign-up-devices.ts). Google decodes the
 // app's token and says whether it came from Vera as installed from Play,
 // on a real, unmodified phone; its nonce ties it to the phone's Android ID
-// and the username. Sign-ups are counted by that Android ID, which stays
-// the same for Vera across reinstalls and changes on a factory reset.
+// and the username. Sign-ups are counted by that Android ID, which is scoped
+// to the signing key, Android user profile and device. It survives reinstall
+// in that profile, but switching profiles or resetting can give a new ID.
 // (Play's own per-phone bits, "device recall", are a closed beta.)
 
 import type {
@@ -12,6 +13,7 @@ import type {
 import {
   DeviceRefused,
   field,
+  providerCall,
   sha256,
   signJwt,
   text,
@@ -64,7 +66,10 @@ export function judgeAndroidVerdict(
   }
 }
 
-async function accessToken(google: GoogleSettings, fetcher: typeof fetch) {
+async function requestAccessToken(
+  google: GoogleSettings,
+  fetcher: typeof fetch,
+) {
   const now = Math.floor(Date.now() / 1000);
   const assertion = await signJwt(
     {},
@@ -78,23 +83,62 @@ async function accessToken(google: GoogleSettings, fetcher: typeof fetch) {
     google.serviceAccount.privateKey,
     "RS256",
   );
-  const response = await fetcher("https://oauth2.googleapis.com/token", {
-    body: new URLSearchParams({
-      assertion,
-      grant_type: "urn:ietf:params:oauth:grant-type:jwt-bearer",
-    }),
-    method: "POST",
+  return providerCall(async (signal) => {
+    const response = await fetcher("https://oauth2.googleapis.com/token", {
+      signal,
+      body: new URLSearchParams({
+        assertion,
+        grant_type: "urn:ietf:params:oauth:grant-type:jwt-bearer",
+      }),
+      method: "POST",
+    });
+    const payload: unknown = response.ok ? await response.json() : null;
+    const token = text(payload, "access_token");
+    if (token === undefined) {
+      throw new DeviceRefused(
+        "DEVICE_CHECK_UNAVAILABLE",
+        `Google sign-in ${response.status}`,
+      );
+    }
+    const ttl = field(payload, "expires_in");
+    const seconds = typeof ttl === "number" ? Math.min(ttl, 3600) : 0;
+    return { token, refreshAt: (now + seconds - 60) * 1000 };
   });
-  const token = response.ok
-    ? text(await response.json(), "access_token")
-    : undefined;
-  if (token === undefined) {
-    throw new DeviceRefused(
-      "DEVICE_CHECK_UNAVAILABLE",
-      `Google sign-in ${response.status}`,
-    );
+}
+
+// One entry per warm runtime. Never persist the bearer or reuse it after
+// credential rotation. Share an in-flight refresh, but never a failed one.
+interface Grant {
+  key: string;
+  fetcher: typeof fetch;
+  pending: ReturnType<typeof requestAccessToken>;
+  refreshAt: number;
+}
+let cached: Grant | undefined;
+
+async function accessToken(google: GoogleSettings, fetcher: typeof fetch) {
+  const key = await sha256(JSON.stringify(google.serviceAccount));
+  if (
+    cached?.key !== key ||
+    cached.fetcher !== fetcher ||
+    cached.refreshAt <= Date.now()
+  ) {
+    cached = {
+      key,
+      fetcher,
+      pending: requestAccessToken(google, fetcher),
+      refreshAt: Infinity,
+    };
   }
-  return token;
+  const grant = cached;
+  try {
+    const { token, refreshAt } = await grant.pending;
+    grant.refreshAt = refreshAt;
+    return { token, grant };
+  } catch (error) {
+    if (cached === grant) cached = undefined;
+    throw error;
+  }
 }
 
 /**
@@ -115,25 +159,31 @@ export async function androidDevice(
       "Play Integrity isn't configured",
     );
   }
-  const response = await fetcher(
-    `https://playintegrity.googleapis.com/v1/${google.packageName}:decodeIntegrityToken`,
-    {
-      body: JSON.stringify({ integrityToken: proof.token }),
-      headers: {
-        Authorization: `Bearer ${await accessToken(google, fetcher)}`,
-        "Content-Type": "application/json",
+  const access = await accessToken(google, fetcher);
+  const verdict = await providerCall(async (signal) => {
+    const response = await fetcher(
+      `https://playintegrity.googleapis.com/v1/${google.packageName}:decodeIntegrityToken`,
+      {
+        signal,
+        body: JSON.stringify({ integrityToken: proof.token }),
+        headers: {
+          Authorization: `Bearer ${access.token}`,
+          "Content-Type": "application/json",
+        },
+        method: "POST",
       },
-      method: "POST",
-    },
-  );
-  if (response.status === 400) invalid("Google couldn't decode the token");
-  if (!response.ok) {
-    throw new DeviceRefused(
-      "DEVICE_CHECK_UNAVAILABLE",
-      `Play Integrity ${response.status}`,
     );
-  }
-  judgeAndroidVerdict(field(await response.json(), "tokenPayloadExternal"), {
+    if (response.status === 401 && cached === access.grant) cached = undefined;
+    if (response.status === 400) invalid("Google couldn't decode the token");
+    if (!response.ok) {
+      throw new DeviceRefused(
+        "DEVICE_CHECK_UNAVAILABLE",
+        `Play Integrity ${response.status}`,
+      );
+    }
+    return field(await response.json(), "tokenPayloadExternal");
+  });
+  judgeAndroidVerdict(verdict, {
     nonce: await androidNonce(proof.androidId, username),
     now: Date.now(),
     packageName: google.packageName,

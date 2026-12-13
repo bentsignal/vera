@@ -119,3 +119,33 @@ export async function sha256(value: string) {
     await crypto.subtle.digest("SHA-256", new TextEncoder().encode(value)),
   );
 }
+
+/** Includes reading the body. Two calls fit comfortably in the 30s Apple lease. */
+export const PROVIDER_TIMEOUT_MS = 8_000;
+
+export async function providerCall<Result>(
+  run: (signal: AbortSignal) => Promise<Result>,
+) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), PROVIDER_TIMEOUT_MS);
+  try {
+    return await Promise.race([
+      run(controller.signal),
+      new Promise<never>((_, reject) =>
+        controller.signal.addEventListener("abort", () =>
+          reject(
+            new DeviceRefused("DEVICE_CHECK_UNAVAILABLE", "provider timed out"),
+          ),
+        ),
+      ),
+    ]);
+  } catch (error) {
+    if (error instanceof DeviceRefused) throw error;
+    throw new DeviceRefused(
+      "DEVICE_CHECK_UNAVAILABLE",
+      "provider request failed",
+    );
+  } finally {
+    clearTimeout(timer);
+  }
+}
