@@ -133,59 +133,26 @@ refuses a second account from the same phone. Older binaries can't send
 that proof, so the check stays off on production until the store builds
 that can are out. Background: `services/backend/sign-up-devices.ts`.
 
-### 1. Keep the check off for now
+### 1–3. Check off, Apple and Google keys (done December 13)
 
-**When:** before the first backend deploy that includes this change.
+Already set on production; nothing to do but check before the deploy:
 
-From `services/backend`:
+- `SIGN_UP_DEVICE_CHECK=off`, so today's binaries can still sign up until
+  step 5.
+- Apple: DeviceCheck key `369A4J7CK2` (team 39K6A9FP99) in
+  `APPLE_TEAM_ID`, `DEVICECHECK_KEY_ID`, `DEVICECHECK_PRIVATE_KEY`.
+- Google: Play Integrity is linked to Cloud project `vera-c5690`, and the
+  `play-integrity` service account's key is in
+  `PLAY_INTEGRITY_SERVICE_ACCOUNT`.
 
-```sh
-npx convex env set --prod SIGN_UP_DEVICE_CHECK off
-```
+**Verify:** from `services/backend`,
+`npx convex env get --prod SIGN_UP_DEVICE_CHECK` prints `off`, and
+`npx convex env list --prod | grep -cE '^(APPLE_TEAM_ID|DEVICECHECK_|PLAY_INTEGRITY_)'`
+prints 4.
 
-Without it, production would refuse every sign-up from today's binaries.
-
-**Verify:** `npx convex env get --prod SIGN_UP_DEVICE_CHECK` prints `off`.
-
-### 2. Apple DeviceCheck key (Shawn, or Codex in the Apple Developer site)
-
-**When:** any time before step 5.
-
-1. developer.apple.com → Certificates, Identifiers & Profiles → Keys → **+**.
-   Name it "Vera DeviceCheck", tick **DeviceCheck**, Continue, Register,
-   and download the `.p8` (Apple offers the download once). Note the Key ID.
-2. From `services/backend`:
-
-   ```sh
-   npx convex env set --prod APPLE_TEAM_ID 39K6A9FP99
-   npx convex env set --prod DEVICECHECK_KEY_ID <Key ID>
-   npx convex env set --prod DEVICECHECK_PRIVATE_KEY "$(cat ~/Downloads/AuthKey_<Key ID>.p8)"
-   ```
-
-3. Keep the `.p8` somewhere safe outside the repo (or delete it: a new key
-   can always be made).
-
-**Verify:** `npx convex env list --prod | grep -c DEVICECHECK` prints 2.
-
-### 3. Play Integrity (Shawn, or Codex in Play Console and Google Cloud)
-
-**When:** any time before step 5.
-
-1. Play Console → Vera → Test and release → App integrity → Play Integrity
-   API → **Link a Cloud project** → the existing project `vera-c5690`
-   (number 863019500780, the Firebase project; the app asks Google for
-   this number, `apps/mobile/src/features/session/device-proof.ts`).
-2. Google Cloud console, project `vera-c5690` → IAM & Admin → Service
-   accounts → Create: `play-integrity`, no roles. Keys → Add key → JSON.
-3. From `services/backend`:
-
-   ```sh
-   npx convex env set --prod PLAY_INTEGRITY_SERVICE_ACCOUNT "$(cat ~/Downloads/vera-c5690-*.json)"
-   ```
-
-   then delete the downloaded JSON.
-
-**Verify:** `npx convex env list --prod | grep -c PLAY_INTEGRITY` prints 1.
+To replace a key, make a new one the same way and set it with
+`npx convex env set --prod -- NAME "$(cat file)"` (the `--` matters: a
+value starting with dashes is read as an option otherwise).
 
 ### 4. Store builds on both platforms
 
@@ -197,7 +164,7 @@ build: `pnpm release build production` and
 ### 5. Turn the check on
 
 **When:** once both store builds are available in TestFlight and Play
-internal testing, and steps 2 and 3 are done.
+internal testing.
 
 ```sh
 npx convex env remove --prod SIGN_UP_DEVICE_CHECK
