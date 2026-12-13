@@ -218,3 +218,43 @@ void test("an assertion without an ID, or good for too long, is refused", async 
     /jti/,
   );
 });
+
+void test("the exchange budget is charged before even DNS discovery", async () => {
+  const home = await homePds();
+  const charged: string[] = [];
+  let requests = 0;
+  await assert.rejects(
+    verifyAssertion(await home.sign(), AUDIENCE, {
+      allowExchange: (domain) => {
+        charged.push(domain);
+        return Promise.resolve(false);
+      },
+      fetch: (input) => {
+        requests++;
+        return home.fetch(input);
+      },
+    }),
+    /budget exhausted/,
+  );
+  assert.deepEqual(charged, [HOME]);
+  assert.equal(requests, 0);
+});
+
+void test("a slow resolver cannot keep an exchange open", async () => {
+  const home = await homePds();
+  const signals: AbortSignal[] = [];
+  await assert.rejects(
+    verifyAssertion(await home.sign(), AUDIENCE, {
+      timeoutMs: 15,
+      fetch: (_, init) => {
+        if (init?.signal) signals.push(init.signal);
+        return new Promise<Response>(() => {
+          /* no response */
+        });
+      },
+    }),
+    /timed out/,
+  );
+  assert.equal(signals.length, 2);
+  assert.ok(signals.every((signal) => signal.aborted));
+});

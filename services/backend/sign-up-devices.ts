@@ -12,7 +12,7 @@
 // and an operator can let one username past (signUpDevices:allow).
 
 import type { DeviceCheckConfig } from "./sign-up-devices-core.ts";
-import { androidDevice } from "./sign-up-devices-android.ts";
+import { androidDevice, androidDeviceKey } from "./sign-up-devices-android.ts";
 import {
   APPLE_DEVELOPMENT_HOST,
   APPLE_PRODUCTION_HOST,
@@ -20,7 +20,12 @@ import {
   MAX_APPLE_COUNT,
   recordAppleSignUp,
 } from "./sign-up-devices-apple.ts";
-import { DeviceRefused, field, text } from "./sign-up-devices-core.ts";
+import {
+  DeviceRefused,
+  field,
+  PROVIDER_TIMEOUT_MS,
+  text,
+} from "./sign-up-devices-core.ts";
 
 export type {
   DeviceCheckConfig,
@@ -101,29 +106,32 @@ export function parseDeviceProof(value: unknown): DeviceProof | null {
 
 /** Where the PDS keeps allowances and Android counts (convex/signUpDevices.ts). */
 export interface SignUpDeviceStore {
+  /** Charge the shared and per-address budgets before any provider request. */
+  readonly take: (
+    flow: "check" | "finish",
+    address: string,
+  ) => Promise<boolean>;
   /** Whether an operator let this address past the limit. */
   readonly allowed: (address: string) => Promise<boolean>;
   /** Uses up the address's allowance: whether it had one. */
   readonly useAllowance: (address: string) => Promise<boolean>;
   /** Holds one of the Android phone's sign-ups: false when it has no room. */
-  readonly claim: (
-    address: string,
-    deviceKey: string,
-    limit: number,
-  ) => Promise<boolean>;
-  /** Counts the address's claim as an account: false when it has none. */
-  readonly finish: (address: string) => Promise<boolean>;
-  /**
-   * Takes the PDS's one iPhone sign-up slot for a while: false when another
-   * sign-up holds it. Apple can't check and set a phone's bits in one step,
-   * so iPhone sign-ups finish one at a time.
-   */
-  readonly lock: () => Promise<boolean>;
-  readonly unlock: () => Promise<void>;
+  readonly claim: (claim: AndroidClaim, limit: number) => Promise<boolean>;
+  readonly finish: (claim: AndroidClaim) => Promise<boolean>;
+  /** Apple can't check and set bits atomically. Return the lease expiry or null if busy. */
+  readonly lock: (owner: string) => Promise<number | null>;
+  readonly unlock: (owner: string) => Promise<boolean>;
+}
+
+interface AndroidClaim {
+  address: string;
+  deviceKey: string;
+  registrationId: string;
 }
 
 export interface SignUpAttempt {
   readonly address: string;
+  readonly registrationId: string;
   readonly device: DeviceProof | null;
   /** As the app sent it, which an Android proof is tied to. */
   readonly username: string;
@@ -158,6 +166,9 @@ export async function checkSignUpDevice(
   signUp: SignUpAttempt,
   fetcher: typeof fetch = fetch,
 ) {
+  if (!(await store.take("check", signUp.address))) {
+    throw new DeviceRefused("DEVICE_CHECK_UNAVAILABLE", "sign-ups are busy");
+  }
   if (!config.required || (await store.allowed(signUp.address))) return;
   const device = requireProof(signUp.device);
   if (device.platform === "ios") {
@@ -171,7 +182,16 @@ export async function checkSignUpDevice(
     signUp.username,
     fetcher,
   );
-  if (!(await store.claim(signUp.address, deviceKey, config.limit))) {
+  if (
+    !(await store.claim(
+      {
+        address: signUp.address,
+        deviceKey,
+        registrationId: signUp.registrationId,
+      },
+      config.limit,
+    ))
+  ) {
     throw new DeviceRefused("DEVICE_LIMIT");
   }
 }
@@ -180,9 +200,10 @@ export async function checkSignUpDevice(
 const LOCK_TRIES = 20;
 const LOCK_WAIT_MS = 500;
 
-async function takeSlot(store: SignUpDeviceStore) {
+async function takeSlot(store: SignUpDeviceStore, owner: string) {
   for (let attempt = 0; attempt < LOCK_TRIES; attempt += 1) {
-    if (await store.lock()) return;
+    const expiry = await store.lock(owner);
+    if (expiry !== null) return expiry;
     await new Promise((resolve) => setTimeout(resolve, LOCK_WAIT_MS));
   }
   throw new DeviceRefused("DEVICE_CHECK_UNAVAILABLE", "sign-ups are busy");
@@ -198,14 +219,29 @@ async function countAtApple(
   token: string,
   fetcher: typeof fetch,
 ) {
-  await takeSlot(store);
-  try {
-    const apple = await appleDevice(config, token, fetcher);
-    if (apple.count >= config.limit) throw new DeviceRefused("DEVICE_LIMIT");
-    await recordAppleSignUp(config, token, apple, fetcher);
-  } finally {
-    await store.unlock();
+  const owner = crypto.randomUUID();
+  const expiresAt = await takeSlot(store, owner);
+  // Check at dispatch, after signing. Neither call may start without
+  // enough time for its entire deadline inside this lease.
+  function whileHeld(input: Parameters<typeof fetch>[0], init?: RequestInit) {
+    if (Date.now() + PROVIDER_TIMEOUT_MS >= expiresAt) {
+      throw new DeviceRefused(
+        "DEVICE_CHECK_UNAVAILABLE",
+        "sign-up slot expired",
+      );
+    }
+    return fetcher(input, init);
   }
+  let released: boolean;
+  try {
+    const apple = await appleDevice(config, token, whileHeld);
+    if (apple.count >= config.limit) throw new DeviceRefused("DEVICE_LIMIT");
+    await recordAppleSignUp(config, token, apple, whileHeld);
+  } finally {
+    released = await store.unlock(owner);
+  }
+  if (!released)
+    throw new DeviceRefused("DEVICE_CHECK_UNAVAILABLE", "sign-up slot expired");
 }
 
 /**
@@ -220,6 +256,9 @@ export async function finishSignUpDevice(
   signUp: SignUpAttempt,
   fetcher: typeof fetch = fetch,
 ) {
+  if (!(await store.take("finish", signUp.address))) {
+    throw new DeviceRefused("DEVICE_CHECK_UNAVAILABLE", "sign-ups are busy");
+  }
   if (!config.required || (await store.useAllowance(signUp.address))) return;
   const device = requireProof(signUp.device);
   if (device.platform === "ios") {
@@ -227,7 +266,13 @@ export async function finishSignUpDevice(
     return;
   }
   // The start checked this phone with Google and left a claim.
-  if (!(await store.finish(signUp.address))) {
+  if (
+    !(await store.finish({
+      address: signUp.address,
+      deviceKey: await androidDeviceKey(device.androidId),
+      registrationId: signUp.registrationId,
+    }))
+  ) {
     throw new DeviceRefused(
       "DEVICE_PROOF_INVALID",
       "no claim for this sign-up",

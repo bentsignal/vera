@@ -128,3 +128,73 @@ void test("a sign-up claiming another phone's Android ID, or a junk token, is re
     "DEVICE_PROOF_INVALID",
   );
 });
+
+void test("only the matching registration and profile may consume a pending claim", async () => {
+  const { store, accounts } = memoryStore();
+  const google = fakeGoogle();
+  const first = android("alice", await androidToken("alice"));
+  const retry = android("alice", await androidToken("alice"));
+  await checkSignUpDevice(store, CONFIG, first, google.fetcher);
+  await checkSignUpDevice(store, CONFIG, retry, google.fetcher);
+  function finish(attempt: typeof first) {
+    return refusal(() =>
+      finishSignUpDevice(store, CONFIG, attempt, google.fetcher),
+    );
+  }
+  assert.equal(await finish(first), "DEVICE_PROOF_INVALID");
+  assert.equal(
+    await finish({
+      ...retry,
+      device: android("alice", "other", "abc123").device,
+    }),
+    "DEVICE_PROOF_INVALID",
+  );
+  assert.equal(accounts.size, 0);
+  assert.equal(await finish(retry), null);
+  assert.equal(await finish(retry), "DEVICE_PROOF_INVALID");
+  assert.deepEqual([...accounts.values()], [1]);
+});
+
+void test("Google grants are shared in flight and refreshed before expiry", async (t) => {
+  t.mock.timers.enable({ apis: ["Date"], now: Date.now() });
+  const google = fakeGoogle();
+  async function start(name: string) {
+    await checkSignUpDevice(
+      memoryStore().store,
+      CONFIG,
+      android(name, await androidToken(name)),
+      google.fetcher,
+    );
+  }
+  await Promise.all([start("alpha"), start("bravo")]);
+  await start("charlie");
+  assert.equal(google.decodes(), 3);
+  assert.equal(google.grants(), 1);
+  t.mock.timers.tick(3_550_000);
+  await start("delta");
+  assert.equal(google.grants(), 2);
+});
+
+void test("a refused Google grant is discarded", async () => {
+  const google = fakeGoogle();
+  let reject = true;
+  function fetcher(input: Parameters<typeof fetch>[0], init?: RequestInit) {
+    if (
+      reject &&
+      typeof input === "string" &&
+      input.includes("playintegrity.googleapis.com")
+    ) {
+      reject = false;
+      return Promise.resolve(new Response(null, { status: 401 }));
+    }
+    return google.fetcher(input, init);
+  }
+  const attempt = android("alpha", await androidToken("alpha"));
+  const { store } = memoryStore();
+  assert.equal(
+    await signUp(store, fetcher, attempt),
+    "DEVICE_CHECK_UNAVAILABLE",
+  );
+  assert.equal(await signUp(store, fetcher, attempt), null);
+  assert.equal(google.grants(), 2);
+});

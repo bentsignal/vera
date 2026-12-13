@@ -44,10 +44,11 @@ export const convexJwks = {
 } satisfies JwtOptions["adapter"];
 
 const assertionBody = z.object({ audience: z.string().min(1) });
-const exchangeBody = z.object({ assertion: z.string().min(1) });
+const exchangeBody = z.object({ assertion: z.string().min(1).max(16_384) });
 
 export function createFederationPlugin(
   options: BetterAuthPdsRuntimeConfig,
+  verification: VerifyAssertionOptions = {},
 ): BetterAuthPlugin {
   const accountDomain = normalizeDomain(options.accountDomain);
   const jwtOptions = {
@@ -107,7 +108,12 @@ export function createFederationPlugin(
         { body: exchangeBody, method: "POST" },
         async (ctx) => {
           const { accountId, auth, homeDomain, payload } =
-            await acceptedAssertion(ctx, ctx.body.assertion, accountDomain);
+            await acceptedAssertion(
+              ctx,
+              ctx.body.assertion,
+              accountDomain,
+              verification,
+            );
           const issuedAt = nowInSeconds();
           const expiresAt = issuedAt + 15 * 60;
           const token = await signJWT(ctx, {
@@ -145,11 +151,15 @@ async function acceptedAssertion(
   ctx: GenericEndpointContext,
   assertion: string,
   accountDomain: string,
+  verification: VerifyAssertionOptions,
 ) {
   let verified: VerifiedAssertion;
   try {
-    verified = await verifyAssertion(assertion, accountDomain);
-  } catch {
+    verified = await verifyAssertion(assertion, accountDomain, verification);
+  } catch (error) {
+    if (error instanceof ExchangeLimited) {
+      throw ctx.error("TOO_MANY_REQUESTS", { message: "Try again later" });
+    }
     throw ctx.error("UNAUTHORIZED", {
       message: "Invalid federation assertion",
     });
@@ -178,7 +188,13 @@ export interface VerifiedAssertion {
 /** The longest an assertion may be good for (they're made for 5 minutes). */
 const MAX_ASSERTION_LIFETIME_S = 10 * 60;
 
+class ExchangeLimited extends Error {}
+
 export interface VerifyAssertionOptions {
+  readonly allowExchange?:
+    | ((homeDomain: string) => Promise<boolean>)
+    | undefined;
+  readonly timeoutMs?: number;
   /** The fetch for another server's manifest and keys (tests). */
   readonly fetch?: typeof fetch;
 }
@@ -200,7 +216,39 @@ export async function verifyAssertion(
   if (unverified.purpose !== "pds-federation") {
     throw new Error("Invalid federation assertion purpose");
   }
-  const fetcher = options.fetch ?? fetch;
+  if (options.allowExchange && !(await options.allowExchange(homeDomain))) {
+    throw new ExchangeLimited("Exchange budget exhausted");
+  }
+  // One deadline covers DNS, redirects, manifest and signing keys, including
+  // their bodies. Also stop waiting if a runtime doesn't interrupt a read.
+  const { fetch: request = fetch, timeoutMs = 10_000 } = options;
+  const controller = new AbortController();
+  function fetcher(input: Parameters<typeof fetch>[0], init?: RequestInit) {
+    return request(input, { ...init, signal: controller.signal });
+  }
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    return await Promise.race([
+      verifyFromHome(assertion, audience, accountId, homeDomain, fetcher),
+      new Promise<never>((_, reject) =>
+        controller.signal.addEventListener("abort", () =>
+          reject(new Error("Federation lookup timed out")),
+        ),
+      ),
+    ]);
+  } finally {
+    clearTimeout(timer);
+    controller.abort();
+  }
+}
+
+async function verifyFromHome(
+  assertion: string,
+  audience: string,
+  accountId: string,
+  homeDomain: string,
+  fetcher: typeof fetch,
+) {
   const discovery = await discoverPds(homeDomain, {
     fetch: fetcher,
     publicOnly: true,

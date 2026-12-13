@@ -184,7 +184,14 @@ export default defineSchema({
     /** The object's path in bunny.net Storage; none for Convex storage. */
     path: v.optional(v.string()),
   }).index("by_account", ["accountId"]),
-  /** Accounts signed up on each Android phone (signUpDevices.ts). */
+  /** When each authentication budget will be full again (authLimits.ts). */
+  authLimits: defineTable({
+    key: v.string(),
+    fullAt: v.number(),
+  })
+    .index("by_key", ["key"])
+    .index("by_full", ["fullAt"]),
+  /** Accounts signed up on each Android user profile (signUpDevices.ts). */
   signUpDevices: defineTable({
     accounts: v.number(),
     /** The phone's Android ID, hashed (sign-up-devices.ts). */
@@ -195,6 +202,7 @@ export default defineSchema({
    * the account exists, or it expires (signUpDevices.ts).
    */
   signUpClaims: defineTable({
+    registrationId: v.optional(v.string()),
     address: v.string(),
     deviceKey: v.string(),
     expiresAt: v.number(),
@@ -203,6 +211,7 @@ export default defineSchema({
     .index("by_device", ["deviceKey"]),
   /** iPhone sign-ups finish one at a time (signUpDevices.ts). */
   signUpLocks: defineTable({
+    owner: v.optional(v.string()),
     expiresAt: v.number(),
     name: v.string(),
   }).index("by_name", ["name"]),

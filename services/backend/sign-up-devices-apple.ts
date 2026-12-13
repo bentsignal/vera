@@ -6,7 +6,12 @@ import type {
   AppleSettings,
   DeviceCheckConfig,
 } from "./sign-up-devices-core.ts";
-import { DeviceRefused, field, signJwt } from "./sign-up-devices-core.ts";
+import {
+  DeviceRefused,
+  field,
+  providerCall,
+  signJwt,
+} from "./sign-up-devices-core.ts";
 
 /** The most a phone's two bits can count. */
 export const MAX_APPLE_COUNT = 3;
@@ -45,23 +50,26 @@ async function call(
     apple.privateKey,
     "ES256",
   );
-  const response = await fetcher(url, {
-    body: JSON.stringify({
-      ...body,
-      timestamp: Date.now(),
-      transaction_id: crypto.randomUUID(),
-    }),
-    headers: {
-      Authorization: `Bearer ${jwt}`,
-      "Content-Type": "application/json",
-    },
-    method: "POST",
+  return providerCall(async (signal) => {
+    const response = await fetcher(url, {
+      signal,
+      body: JSON.stringify({
+        ...body,
+        timestamp: Date.now(),
+        transaction_id: crypto.randomUUID(),
+      }),
+      headers: {
+        Authorization: `Bearer ${jwt}`,
+        "Content-Type": "application/json",
+      },
+      method: "POST",
+    });
+    return {
+      ok: response.ok,
+      status: response.status,
+      text: await response.text(),
+    };
   });
-  return {
-    ok: response.ok,
-    status: response.status,
-    text: await response.text(),
-  };
 }
 
 /** The count in a query's answer, or null when the host refused the token. */

@@ -71,19 +71,49 @@ export async function discoverPds(
           : { resolveHost: options.resolveHost }),
       })
     : fetcher(manifestUrl, init));
-  if (!response.ok) {
-    const message = `PDS manifest request failed (${response.status})`;
-    throw response.status === 404 || response.status === 410
-      ? new PdsNotFoundError(message)
-      : new Error(message);
-  }
-  const manifest = parsePdsManifest(await response.json());
+  const data = await readManifest(response, options.publicOnly);
+  const manifest = parsePdsManifest(data);
   if (manifest.accountDomain !== domain) {
     throw new Error(
       `PDS manifest belongs to ${manifest.accountDomain}, not ${domain}`,
     );
   }
   return { domain, manifest, manifestUrl };
+}
+
+/** Bound decoded bytes even for chunked or compressed server responses. */
+async function readManifest(response: Response, publicOnly?: boolean) {
+  if (!response.ok) {
+    await response.body?.cancel();
+    const message = `PDS manifest request failed (${response.status})`;
+    throw response.status === 404 || response.status === 410
+      ? new PdsNotFoundError(message)
+      : new Error(message);
+  }
+  // React Native fetch may not expose a stream. Servers always require one.
+  const data: unknown = publicOnly
+    ? await readServerManifest(response)
+    : await response.json();
+  return data;
+}
+
+async function readServerManifest(response: Response): Promise<unknown> {
+  const limit = 64 * 1024;
+  const reader = response.body?.getReader();
+  if (!reader) throw new Error("Missing PDS manifest");
+  const bytes = new Uint8Array(limit);
+  let length = 0;
+  while (true) {
+    const chunk = await reader.read();
+    if (chunk.done) break;
+    if (chunk.value.byteLength > limit - length) {
+      await reader.cancel();
+      throw new Error("PDS manifest too large");
+    }
+    bytes.set(chunk.value, length);
+    length += chunk.value.byteLength;
+  }
+  return JSON.parse(new TextDecoder().decode(bytes.subarray(0, length)));
 }
 
 export function accountDomain(addressOrDomain: string) {

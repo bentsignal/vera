@@ -1,14 +1,21 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
+import { PROVIDER_TIMEOUT_MS, providerCall } from "./sign-up-devices-core.ts";
 import {
   CONFIG,
   fakeApple,
   iphone,
   memoryStore,
+  refusal,
   signUp,
 } from "./sign-up-devices-testing.ts";
-import { deviceCheckConfig, parseDeviceProof } from "./sign-up-devices.ts";
+import {
+  checkSignUpDevice,
+  deviceCheckConfig,
+  finishSignUpDevice,
+  parseDeviceProof,
+} from "./sign-up-devices.ts";
 
 void test("production asks for a proof unless told not to; dev deployments don't", () => {
   assert.equal(deviceCheckConfig({}).required, true);
@@ -98,6 +105,7 @@ void test("a sign-up without a proof, or with a forged one, is refused", async (
   assert.equal(
     await signUp(store, apple.fetcher, {
       address: "a@vera.chat",
+      registrationId: crypto.randomUUID(),
       device: null,
       username: "a",
     }),
@@ -175,7 +183,12 @@ void test("when Apple is down or the PDS isn't set up, sign-ups wait instead of 
 void test("switched off, nothing is asked", async () => {
   const { store } = memoryStore();
   const off = deviceCheckConfig({ DEV_TOOLS: "true" });
-  const proofless = { address: "a@vera.chat", device: null, username: "a" };
+  const proofless = {
+    registrationId: crypto.randomUUID(),
+    address: "a@vera.chat",
+    device: null,
+    username: "a",
+  };
   assert.equal(await signUp(store, fakeApple().fetcher, proofless, off), null);
 });
 
@@ -205,4 +218,92 @@ void test("two sign-ups sent at once from one iPhone can't both get through", as
     results.filter((result) => result === "DEVICE_LIMIT").length,
     2,
   );
+});
+
+void test("a delayed Apple query cannot write or release the next owner's lease", async (t) => {
+  t.mock.timers.enable({ apis: ["Date"], now: Date.now() });
+  const { store } = memoryStore();
+  const apple = fakeApple();
+  async function fetcher(
+    input: Parameters<typeof fetch>[0],
+    init?: RequestInit,
+  ) {
+    const result = await apple.fetcher(input, init);
+    t.mock.timers.tick(31_000);
+    assert.ok(await store.lock("next"));
+    return result;
+  }
+  assert.equal(
+    await refusal(() =>
+      finishSignUpDevice(store, CONFIG, iphone("first"), fetcher),
+    ),
+    "DEVICE_CHECK_UNAVAILABLE",
+  );
+  assert.equal(apple.bits.size, 0);
+  assert.equal(await store.lock("third"), null);
+  assert.equal(await store.unlock("next"), true);
+});
+
+void test("an Apple update that returns after expiry cannot authorize sign-up", async (t) => {
+  t.mock.timers.enable({ apis: ["Date"], now: Date.now() });
+  const { store } = memoryStore();
+  const apple = fakeApple();
+  async function fetcher(
+    input: Parameters<typeof fetch>[0],
+    init?: RequestInit,
+  ) {
+    const result = await apple.fetcher(input, init);
+    if (typeof input === "string" && input.endsWith("update_two_bits"))
+      t.mock.timers.tick(31_000);
+    return result;
+  }
+  assert.equal(
+    await refusal(() =>
+      finishSignUpDevice(store, CONFIG, iphone("first"), fetcher),
+    ),
+    "DEVICE_CHECK_UNAVAILABLE",
+  );
+});
+
+void test("provider deadlines abort even when reading the body stalls", async (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  let aborted = false;
+  const attempt = refusal(() =>
+    providerCall((signal) => {
+      signal.addEventListener("abort", () => {
+        aborted = true;
+      });
+      return new Promise<never>(() => {
+        /* no response */
+      });
+    }),
+  );
+  t.mock.timers.tick(PROVIDER_TIMEOUT_MS);
+  assert.equal(await attempt, "DEVICE_CHECK_UNAVAILABLE");
+  assert.ok(aborted);
+});
+
+void test("both sign-up steps stop before provider calls when out of budget", async () => {
+  const { store } = memoryStore();
+  const steps: string[] = [];
+  const limited = {
+    ...store,
+    take: (flow: string) => {
+      steps.push(flow);
+      return Promise.resolve(false);
+    },
+  };
+  let calls = 0;
+  function fetcher() {
+    calls++;
+    return Promise.resolve(new Response(null, { status: 503 }));
+  }
+  for (const step of [checkSignUpDevice, finishSignUpDevice]) {
+    assert.equal(
+      await refusal(() => step(limited, CONFIG, iphone("test"), fetcher)),
+      "DEVICE_CHECK_UNAVAILABLE",
+    );
+  }
+  assert.deepEqual(steps, ["check", "finish"]);
+  assert.equal(calls, 0);
 });
