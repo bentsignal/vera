@@ -1,6 +1,6 @@
 import { AwsV4Signer } from "aws4fetch";
 
-import { optionalEnvironment } from "./lib";
+import { optionalEnvironment } from "./lib.ts";
 
 // bunny.net Storage is Vera's media provider. The app uploads straight to it
 // through presigned URLs on its S3-compatible endpoint, and everything is
@@ -100,7 +100,15 @@ export async function storageObjectSize(
   if (!response.ok) {
     throw new Error(`bunny.net Storage HEAD failed (${response.status})`);
   }
-  return Number(response.headers.get("content-length") ?? 0);
+  const length = response.headers.get("content-length");
+  if (
+    length === null ||
+    !/^\d+$/.test(length) ||
+    !Number.isSafeInteger(Number(length))
+  ) {
+    throw new Error("bunny.net Storage HEAD returned no valid size");
+  }
+  return Number(length);
 }
 
 export async function deleteStorageObject(

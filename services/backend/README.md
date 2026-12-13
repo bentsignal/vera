@@ -467,10 +467,11 @@ The attachment size limit (50 MB for any file), the
 hours) live in `upload-limits.ts`. The app imports the same file to turn
 away a file when it's picked, so change them there.
 
-Only this PDS's own accounts can upload (`convex/files.ts`). bunny.net
-doesn't hold an upload to the size it was signed for, so the PDS checks
-each one after it lands and deletes it if it's over the limit; an
-account caught doing that can't upload again for a day. Operators can give
+Only this PDS's own accounts can upload (`convex/files.ts`). Each pending
+upload reserves 50 MB until checked. The PDS measures a bunny.net upload
+after its signed URL expires and again an hour after the first measurement.
+Each measurement replaces the previous byte count. An upload over the limit
+is deleted and stops uploads for that account for a day. Operators can give
 someone their allowance back with
 `npx convex run files:reset '{"accountId":"someone@vera.chat"}'`. What a
 browser may do with an uploaded file is set at the CDN

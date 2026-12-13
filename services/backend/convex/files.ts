@@ -2,8 +2,14 @@ import { ConvexError, v } from "convex/values";
 
 import type { ActionCtx, MutationCtx } from "./_generated/server";
 import {
+  checkStoredUpload,
+  FIRST_CHECK_MS,
+  RECHECK_MS,
+  uploadSettlement,
+} from "../upload-check";
+import {
   localAccountId,
-  reservedBytes,
+  MAX_UPLOAD_BYTES,
   UPLOAD_WINDOW_MS,
   uploadContentType,
   uploadExtension,
@@ -18,13 +24,7 @@ import {
   internalQuery,
   mutation,
 } from "./_generated/server";
-import {
-  bunnyStorageConfig,
-  deleteStorageObject,
-  presignStorageUpload,
-  storageObjectSize,
-  UPLOAD_URL_LIFETIME_SECONDS,
-} from "./bunny";
+import { bunnyStorageConfig, presignStorageUpload } from "./bunny";
 import { requireEnvironment } from "./lib";
 
 // Messages store only public URLs, so the provider can change without
@@ -38,18 +38,6 @@ import { requireEnvironment } from "./lib";
 // bigger than the limit.
 
 const kind = v.union(v.literal("image"), v.literal("video"), v.literal("file"));
-
-/**
- * When to look for an upload after its address is made: just after the
- * address expires, then again in case it was still arriving: each delay
- * after the one before, under a day in all, before clearOld forgets it.
- */
-const CHECK_AFTER_MS: readonly number[] = [
-  UPLOAD_URL_LIFETIME_SECONDS * 1000 + 60_000,
-  60 * 60 * 1000,
-  6 * 60 * 60 * 1000,
-  16 * 60 * 60 * 1000,
-];
 
 async function requireLocalAccount(ctx: ActionCtx | MutationCtx) {
   const identity = await ctx.auth.getUserIdentity();
@@ -134,12 +122,13 @@ export const reserve = internalMutation({
     if (refusal !== null) throw new ConvexError({ code: refusal });
     const uploadId = await ctx.db.insert("uploads", {
       accountId,
-      bytes: reservedBytes(size),
+      // Keep the declaration for an unfinished Convex storage upload.
+      bytes: path === undefined && size > 0 ? size : MAX_UPLOAD_BYTES,
       checked: false,
       kind,
       path,
     });
-    await ctx.scheduler.runAfter(CHECK_AFTER_MS[0] ?? 0, internal.files.check, {
+    await ctx.scheduler.runAfter(FIRST_CHECK_MS, internal.files.check, {
       attempt: 0,
       uploadId,
     });
@@ -151,68 +140,59 @@ export const uploadOf = internalQuery({
   handler: (ctx, { uploadId }) => ctx.db.get(uploadId),
 });
 
-/** Records what an upload came to. */
+/** Replace the reservation with the measured size, once per observation. */
 export const settle = internalMutation({
   args: {
-    bytes: v.number(),
-    oversize: v.boolean(),
+    bytes: v.union(v.number(), v.null()),
+    // Older checks still in progress may send this. Derive it from bytes.
+    oversize: v.optional(v.boolean()),
     uploadId: v.id("uploads"),
   },
-  handler: async (ctx, { bytes, oversize, uploadId }) => {
-    if ((await ctx.db.get(uploadId)) === null) return;
-    await ctx.db.patch(uploadId, {
-      bytes,
-      checked: true,
-      ...(oversize && { oversize }),
-    });
+  handler: async (ctx, { bytes, uploadId }) => {
+    const upload = await ctx.db.get(uploadId);
+    if (upload === null) return;
+    const result = uploadSettlement(upload, bytes);
+    if (result === null) return;
+    if (result.recheck) {
+      // A PUT started before expiry can finish after the first check.
+      // Schedule atomically with the first measurement, never on a retry.
+      await ctx.scheduler.runAfter(RECHECK_MS, internal.files.check, {
+        attempt: 0,
+        uploadId,
+      });
+    }
+    await ctx.db.patch(uploadId, result.patch);
   },
 });
 
-/**
- * Looks at an upload once it should have landed: records its real size,
- * and deletes it if it's bigger than the limit.
- */
 export const check = internalAction({
-  args: { attempt: v.number(), uploadId: v.id("uploads") },
-  handler: async (ctx, { attempt, uploadId }) => {
+  args: {
+    attempt: v.number(),
+    retry: v.optional(v.number()),
+    uploadId: v.id("uploads"),
+  },
+  handler: async (ctx, { attempt, retry, uploadId }) => {
     const upload = await ctx.runQuery(internal.files.uploadOf, { uploadId });
-    if (upload === null || upload.checked) return;
-    const storage = bunnyStorageConfig();
-    if (upload.path === undefined || storage === null) {
+    if (upload === null) return;
+    async function recordSize(bytes: number | null) {
+      await ctx.runMutation(internal.files.settle, { bytes, uploadId });
+    }
+    if (upload.path === undefined) {
       // Convex storage: completeUpload checks it, if the app finished it.
-      await ctx.runMutation(internal.files.settle, {
-        bytes: upload.bytes,
-        oversize: false,
-        uploadId,
-      });
+      if (!upload.checked) await recordSize(upload.bytes);
       return;
     }
-    const size = await storageObjectSize(storage, upload.path);
-    if (size === null) {
-      if (attempt + 1 < CHECK_AFTER_MS.length) {
-        await ctx.scheduler.runAfter(
-          CHECK_AFTER_MS[attempt + 1] ?? 0,
-          internal.files.check,
-          {
-            attempt: attempt + 1,
-            uploadId,
-          },
-        );
-        return;
-      }
-      await ctx.runMutation(internal.files.settle, {
-        bytes: 0,
-        oversize: false,
-        uploadId,
-      });
-      return;
-    }
-    const oversize = uploadOversize(size);
-    if (oversize) await deleteStorageObject(storage, upload.path);
-    await ctx.runMutation(internal.files.settle, {
-      bytes: size,
-      oversize,
-      uploadId,
+    await checkStoredUpload(bunnyStorageConfig(), upload.path, {
+      attempt,
+      retry,
+      checked: upload.checked,
+      settle: recordSize,
+      schedule: async (delay, next) => {
+        await ctx.scheduler.runAfter(delay, internal.files.check, {
+          ...next,
+          uploadId,
+        });
+      },
     });
   },
 });
@@ -276,7 +256,7 @@ export const reset = internalMutation({
       .query("uploads")
       .withIndex("by_account", (q) => q.eq("accountId", accountId))
       .collect();
-    // Uploads still waiting for their check stay, so it still runs.
+    // Keep reservations that have yet to be measured.
     await Promise.all(
       uploads
         .filter((upload) => upload.checked)
