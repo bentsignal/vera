@@ -1,6 +1,7 @@
 import { attachment } from "@decentralized-convex/messages";
 import { v } from "convex/values";
 
+import { autoReplyAccounts } from "../dev-tools";
 import { internal } from "./_generated/api";
 import { action, internalAction } from "./_generated/server";
 import {
@@ -10,13 +11,14 @@ import {
   BOTS,
   identityFor,
   latestMessageBy,
-  listField,
   named,
   pick,
   queryAs,
   REPLIES,
+  replyTiming,
   requireCaller,
   requireDevTools,
+  scheduleReplies,
 } from "./devBots";
 import { seedFull as seedFullConversations } from "./devFullSeed";
 import { seedReleaseTest } from "./devReleaseTest";
@@ -108,7 +110,7 @@ export const longThreadMiddle = action({
  * Bots in a conversation answer the caller's latest message after a beat,
  * typing for a moment first: in a group, three start a beat apart, the
  * first sends while the others still type, and those two send at once
- * (see `REPLY_TIMES`). In a group or channel, the first @mentions the
+ * (see `replyTiming`). In a group or channel, the first @mentions the
  * caller.
  */
 export const replyToMe = action({
@@ -120,67 +122,30 @@ export const replyToMe = action({
   },
   handler: async (ctx, { conversationId, threadId, secret }) => {
     const me = await requireCaller(ctx, secret);
-    const conversation = await queryAs(ctx, me, {
-      args: { conversationId },
-      type: "conversation",
-    });
-    const members = listField(conversation, "members");
-    const responders = BOTS.filter((bot) =>
-      members.includes(botAddress(bot.username)),
-    );
-    const seed = Date.now();
-    const isDirect = conversationId.startsWith("direct:");
-    // Different bots, starting from one picked by the time.
-    const start = seed % Math.max(1, responders.length);
-    const bots = [
-      ...responders.slice(start),
-      ...responders.slice(0, start),
-    ].slice(0, isDirect ? 1 : 3);
-    for (const [index, bot] of bots.entries()) {
-      // About half the time, a bot also reacts to what you sent.
-      if ((seed + index) % 2 === 0) {
-        await ctx.scheduler.runAfter(900 + index * 900, internal.dev.react, {
-          callerId: me.accountId,
-          conversationId,
-          emoji: pick(BOT_REACTIONS, seed + index * 7),
-          username: bot.username,
-        });
-      }
-      const { typesAt, saysAt } = REPLY_TIMES[index] ?? FIRST_REPLY;
-      await ctx.scheduler.runAfter(typesAt, internal.dev.type, {
-        conversationId,
-        threadId,
-        typing: true,
-        username: bot.username,
-      });
-      await ctx.scheduler.runAfter(saysAt, internal.dev.say, {
-        body: pick(REPLIES, seed + index * 31),
-        conversationId,
-        mention:
-          isDirect || index > 0
-            ? undefined
-            : { accountId: me.accountId, name: me.name },
-        threadId,
-        username: bot.username,
-      });
-    }
+    // Metro still calls this action after sending. For opted-in accounts
+    // the server already scheduled a reply, even when using Metro.
+    if (autoReplyAccounts(process.env).includes(me.accountId)) return;
+    await scheduleReplies(ctx, me, conversationId, threadId);
   },
 });
 
-/**
- * When each replying bot starts typing and sends, in milliseconds: they
- * start a beat apart, the first sends while the other two still type, and
- * those two send at once. Each sends within `TYPING_TIMEOUT` of starting,
- * so none needs to keep its typing up.
- */
-const FIRST_REPLY = { saysAt: 3400, typesAt: 400 };
-const REPLY_TIMES = [
-  FIRST_REPLY,
-  { saysAt: 5600, typesAt: 1100 },
-  { saysAt: 5600, typesAt: 1800 },
-];
-
-const BOT_REACTIONS = ["❤️", "👍", "😂", "🔥", "😮"];
+/** Only the PDS send hook can request replies without the public dev action. */
+export const autoReply = internalAction({
+  args: {
+    accountId: v.string(),
+    conversationId: v.string(),
+    threadId: v.optional(v.string()),
+  },
+  handler: async (ctx, { accountId, conversationId, threadId }) => {
+    const testers = autoReplyAccounts(process.env);
+    if (!testers.includes(accountId)) return;
+    const me = await named(
+      ctx,
+      identityFor(accountId, accountId.split("@")[0] ?? accountId),
+    );
+    await scheduleReplies(ctx, me, conversationId, threadId, testers);
+  },
+});
 
 /**
  * `replyToMe`'s typing and replies without a caller, from the CLI, by
@@ -197,7 +162,7 @@ export const replyScene = internalAction({
     requireDevTools();
     const seed = Date.now();
     for (const [index, username] of usernames.slice(0, 3).entries()) {
-      const { typesAt, saysAt } = REPLY_TIMES[index] ?? FIRST_REPLY;
+      const { typesAt, saysAt } = replyTiming(index);
       await ctx.scheduler.runAfter(typesAt, internal.dev.type, {
         conversationId,
         threadId,

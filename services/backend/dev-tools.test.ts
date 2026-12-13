@@ -1,7 +1,12 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { devToolsOn, devToolsSecretAccepted } from "./dev-tools.ts";
+import {
+  autoReplyAccounts,
+  devToolsOn,
+  devToolsSecretAccepted,
+  testChat,
+} from "./dev-tools.ts";
 
 const SECRET = "a".repeat(20) + "0123456789abcdef";
 const DEV = { DEV_TOOLS: "true", DEV_TOOLS_SECRET: SECRET };
@@ -53,4 +58,56 @@ void test("requests without the right secret are refused", () => {
 void test("the right secret is accepted", () => {
   assert.equal(devToolsOn(DEV), true);
   assert.equal(devToolsSecretAccepted(DEV, SECRET), true);
+});
+
+const TESTERS = ["one@dev.vera.chat", "two@dev.vera.chat"];
+const BOTS = ["maya@dev.vera.chat", "priya@dev.vera.chat"];
+const REPLIES = {
+  ...DEV,
+  FEDERATION_DOMAIN: "dev.vera.chat",
+  DEV_TOOLS_AUTO_REPLY_TO: TESTERS.join(", "),
+};
+
+void test("only explicitly listed accounts on this dev PDS get automatic replies", () => {
+  assert.deepEqual(autoReplyAccounts(REPLIES), TESTERS);
+  assert.deepEqual(autoReplyAccounts(DEV), []);
+  assert.deepEqual(autoReplyAccounts({ ...REPLIES, DEV_TOOLS: "false" }), []);
+  assert.deepEqual(autoReplyAccounts({ ...REPLIES, DEV_TOOLS_SECRET: "" }), []);
+  assert.deepEqual(
+    autoReplyAccounts({ ...REPLIES, FEDERATION_DOMAIN: "other.dev.vera.chat" }),
+    [],
+  );
+  assert.deepEqual(
+    autoReplyAccounts({
+      ...REPLIES,
+      FEDERATION_DOMAIN: "vera.chat",
+      DEV_TOOLS_AUTO_REPLY_TO: "one@vera.chat",
+    }),
+    [],
+  );
+  assert.deepEqual(
+    autoReplyAccounts({
+      ...REPLIES,
+      DEV_TOOLS_AUTO_REPLY_TO: "*,one@elsewhere.chat",
+    }),
+    [],
+  );
+});
+
+void test("scripted replies stay in tester DMs and groups with bots", () => {
+  assert.equal(
+    testChat(["one@dev.vera.chat", "maya@dev.vera.chat"], TESTERS, BOTS),
+    true,
+  );
+  assert.equal(testChat([...TESTERS, ...BOTS], TESTERS, BOTS), true);
+  assert.equal(
+    testChat([...TESTERS, ...BOTS, "someone@dev.vera.chat"], TESTERS, BOTS),
+    false,
+  );
+  assert.equal(
+    testChat([...TESTERS, "maya@elsewhere.chat"], TESTERS, BOTS),
+    false,
+  );
+  assert.equal(testChat(TESTERS, TESTERS, BOTS), false);
+  assert.equal(testChat([], TESTERS, BOTS), false);
 });
