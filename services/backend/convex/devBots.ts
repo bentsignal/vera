@@ -3,7 +3,8 @@ import { DECENTRALIZED_CONVEX_VERSION } from "@decentralized-convex/core";
 import { ConvexError } from "convex/values";
 
 import type { ActionCtx } from "./_generated/server";
-import { components } from "./_generated/api";
+import { testChat } from "../dev-tools";
+import { components, internal } from "./_generated/api";
 import { devToolsEnabled, devToolsSecretMatches } from "./devSignIn";
 import { requireEnvironment } from "./lib";
 
@@ -194,3 +195,84 @@ export function botIdentity(bot: (typeof BOTS)[number]) {
 }
 
 export type Identity = ReturnType<typeof identityFor>;
+
+export async function scheduleReplies(
+  ctx: ActionCtx,
+  me: Identity,
+  conversationId: string,
+  threadId: string | undefined,
+  testers?: readonly string[],
+) {
+  const conversation = await queryAs(ctx, me, {
+    args: { conversationId },
+    type: "conversation",
+  });
+  const members = listField(conversation, "members");
+  const responders = BOTS.filter((bot) =>
+    members.includes(botAddress(bot.username)),
+  );
+  if (
+    testers &&
+    !testChat(
+      members,
+      testers,
+      responders.map((bot) => botAddress(bot.username)),
+    )
+  )
+    return;
+  const seed = Date.now();
+  const isDirect = conversationId.startsWith("direct:");
+  // Different bots, starting from one picked by the time.
+  const start = seed % Math.max(1, responders.length);
+  const bots = [
+    ...responders.slice(start),
+    ...responders.slice(0, start),
+  ].slice(0, isDirect ? 1 : 3);
+  for (const [index, bot] of bots.entries()) {
+    // About half the time, a bot also reacts to what you sent.
+    if ((seed + index) % 2 === 0) {
+      await ctx.scheduler.runAfter(900 + index * 900, internal.dev.react, {
+        callerId: me.accountId,
+        conversationId,
+        emoji: pick(BOT_REACTIONS, seed + index * 7),
+        username: bot.username,
+      });
+    }
+    const { typesAt, saysAt } = replyTiming(index);
+    await ctx.scheduler.runAfter(typesAt, internal.dev.type, {
+      conversationId,
+      threadId,
+      typing: true,
+      username: bot.username,
+    });
+    await ctx.scheduler.runAfter(saysAt, internal.dev.say, {
+      body: pick(REPLIES, seed + index * 31),
+      conversationId,
+      mention:
+        isDirect || index > 0
+          ? undefined
+          : { accountId: me.accountId, name: me.name },
+      threadId,
+      username: bot.username,
+    });
+  }
+}
+
+/**
+ * When each replying bot starts typing and sends, in milliseconds: they
+ * start a beat apart, the first sends while the other two still type, and
+ * those two send at once. Each sends within `TYPING_TIMEOUT` of starting,
+ * so none needs to keep its typing up.
+ */
+const FIRST_REPLY = { saysAt: 3400, typesAt: 400 };
+const REPLY_TIMES = [
+  FIRST_REPLY,
+  { saysAt: 5600, typesAt: 1100 },
+  { saysAt: 5600, typesAt: 1800 },
+];
+
+const BOT_REACTIONS = ["❤️", "👍", "😂", "🔥", "😮"];
+
+export function replyTiming(index: number) {
+  return REPLY_TIMES[index] ?? FIRST_REPLY;
+}

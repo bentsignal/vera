@@ -476,6 +476,14 @@ its own web search key. Isolated backends copy these from it
 fetches for the scripts and Metro; production sets neither `DEV_TOOLS`
 variable.
 
+For internal build tests, set `DEV_TOOLS_AUTO_REPLY_TO` on the dev PDS to
+a comma-separated list of full local test addresses. These accounts get
+scripted replies after a successful send in DMs and groups containing only
+listed testers and test bots. Replies follow the account across clients,
+including Metro, which skips its duplicate request on the server. Remove
+the setting to return to Metro-only replies. Internal builds never need
+the dev tools credential. Leave this setting unset in production.
+
 The attachment size limit (50 MB for any file), the
 1-minute video cap, and each account's upload allowance (2 GB in any 24
 hours) live in `upload-limits.ts`. The app imports the same file to turn

@@ -4,6 +4,7 @@ import type { MutationCtx, QueryCtx } from "./_generated/server";
 import type { Chat } from "./agentTools";
 import type { BotAccount } from "./botAccounts";
 import { replyThread } from "../assistant-threads";
+import { autoReplyAccounts } from "../dev-tools";
 import { internal } from "./_generated/api";
 import { ASSISTANTS, botAddress, field, VERA } from "./botAccounts";
 import { mentionsAssistant, startSummon } from "./summonStart";
@@ -43,6 +44,7 @@ export async function afterPdsMutation(
   if (!withAssistant(conversationId)) {
     if (type === "send") {
       await summonMentioned(ctx, identity.accountId, conversationId, args);
+      await scheduleDevReply(ctx, identity.accountId, conversationId, value);
     }
     return;
   }
@@ -52,6 +54,29 @@ export async function afterPdsMutation(
   }
   if (type !== "send" || identity.accountId === undefined) return;
   await startReply(ctx, conversationId, sentThread(value), identity.accountId);
+}
+
+async function scheduleDevReply(
+  ctx: MutationCtx,
+  accountId: string | undefined,
+  conversationId: string,
+  value: unknown,
+) {
+  // The messages component timestamps a new send in this transaction.
+  // A retry returns its original timestamp. Scripted bots write directly
+  // to the component, so their replies never re-enter this hook.
+  if (
+    accountId !== undefined &&
+    autoReplyAccounts(process.env).includes(accountId) &&
+    field(value, "sentAt") === Date.now() &&
+    field(value, "conversationId") === conversationId
+  ) {
+    await ctx.scheduler.runAfter(0, internal.dev.autoReply, {
+      accountId,
+      conversationId,
+      threadId: sentThread(value),
+    });
+  }
 }
 
 /**

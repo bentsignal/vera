@@ -1,7 +1,7 @@
 // Who may use a dev PDS's dev tools: the passwordless dev sign-in and the
 // bot actions in convex/dev*.ts. A dev PDS is on the internet like any
-// other, so being a dev deployment (`DEV_TOOLS=true`) isn't enough: every
-// request also carries `DEV_TOOLS_SECRET`, which only Shawn's scripts and
+// other, so being a dev deployment (`DEV_TOOLS=true`) isn't enough: each public
+// dev action also requires `DEV_TOOLS_SECRET`, which only Shawn's scripts and
 // the bundles his Metro serves to Vera Dev have (scripts/dev-tools-secret.sh).
 // Production sets neither variable.
 
@@ -40,4 +40,45 @@ function sameText(left: string, right: string) {
     difference |= (left.charCodeAt(index) || 0) ^ right.charCodeAt(index);
   }
   return difference === 0;
+}
+
+/**
+ * Internal builds have no dev credentials. A dev operator can opt specific
+ * local accounts into replies triggered by their ordinary message sends.
+ * Use full addresses so copying dev settings never opts in another PDS.
+ */
+export function autoReplyAccounts(
+  env: Readonly<Record<string, string | undefined>>,
+) {
+  const addresses = env.DEV_TOOLS_AUTO_REPLY_TO;
+  const domain = env.FEDERATION_DOMAIN;
+  if (
+    !addresses ||
+    !devToolsOn(env) ||
+    !domain ||
+    (domain !== "dev.vera.chat" && !domain.endsWith(".dev.vera.chat"))
+  )
+    return [];
+  return addresses
+    .split(",")
+    .map((address) => address.trim())
+    .filter((address) => address.endsWith(`@${domain}`));
+}
+
+/** An automatic reply belongs only in a chat entirely made up of testers and bots. */
+export function testChat(
+  members: readonly unknown[],
+  testers: readonly string[],
+  bots: readonly string[],
+) {
+  return (
+    members.every(
+      (member) =>
+        typeof member === "string" &&
+        (testers.includes(member) || bots.includes(member)),
+    ) &&
+    members.some(
+      (member) => typeof member === "string" && bots.includes(member),
+    )
+  );
 }
