@@ -45,16 +45,79 @@ export function wasRemoved(before: unknown, after: unknown) {
   return before != null && after === null;
 }
 
-// Spaces the person is leaving themselves, as "<account> <spaceId>": those
-// go without an alert.
-const leaving = new Set<string>();
-
-/** Notes that the account is leaving the space on its own. */
-export function markLeaving(account: string, spaceId: string) {
-  leaving.add(`${account} ${spaceId}`);
+/** A space that went away while the screen in front was inside it. */
+export interface LostSpace extends ScreenSpace {
+  readonly name: string;
 }
 
-/** Whether the account left the space itself, forgetting it once asked. */
-export function leftOnPurpose(account: string, spaceId: string) {
-  return leaving.delete(`${account} ${spaceId}`);
+/** What the watcher knows of the screen's space (see `nextWatch`). */
+export interface Watch {
+  /** "<account> <spaceId>" of the space watched, or null for none. */
+  readonly scope: string | null;
+  /** Its last answer: the space, or null when it isn't (or is no more). */
+  readonly known: { readonly name: string } | null | undefined;
+  /** It was lost with the latest answer. */
+  readonly lost: LostSpace | null;
+}
+
+export const NOT_WATCHING = {
+  known: undefined,
+  lost: null,
+  scope: null,
+} satisfies Watch;
+
+/**
+ * The watch after the screen's space (`space`) answered `answer`. Answers
+ * are compared only within one account and space: moving to another
+ * starts afresh, so a space that's already gone there isn't counted as
+ * lost here. No answer (loading, reconnecting) keeps what was known.
+ * The same watch comes back when nothing changed.
+ */
+export function nextWatch(
+  watch: Watch,
+  space: ScreenSpace | null,
+  answer: { readonly name: string } | null | undefined,
+) {
+  const scope = space === null ? null : `${space.account} ${space.spaceId}`;
+  if (scope !== watch.scope) {
+    return { known: answer, lost: null, scope } satisfies Watch;
+  }
+  if (space === null || answer === undefined || answer === watch.known) {
+    return watch;
+  }
+  const lost =
+    watch.known != null && wasRemoved(watch.known, answer)
+      ? { ...space, name: watch.known.name }
+      : null;
+  return { known: answer, lost, scope } satisfies Watch;
+}
+
+// Spaces the person is leaving themselves, as "<account> <spaceId>", with
+// when: those go without an alert. A mark lasts `LEAVING_FOR`, so one the
+// watcher never asked about (the screen closed first) can't hide a real
+// removal after they join again.
+const leaving = new Map<string, number>();
+
+/** How long leaving on purpose is remembered. */
+export const LEAVING_FOR = 60_000;
+
+/** Notes that the account is leaving the space on its own. */
+export function markLeaving(
+  account: string,
+  spaceId: string,
+  now = Date.now(),
+) {
+  leaving.set(`${account} ${spaceId}`, now);
+}
+
+/** Whether the account just left the space itself, forgetting it once asked. */
+export function leftOnPurpose(
+  account: string,
+  spaceId: string,
+  now = Date.now(),
+) {
+  const key = `${account} ${spaceId}`;
+  const at = leaving.get(key);
+  leaving.delete(key);
+  return at !== undefined && now - at < LEAVING_FOR;
 }

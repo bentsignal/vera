@@ -6,15 +6,10 @@ import { useQuery } from "@tanstack/react-query";
 import { pdsQuery } from "@decentralized-convex/tanstack-query";
 import { pds } from "@vera/backend/pds";
 
-import type { ScreenSpace } from "./removal";
+import type { LostSpace, Watch } from "./removal";
 import { useAccount } from "~/features/messaging/account";
 import { pdsResult, pdsResultOr } from "~/features/messaging/results";
-import { leftOnPurpose, screenSpace, wasRemoved } from "./removal";
-
-/** A space that went away while the screen in front was inside it. */
-interface Lost extends ScreenSpace {
-  readonly name: string;
-}
+import { leftOnPurpose, nextWatch, NOT_WATCHING, screenSpace } from "./removal";
 
 /**
  * The space the screen in front is inside (`screenSpace`), kept once
@@ -84,25 +79,17 @@ export function useRemovedFromSpace() {
     }),
   );
   // The space as last answered, to notice it going.
-  const [seen, setSeen] = useState<{ data: typeof data; lost: Lost | null }>({
-    data: undefined,
-    lost: null,
-  });
-  if (data !== seen.data) {
-    const lost =
-      watched !== null && seen.data != null && wasRemoved(seen.data, data)
-        ? { ...watched, name: seen.data.name }
-        : null;
-    setSeen({ data, lost });
-  }
+  const [watch, setWatch] = useState<Watch>(NOT_WATCHING);
+  const next = nextWatch(watch, watched, data);
+  if (next !== watch) setWatch(next);
 
-  const onLost = useEffectEvent((lost: Lost) => {
+  const onLost = useEffectEvent((lost: LostSpace) => {
     if (leftOnPurpose(lost.account, lost.spaceId)) return;
     router.dismissTo("/");
     Alert.alert(`You were removed from ${lost.name}`);
   });
   // eslint-disable-next-line no-restricted-syntax -- A space disappearing from a live query isn't an event any screen handles; only watching the query can catch the moment it goes.
   useEffect(() => {
-    if (seen.lost !== null) onLost(seen.lost);
-  }, [seen.lost]);
+    if (watch.lost !== null) onLost(watch.lost);
+  }, [watch.lost]);
 }
