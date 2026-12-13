@@ -167,6 +167,7 @@ setting up and testing, and production starts on a fresh one.
    ```
 
    Then delete the `.p8` (a new key can always be made).
+
 3. Back in Keys, revoke the old key, `369A4J7CK2`. Only after step 2 is
    set: once it's revoked, Apple refuses anything signed with it.
 
@@ -222,8 +223,8 @@ If sign-ups fail for everyone, `npx convex logs --prod` shows why
 
 ## DNSSEC for vera.chat: Shawn decides whether to move its DNS
 
-**When:** nothing to run this release. Waits on Shawn's decision; ship
-without it.
+**When:** before shipping, confirm with Shawn whether to defer DNSSEC or
+move DNS. This does not block preparing internal builds.
 
 The app now looks up every server's `_pds` record with two DNS resolvers
 (Cloudflare and Google) and believes it only when they agree. That works
