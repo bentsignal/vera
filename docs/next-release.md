@@ -167,6 +167,7 @@ setting up and testing, and production starts on a fresh one.
    ```
 
    Then delete the `.p8` (a new key can always be made).
+
 3. Back in Keys, revoke the old key, `369A4J7CK2`. Only after step 2 is
    set: once it's revoked, Apple refuses anything signed with it.
 
@@ -219,3 +220,37 @@ npx convex run --prod signUpDevices:allow '{"username":"<name>"}'
 
 If sign-ups fail for everyone, `npx convex logs --prod` shows why
 ("sign-up refused: …"); `SIGN_UP_DEVICE_CHECK=off` turns it back off.
+
+## DNSSEC for vera.chat: Shawn decides whether to move its DNS
+
+**When:** before shipping, confirm with Shawn whether to defer DNSSEC or
+move DNS. This does not block preparing internal builds.
+
+The app now looks up every server's `_pds` record with two DNS resolvers
+(Cloudflare and Google) and believes it only when they agree. That works
+today: both return the same vera.chat record. DNSSEC would also make
+those answers signed (`"AD":true`); right now they're unsigned
+(`"AD":false`).
+
+vera.chat's DNS is on Vercel (`ns1.vercel-dns.com`, `ns2.vercel-dns.com`),
+and Vercel doesn't support DNSSEC on its nameservers, with no timeline
+(Vercel staff, January and April 2026:
+https://community.vercel.com/t/enabling-dnssec-for-domains-purchased-through-vercel/32427/8).
+Turning it on means moving vera.chat's DNS to a provider that signs zones
+(such as Cloudflare or bunny.net), then adding the DS record at the
+registrar. That's Shawn's call: don't move DNS or change any records
+without his go-ahead. Until he decides, leave this section here.
+
+**Check that nothing changed** (both still agree, still unsigned):
+
+```sh
+curl -s "https://dns.google/resolve?name=_pds.vera.chat&type=TXT"
+curl -s -H 'accept: application/dns-json' \
+  "https://cloudflare-dns.com/dns-query?name=_pds.vera.chat&type=TXT"
+```
+
+**If Shawn approves a move:** copy every vera.chat record from Vercel to
+the new provider first, turn on DNSSEC there, switch the nameservers at
+the registrar, add the DS record, and verify both commands above show
+`"AD":true` and the same `_pds` record. Then sign in to Vera on a phone
+and open a conversation: it still loads.
