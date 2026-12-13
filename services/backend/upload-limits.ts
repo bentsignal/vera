@@ -31,25 +31,17 @@ export const MAX_UNCHECKED_UPLOADS = 40;
  * video's poster frame, and turning those away made every video fail.
  */
 export function uploadSizeAllowed(size: number) {
-  return Number.isFinite(size) && size >= 0 && size <= MAX_UPLOAD_BYTES;
+  return Number.isInteger(size) && size >= 0 && size <= MAX_UPLOAD_BYTES;
 }
 
 /** One upload an account started, as the PDS counts it. */
 export interface UploadRecord {
-  /** The real size once checked; until then, what it may grow to. */
+  /** The real size once checked. Pending uploads count as the full limit. */
   bytes: number;
   checked: boolean;
   createdAt: number;
   /** It came out bigger than the limit, so it was deleted. */
   oversize?: boolean;
-}
-
-/**
- * What an upload counts for before it's checked: its size, or the limit
- * when the app didn't say.
- */
-export function reservedBytes(size: number) {
-  return size > 0 ? size : MAX_UPLOAD_BYTES;
 }
 
 export type UploadRefusal = "UPLOAD_LIMIT_REACHED" | "UPLOAD_TOO_LARGE";
@@ -67,8 +59,7 @@ export function uploadRefusal(
   const inWindow = recent.filter(
     (upload) => upload.createdAt > now - UPLOAD_WINDOW_MS,
   );
-  // The app never sends more than it said, so whoever did gets no more
-  // until the window has passed.
+  // An upload over the per-file limit stops the account for the day.
   if (inWindow.some((upload) => upload.oversize === true)) {
     return "UPLOAD_LIMIT_REACHED";
   }
@@ -77,8 +68,14 @@ export function uploadRefusal(
   ) {
     return "UPLOAD_LIMIT_REACHED";
   }
-  const used = inWindow.reduce((total, upload) => total + upload.bytes, 0);
-  if (used + reservedBytes(size) > UPLOAD_WINDOW_BYTES) {
+  // Reserve room for a whole file, including for pending rows written by
+  // older servers that recorded only the size the app reported.
+  const used = inWindow.reduce(
+    (total, upload) =>
+      total + (upload.checked ? upload.bytes : MAX_UPLOAD_BYTES),
+    0,
+  );
+  if (used + MAX_UPLOAD_BYTES > UPLOAD_WINDOW_BYTES) {
     return "UPLOAD_LIMIT_REACHED";
   }
   return null;

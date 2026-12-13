@@ -6,7 +6,6 @@ import {
   localAccountId,
   MAX_UNCHECKED_UPLOADS,
   MAX_UPLOAD_BYTES,
-  reservedBytes,
   UPLOAD_WINDOW_BYTES,
   UPLOAD_WINDOW_MS,
   uploadContentType,
@@ -37,8 +36,9 @@ void test("an upload stops at the limit", () => {
   assert.equal(uploadSizeAllowed(MAX_UPLOAD_BYTES + 1), false);
 });
 
-void test("negative and non-numeric sizes are refused", () => {
+void test("only whole, nonnegative byte counts are accepted", () => {
   assert.equal(uploadSizeAllowed(-1), false);
+  assert.equal(uploadRefusal([], 1.5, NOW), "UPLOAD_TOO_LARGE");
   assert.equal(uploadSizeAllowed(Number.NaN), false);
   assert.equal(uploadSizeAllowed(Number.POSITIVE_INFINITY), false);
 });
@@ -69,12 +69,30 @@ void test("uploads older than the window stop counting", () => {
   assert.equal(uploadRefusal(old, 50_000_000, NOW), null);
 });
 
-void test("an upload of unknown size counts as the limit until checked", () => {
-  assert.equal(reservedBytes(0), MAX_UPLOAD_BYTES);
-  assert.equal(reservedBytes(1234), 1234);
-  const nearlyFull = [checked(UPLOAD_WINDOW_BYTES - 5_000_000)];
-  assert.equal(uploadRefusal(nearlyFull, 1_000, NOW), null);
-  assert.equal(uploadRefusal(nearlyFull, 0, NOW), "UPLOAD_LIMIT_REACHED");
+void test("each pending upload reserves a full file until measured", () => {
+  const recent = [checked(UPLOAD_WINDOW_BYTES - MAX_UPLOAD_BYTES)];
+  const pending = { bytes: 1000, checked: false, createdAt: NOW };
+  for (const size of [0, 1000, MAX_UPLOAD_BYTES]) {
+    assert.equal(uploadRefusal(recent, size, NOW), null);
+    assert.equal(
+      uploadRefusal([...recent, checked(1)], size, NOW),
+      "UPLOAD_LIMIT_REACHED",
+    );
+  }
+  const room = [checked(UPLOAD_WINDOW_BYTES - MAX_UPLOAD_BYTES - 1000)];
+  assert.equal(
+    uploadRefusal([...room, pending], 1, NOW),
+    "UPLOAD_LIMIT_REACHED",
+  );
+  assert.equal(uploadRefusal([...room, checked(1000)], 1, NOW), null);
+});
+
+void test("two batches of ten photos with posters can start together", () => {
+  const recent: UploadRecord[] = [];
+  for (let i = 0; i < 40; i++) {
+    assert.equal(uploadRefusal(recent, 1000, NOW), null);
+    recent.push({ bytes: MAX_UPLOAD_BYTES, checked: false, createdAt: NOW });
+  }
 });
 
 void test("too many uploads in flight at once are refused", () => {

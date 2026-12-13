@@ -40,6 +40,8 @@
     "./send-limits.test.ts",
     "./thread-gate.ts",
     "./thread-gate.test.ts",
+    "./upload-check.ts",
+    "./upload-check.test.ts",
     "./upload-limits.ts",
     "./upload-limits.test.ts",
     "./convex/**/*"
