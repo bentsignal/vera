@@ -40,6 +40,13 @@ export interface DeviceCheckConfig {
   /** Accounts one phone can sign up. */
   readonly limit: number;
   readonly apple: AppleSettings | null;
+  /**
+   * Whether Apple's production DeviceCheck is asked too. Dev deployments
+   * ask only the development host, so a test there never changes what a
+   * real phone has counted for the store app (Apple shares a phone's bits
+   * across all of a team's apps).
+   */
+  readonly appleProduction: boolean;
   readonly google: GoogleSettings | null;
 }
 

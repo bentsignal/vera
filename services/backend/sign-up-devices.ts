@@ -71,6 +71,7 @@ export function deviceCheckConfig(env: Environment): DeviceCheckConfig {
   const limit = Number(env.SIGN_UPS_PER_DEVICE ?? "1");
   return {
     apple: appleSettings(env),
+    appleProduction: env.DEV_TOOLS !== "true",
     google: googleSettings(env),
     limit: Number.isInteger(limit)
       ? Math.min(Math.max(limit, 1), MAX_APPLE_COUNT)

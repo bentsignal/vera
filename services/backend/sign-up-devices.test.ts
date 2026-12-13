@@ -122,6 +122,35 @@ void test("development-signed iPhones are checked at Apple's development host", 
   );
 });
 
+void test("a dev deployment never counts a phone at Apple's production host", async () => {
+  // An internal or TestFlight build's token is a production one.
+  const apple = fakeApple();
+  const { store } = memoryStore();
+  const dev = {
+    ...deviceCheckConfig({
+      DEV_TOOLS: "true",
+      SIGN_UP_DEVICE_CHECK: "required",
+    }),
+    apple: CONFIG.apple,
+  };
+  assert.equal(dev.appleProduction, false);
+  assert.equal(
+    await signUp(store, apple.fetcher, iphone("a"), dev),
+    "DEVICE_PROOF_INVALID",
+  );
+  assert.equal(apple.bits.size, 0);
+  // A development-signed dev client is still checked there.
+  const devClient = fakeApple({ developmentOnly: ["phone-dev"] });
+  assert.equal(
+    await signUp(store, devClient.fetcher, iphone("b", "phone-dev"), dev),
+    null,
+  );
+  assert.equal(
+    await signUp(store, devClient.fetcher, iphone("c", "phone-dev"), dev),
+    "DEVICE_LIMIT",
+  );
+});
+
 void test("when Apple is down or the PDS isn't set up, sign-ups wait instead of skipping the check", async () => {
   const { store } = memoryStore();
   assert.equal(

@@ -11,11 +11,9 @@ import { DeviceRefused, field, signJwt } from "./sign-up-devices-core.ts";
 /** The most a phone's two bits can count. */
 export const MAX_APPLE_COUNT = 3;
 
-const HOSTS = [
-  "https://api.devicecheck.apple.com",
-  // Development-signed builds' tokens; production refuses them.
-  "https://api.development.devicecheck.apple.com",
-] as const;
+const PRODUCTION_HOST = "https://api.devicecheck.apple.com";
+/** Development-signed builds' tokens; production refuses them. */
+const DEVELOPMENT_HOST = "https://api.development.devicecheck.apple.com";
 
 /** A phone's state at Apple: its sign-up count, and which host knows it. */
 export interface AppleDevice {
@@ -92,7 +90,10 @@ export async function appleDevice(
   fetcher: typeof fetch = fetch,
 ): Promise<AppleDevice> {
   const apple = requireApple(config);
-  for (const host of HOSTS) {
+  const hosts = config.appleProduction
+    ? [PRODUCTION_HOST, DEVELOPMENT_HOST]
+    : [DEVELOPMENT_HOST];
+  for (const host of hosts) {
     const count = countOf(
       await call(apple, fetcher, `${host}/v1/query_two_bits`, {
         device_token: token,

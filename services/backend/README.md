@@ -74,7 +74,29 @@ passkey is made and before the account is created (`sign-up-devices.ts`,
 
 `SIGN_UP_DEVICE_CHECK` is `required` or `off`. Unset, it's off on dev
 deployments (`DEV_TOOLS=true`, since simulators, emulators, and dev builds
-can't pass) and required everywhere else. A refusal comes back as
+can't pass) and required everywhere else. Set the keys with the value on
+stdin, never as an argument: `npx convex env set DEVICECHECK_PRIVATE_KEY <
+AuthKey.p8`.
+
+On dev deployments, including the shared one that internal builds use:
+
+- **Check off (the default):** sign-up works as before on every build. The
+  app still asks for a proof (up to 10 seconds) and sends it if it gets
+  one; the PDS ignores it and counts nothing.
+- **Check on** (`SIGN_UP_DEVICE_CHECK=required`): a dev deployment asks
+  only Apple's development host, so it never changes a phone's real count
+  (Apple shares a phone's bits across all of Vera's apps, store app
+  included). A development-signed dev client is counted there, apart from
+  the store app. Internal and TestFlight builds carry production tokens,
+  so they're refused ("Vera couldn't confirm this phone"). Android: Vera
+  Dev isn't installed from Play, so Google never vouches for it and it's
+  refused the same way; Android counts live only in that deployment.
+- Simulators and emulators send no proof: refused with the check on,
+  through with it off.
+
+So the safe way to watch the check refuse a second account before
+release is a dev client on an iPhone against an isolated backend with the
+check on. Android's full check can only be seen with the Play build. A refusal comes back as
 `DEVICE_PROOF_REQUIRED` (no proof: an older binary), `DEVICE_LIMIT`,
 `DEVICE_PROOF_INVALID`, or `DEVICE_CHECK_UNAVAILABLE` (Apple or Google
 didn't answer; sign-ups wait rather than skip the check). For a test
