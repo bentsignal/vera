@@ -94,19 +94,3 @@ export const bigSpace = internalAction({
     return { spaceId };
   },
 });
-
-/**
- * Runs one Messages mutation as a dev account, for trying what someone
- * else does while the app watches (removing a member, adding channels).
- * `npx convex run devMany:act '{"username":"penpal1","type":"…","args":{}}'`.
- */
-export const act = internalAction({
-  args: { args: v.any(), type: v.string(), username: v.string() },
-  handler: async (ctx, { args, type, username }) => {
-    requireDevTools();
-    return asAccount(ctx, identityFor(botAddress(username), username), {
-      args,
-      type,
-    } as never);
-  },
-});
