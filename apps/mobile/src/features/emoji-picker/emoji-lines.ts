@@ -11,11 +11,18 @@ export const HEADER_HEIGHT = 34;
 export const PADDING = 12;
 
 /** A line of the grid: a section's title, or a row of its items. */
+/** A line of the picker: a section's title, or a row of its emoji. */
 export type Line =
-  | { readonly kind: "header"; readonly key: string; readonly title: string }
+  | {
+      readonly kind: "header";
+      readonly key: string;
+      readonly section: string;
+      readonly title: string;
+    }
   | {
       readonly kind: "row";
       readonly key: string;
+      readonly section: string;
       readonly items: readonly PickerItem[];
     };
 
@@ -47,25 +54,23 @@ export function linesOf(sections: readonly PickerSection[], columns: number) {
   for (const section of sections) {
     starts.push({ key: section.key, offset });
     if (section.title !== "") {
-      add({ key: section.key, kind: "header", title: section.title });
+      add({
+        key: section.key,
+        kind: "header",
+        section: section.key,
+        title: section.title,
+      });
     }
     for (let index = 0; index < section.items.length; index += columns) {
       add({
         items: section.items.slice(index, index + columns),
         key: `${section.key}-${String(index)}`,
         kind: "row",
+        section: section.key,
       });
     }
   }
   return { lines, offsets, starts };
-}
-
-/** The section in view at scroll offset `y`. */
-export function sectionAt(
-  starts: readonly { key: string; offset: number }[],
-  y: number,
-) {
-  return starts.findLast((each) => each.offset <= y + 1)?.key;
 }
 
 /** Where line `index` sits in the list, for `getItemLayout`. */

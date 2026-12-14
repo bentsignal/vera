@@ -4,7 +4,10 @@ import {
   menuHeight,
 } from "~/features/conversation/glass-menu-parts";
 import { menuLayout } from "~/features/conversation/menu-layout";
-import { BAR_HEIGHT, barWidth } from "~/features/conversation/reaction-bar";
+import {
+  BAR_HEIGHT,
+  barWidth,
+} from "~/features/conversation/reaction-bar-layout";
 import { QUICK_REACTIONS } from "~/features/messaging/reactions";
 
 const ACTION_COUNT = 4;

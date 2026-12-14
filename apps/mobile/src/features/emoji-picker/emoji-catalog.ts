@@ -240,6 +240,23 @@ function matches(query: readonly string[], words: readonly string[]) {
   return query.every((part) => words.some((word) => word.startsWith(part)));
 }
 
+const typedIndexes = new WeakMap<EmojiData, Map<string, EmojiRow>>();
+
+/** Every emoji and its skin tones, to find one typed in. */
+function typedIndex(data: EmojiData) {
+  const cached = typedIndexes.get(data);
+  if (cached !== undefined) return cached;
+  const index = new Map<string, EmojiRow>();
+  for (const { emoji } of data) {
+    for (const row of emoji) {
+      index.set(row[0], row);
+      for (const skin of row[4] ?? []) index.set(skin, row);
+    }
+  }
+  typedIndexes.set(data, index);
+  return index;
+}
+
 /**
  * The emoji a search finds: those whose name has a word starting with
  * each word typed first, then those found by their keywords, each in the
@@ -252,15 +269,16 @@ export function searchEmoji(
 ) {
   const query = wordsOf(text);
   if (query.length === 0) return [];
+  const typed = typedIndex(data).get(text.trim());
+  if (typed !== undefined && shown(typed, options.maxVersion)) {
+    return [itemOf(typed, options)];
+  }
   const byName = new Array<PickerItem>();
   const byKeyword = new Array<PickerItem>();
   for (const { emoji } of data) {
     for (const row of emoji) {
       if (!shown(row, options.maxVersion)) continue;
-      const [base, label, keywords, , skins] = row;
-      if (text.trim() === base || skins?.includes(text.trim()) === true) {
-        return [itemOf(row, options)];
-      }
+      const [, label, keywords] = row;
       if (matches(query, wordsOf(label))) byName.push(itemOf(row, options));
       else if (matches(query, wordsOf(`${label} ${keywords}`))) {
         byKeyword.push(itemOf(row, options));

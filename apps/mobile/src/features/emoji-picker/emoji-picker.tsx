@@ -15,7 +15,7 @@ import {
   unicodeSections,
 } from "./emoji-catalog";
 import emojiData from "./emoji-data.json";
-import { gridOf, lineLayout, linesOf, sectionAt } from "./emoji-lines";
+import { gridOf, lineLayout, linesOf } from "./emoji-lines";
 import {
   GridLine,
   SearchField,
@@ -186,12 +186,10 @@ export function EmojiPicker({
             keyboardShouldPersistTaps="handled"
             keyboardDismissMode="on-drag"
             getItemLayout={(data, index) => lineLayout(data, index, offsets)}
-            onScroll={(event) => {
-              if (searching) return;
-              const at = sectionAt(starts, event.nativeEvent.contentOffset.y);
-              if (at !== undefined && at !== current) setCurrent(at);
+            onViewableItemsChanged={({ viewableItems }) => {
+              const first = viewableItems[0]?.item;
+              if (first !== undefined) setCurrent(first.section);
             }}
-            scrollEventThrottle={32}
             renderItem={({ item: line }) => (
               <GridLine
                 line={line}

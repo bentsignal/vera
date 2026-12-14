@@ -23,7 +23,10 @@ import { BlurView } from "expo-blur";
 
 import type { DevHold } from "./dev-menu-layout";
 import { MENU_WIDTH } from "~/features/conversation/glass-menu-parts";
-import { BAR_HEIGHT, barWidth } from "~/features/conversation/reaction-bar";
+import {
+  BAR_HEIGHT,
+  barWidth,
+} from "~/features/conversation/reaction-bar-layout";
 import { QUICK_REACTIONS } from "~/features/messaging/reactions";
 import { devLift } from "./dev-menu-layout";
 

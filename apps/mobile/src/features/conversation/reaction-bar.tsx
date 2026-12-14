@@ -1,5 +1,5 @@
 import type { SharedValue } from "react-native-reanimated";
-import { Pressable, ScrollView, useWindowDimensions, View } from "react-native";
+import { FlatList, Pressable, useWindowDimensions, View } from "react-native";
 import Animated from "react-native-reanimated";
 
 import type { MenuTarget } from "./glass-message-menu";
@@ -8,21 +8,15 @@ import { GlassSurface } from "~/components/glass-surface";
 import { SymbolIcon } from "~/components/symbol-icon";
 import { usePopStyle } from "./glass-menu-parts";
 import { targetReactions } from "./menu-actions";
-import { EDGE } from "./menu-layout";
+import {
+  BAR_HEIGHT,
+  BAR_PADDING,
+  barWidth,
+  BAR_CELL as CELL,
+} from "./reaction-bar-layout";
 
-const CELL = 44;
-const BAR_PADDING = 5;
-export const BAR_HEIGHT = CELL + BAR_PADDING * 2;
 /** Your reaction's highlight, inset so two side by side never touch. */
 const HIGHLIGHT = CELL - 6;
-
-/**
- * The reaction bar's width for `count` quick reactions and the button for
- * every emoji: all of them, or the screen's width, past which they scroll.
- */
-export function barWidth(screenWidth: number, count: number) {
-  return Math.min(screenWidth - EDGE * 2, (count + 1) * CELL + BAR_PADDING * 2);
-}
 
 /**
  * One quick reaction. Yours sit on a tinted circle, as in Messages; who
@@ -140,24 +134,24 @@ export function ReactionBar({
           className="flex-1 flex-row items-center"
           style={[{ paddingRight: BAR_PADDING }, content]}
         >
-          <ScrollView
+          <FlatList
             horizontal
+            data={quick}
+            keyExtractor={(emoji) => emoji}
             showsHorizontalScrollIndicator={false}
             className="flex-1"
             contentContainerClassName="items-center"
             contentContainerStyle={{ paddingLeft: BAR_PADDING }}
-          >
-            {quick.map((emoji) => (
+            renderItem={({ item: emoji }) => (
               <EmojiButton
-                key={emoji}
                 emoji={emoji}
                 mine={reactions.some(
                   (item) => item.emoji === emoji && item.mine,
                 )}
                 onPress={() => onPick(emoji)}
               />
-            ))}
-          </ScrollView>
+            )}
+          />
           <MoreButton onPress={onMore} />
         </Animated.View>
       </GlassSurface>

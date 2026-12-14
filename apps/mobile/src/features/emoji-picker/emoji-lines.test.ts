@@ -8,7 +8,6 @@ import {
   HEADER_HEIGHT,
   linesOf,
   PADDING,
-  sectionAt,
 } from "./emoji-lines.ts";
 
 function section(key: string, count: number, title = key) {
@@ -57,11 +56,12 @@ void test("an untitled section has rows only", () => {
   );
 });
 
-void test("the section in view is the last one started", () => {
-  const { starts } = linesOf([section("a", 9), section("b", 9)], 8);
-  assert.equal(sectionAt(starts, 0), "a");
-  assert.equal(sectionAt(starts, (starts[1]?.offset ?? 0) - 1), "b");
-  assert.equal(sectionAt(starts, 10_000), "b");
+void test("every line knows its section", () => {
+  const { lines } = linesOf([section("a", 9), section("b", 9)], 8);
+  assert.deepEqual(
+    lines.map((line) => line.section),
+    ["a", "a", "a", "b", "b", "b"],
+  );
 });
 
 void test("the grid fits whole cells and centers them", () => {
