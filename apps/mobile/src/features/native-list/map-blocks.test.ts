@@ -62,7 +62,7 @@ void test("notices", () => {
     name: "Leo",
   } as const;
   const rows = nativeRows(
-    newestFirst([message("a", 0)], "bubbles", undefined, [notice]),
+    newestFirst([message("a", 0)], "bubbles", undefined, { notices: [notice] }),
     [],
     context(),
   );

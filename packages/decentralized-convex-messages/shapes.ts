@@ -201,6 +201,11 @@ export const conversation = v.object({
   // Optional so results from PDSs that predate them still validate.
   /** When the caller pinned it to the top of their inbox. */
   pinnedAt: v.optional(v.number()),
+  /**
+   * How far the caller has read it: when the last message they've seen
+   * was sent. Their own place, which nobody else is ever shown.
+   */
+  readAt: v.optional(v.number()),
   /** Channels only: whether the caller's inbox lists it. */
   showInInbox: v.optional(v.boolean()),
   spaceId: v.union(v.null(), v.string()),

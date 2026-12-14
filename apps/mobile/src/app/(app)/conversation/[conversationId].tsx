@@ -21,6 +21,7 @@ import { mentionableIn } from "~/features/conversation/mentionable";
 import { usePacedMessages } from "~/features/conversation/paced-messages";
 import { useEditing } from "~/features/conversation/use-editing";
 import { useReactionsSheet } from "~/features/conversation/use-reactions-sheet";
+import { UnreadPill, useUnread } from "~/features/conversation/unread-pill";
 import { useReplies } from "~/features/conversation/use-replies";
 import { useDevConversation } from "~/features/dev/dev-conversation";
 import { markShown } from "~/features/dev/open-timing";
@@ -207,6 +208,7 @@ function Conversation({
   // message, so it waits rather than shift once it knows.
   const { composerHeight, report } = useComposerHeight();
   const list = useRef<MessageListHandle>(null);
+  const unread = useUnread(conversation, messages, address);
   useWhileOpen(conversationId, messages);
 
   const header = headerFor(loaded, address, initialTitle);
@@ -258,6 +260,7 @@ function Conversation({
             onReply={replies.reply}
             editing={editing}
             onViewReactions={viewReactions}
+            unread={unread.divider}
           />
         )}
       </ConversationGestureArea>
@@ -268,6 +271,7 @@ function Conversation({
         affiliated={header.affiliated}
         onOpenInfo={() => openInfo(heading)}
       />
+      <UnreadPill {...unread.pill} />
       <FloatingComposer
         ref={composer}
         draftId={conversationId}

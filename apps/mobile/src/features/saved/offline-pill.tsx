@@ -126,12 +126,20 @@ export function UnreachablePill({
   );
 }
 
-function StatusPill({
+/**
+ * A glass pill, centered `top` points down, that materializes and
+ * dissolves with `shown`. `accent` tints it the theme's color.
+ */
+export function StatusPill({
+  accent = false,
+  accessibilityHint,
   children,
   onPress,
   shown,
   top,
 }: {
+  accent?: boolean;
+  accessibilityHint?: string;
   children: ReactNode;
   onPress?: () => void;
   shown: boolean;
@@ -146,10 +154,18 @@ function StatusPill({
       style={{ top }}
     >
       {onPress === undefined ? (
-        <PillSurface shown={shown}>{children}</PillSurface>
+        <PillSurface accent={accent} shown={shown}>
+          {children}
+        </PillSurface>
       ) : (
-        <Pressable accessibilityRole="button" onPress={onPress}>
-          <PillSurface shown={shown}>{children}</PillSurface>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityHint={accessibilityHint}
+          onPress={onPress}
+        >
+          <PillSurface accent={accent} shown={shown}>
+            {children}
+          </PillSurface>
         </Pressable>
       )}
     </View>
@@ -157,18 +173,23 @@ function StatusPill({
 }
 
 function PillSurface({
+  accent,
   children,
   shown,
 }: {
+  accent: boolean;
   children: ReactNode;
   shown: boolean;
 }) {
   return (
     <GlassSurface
       shown={shown}
+      tintColorClassName={accent ? "accent-accent" : undefined}
       className="justify-center rounded-full px-3.5"
       androidClassName={cn(
-        "bg-background-elevated border-hairline border-separator shadow-sm",
+        accent
+          ? "bg-accent shadow-sm"
+          : "bg-background-elevated border-hairline border-separator shadow-sm",
         !shown && "opacity-0",
       )}
       style={{ height: PILL }}

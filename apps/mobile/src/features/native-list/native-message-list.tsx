@@ -41,6 +41,7 @@ import {
   timerChanges,
 } from "./typing-hold";
 import { useAnchorPlacement } from "./use-anchor-placement";
+import { useUnreadDivider } from "./use-unread-divider";
 import { useListEvents } from "./use-list-events";
 
 /** Room above the oldest row, under the header. */
@@ -107,6 +108,7 @@ function useRows({
   notices,
   thread,
   typists,
+  unread,
   ...context
 }: Pick<
   RowsProps,
@@ -120,12 +122,16 @@ function useRows({
   | "showAuthors"
   | "thread"
   | "typists"
+  | "unread"
 >) {
   // Only messages that arrive while it's open animate in.
   const [openedAt] = useState(Date.now);
   // Re-labels the rows ("Today", "Yesterday · 9:14 PM") at midnight.
   const now = useToday();
-  const built = newestFirst(messages, context.layout, thread, notices);
+  const built = newestFirst(messages, context.layout, thread, {
+    notices,
+    unreadFrom: unread?.from,
+  });
   const byId = new Map<string, Message>();
   for (const row of built) {
     if (row.type === "message") byId.set(row.key, row.message);
@@ -224,6 +230,7 @@ function NativeRows({
     messages: composer.messages,
   });
   const { lift, change: changeLift } = useLift(view);
+  const onVisible = useUnreadDivider(shown.unread, rows, view);
 
   const onEvent = useListEvents({
     menu: { layout, lift: changeLift, self },
@@ -235,6 +242,7 @@ function NativeRows({
       ...place,
       onLoadNewer,
       onLoadOlder,
+      onVisible,
     },
     toggleReaction: onToggleReaction,
     viewReactions,

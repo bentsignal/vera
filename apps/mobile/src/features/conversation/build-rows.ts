@@ -2,6 +2,9 @@ import type { MemberNotice, Message } from "./types";
 import type { MessageLayout } from "~/features/preferences/store";
 import { isSameDay } from "../../lib/format.ts";
 
+/** The "New messages" divider's row (see `buildMessageRows`). */
+export const UNREAD_ROW_ID = "unread";
+
 /** Bubbles get a time header after a pause this long, like iMessage. */
 const HEADER_GAP_MS = 60 * 60 * 1000;
 /** Stacked rows group an author's messages sent within this window. */
@@ -29,6 +32,8 @@ export type MessageRow =
     }
   /** In a thread, between its original and the replies. */
   | { type: "replies"; key: string; date: Date; count: number }
+  /** "New messages", over the oldest one you hadn't read on opening. */
+  | { type: "unread"; key: typeof UNREAD_ROW_ID; date: Date }
   /** Someone joining or leaving a group. */
   | {
       type: "notice";
@@ -237,18 +242,39 @@ function showsHeader(
   return needsHeader(layout, previous, item);
 }
 
+/** What a conversation's rows show besides its messages. */
+interface RowExtras {
+  /** A group's joins and leaves. */
+  readonly notices?: readonly MemberNotice[];
+  /** The oldest message you hadn't read, under "New messages". */
+  readonly unreadFrom?: string;
+}
+
+/** The "New messages" divider, over the message `unreadFrom` names. */
+function unreadDivider(message: Message, unreadFrom: string | undefined) {
+  if (message.id !== unreadFrom) return [];
+  return [
+    {
+      date: message.sentAt,
+      key: UNREAD_ROW_ID,
+      type: "unread",
+    } satisfies MessageRow,
+  ];
+}
+
 /**
  * Interleaves headers with messages, oldest first: a time header after
  * each pause for bubbles, a day separator for stacked rows (but none in a
  * stacked thread, see `showsHeader`). In a thread, the original comes
  * first, then a divider counting its replies. A group's notices sit
- * between its messages, by time.
+ * between its messages, by time. "New messages" goes over `unreadFrom`,
+ * and over its header if it has one.
  */
 export function buildMessageRows(
   messages: readonly Message[],
   layout: MessageLayout,
   root?: ThreadRoot,
-  notices: readonly MemberNotice[] = [],
+  { notices = [], unreadFrom }: RowExtras = {},
 ) {
   const items = timeline(messages, notices);
   const headerType = layout === "bubbles" ? "time" : "day";
@@ -269,23 +295,24 @@ export function buildMessageRows(
       !continues(layout, item, items[index + 1], root?.id),
     );
     const divider = dividerAfter(message, root);
+    const unread = unreadDivider(message, unreadFrom);
     if (!showsHeader(layout, root, [previous, item])) {
       built.set(message, { row });
-      return [row, ...divider];
+      return [...unread, row, ...divider];
     }
     const header = headerRow(message, headerType, message.id === root?.id);
     built.set(message, { header, row });
-    return [header, row, ...divider];
+    return [...unread, header, row, ...divider];
   });
 }
 
 /** Whether a row came in after the conversation opened, at `openedAt`. */
 export function arrivedAfter(row: MessageRow, openedAt: number) {
-  if (row.type === "replies") return false;
+  if (row.type === "replies" || row.type === "unread") return false;
   return dateOfRow(row).getTime() > openedAt;
 }
 
-function dateOfRow(row: Exclude<MessageRow, { type: "replies" }>) {
+function dateOfRow(row: Exclude<MessageRow, { type: "replies" | "unread" }>) {
   if (row.type === "message") return row.message.sentAt;
   if (row.type === "notice") return row.notice.at;
   return row.date;
@@ -299,10 +326,10 @@ export function newestFirst(
   messages: readonly Message[],
   layout: MessageLayout,
   thread: ThreadHead | undefined,
-  notices: readonly MemberNotice[] = [],
+  extras: RowExtras = {},
 ) {
   if (thread === undefined) {
-    return buildMessageRows(messages, layout, undefined, notices).reverse();
+    return buildMessageRows(messages, layout, undefined, extras).reverse();
   }
   return buildMessageRows([thread.root, ...messages], layout, {
     count: thread.replyCount,

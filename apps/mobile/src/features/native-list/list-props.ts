@@ -58,6 +58,21 @@ export interface MessageListProps {
   onReply?: (message: Message) => void;
   /** The menu's Edit and Delete, on your own messages (`useEditing`). */
   editing?: MessageEdits;
+  /** What you hadn't read on opening (`useUnread`). */
+  unread?: UnreadDivider;
+}
+
+/** "New messages" over the oldest message you hadn't read on opening. */
+export interface UnreadDivider {
+  /** The message it goes over, once it's loaded. */
+  from: string | undefined;
+  /** Scrolls to it, now or as soon as it's in the list. */
+  reveal: boolean;
+  /**
+   * What's on screen changed: `seen` says whether that's the divider, or
+   * anything older.
+   */
+  onShown: (seen: boolean) => void;
 }
 
 /**
