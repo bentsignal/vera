@@ -25,6 +25,46 @@ save_metro() {
 
 port_in_use() { lsof -nP -iTCP:"$1" -sTCP:LISTEN >/dev/null 2>&1; }
 
+# Whether Metro can listen on every interface at port $1. lsof misses
+# Tailscale's listeners (its system extension holds them), which take the
+# port on the tailnet address and make Expo give up on it.
+port_free() {
+  node -e 'const s = require("node:net").createServer();
+s.on("error", () => process.exit(1));
+s.listen(Number(process.argv[1]), () => s.close(() => process.exit(0)));' "$1"
+}
+
+# Drops a Metro proxy that scripts/phone.sh left on port $1 (a serve from
+# the port to itself on 127.0.0.1) when no Metro is behind it. Tailscale
+# keeps serves across restarts and, after a reboot, binds them before Metro
+# starts, so Metro couldn't take its own port back. phone.sh serves it again
+# once Metro is up. Other serves on the port aren't Metro's and stay.
+drop_stale_serve() {
+  command -v tailscale >/dev/null || return 0
+  tailscale serve status --json 2>/dev/null | node -e 'let s = "";
+process.stdin.on("data", (d) => (s += d)).on("end", () => {
+  const port = process.argv[1];
+  let web = {};
+  try { web = JSON.parse(s).Web ?? {}; } catch {}
+  const ours = Object.entries(web).some(([host, { Handlers = {} }]) =>
+    host.endsWith(`:${port}`) &&
+    Object.values(Handlers).some((h) => h.Proxy === `http://127.0.0.1:${port}`));
+  process.exit(ours ? 0 : 1);
+});' "$1" || return 0
+  echo "dropping a stale Tailscale proxy on port $1" >&2
+  tailscale serve --https="$1" off >/dev/null 2>&1 || true
+}
+
+# A port Metro can listen on, from $1 up: one nothing listens on, with any
+# stale proxy on it dropped first.
+free_port() {
+  local port=$1
+  while port_in_use "$port" || { drop_stale_serve "$port" && ! port_free "$port"; }; do
+    port=$((port + 1))
+  done
+  echo "$port"
+}
+
 metro_running() {
   [ -n "$METRO_PID" ] && kill -0 "$METRO_PID" 2>/dev/null &&
     curl -fsS "http://127.0.0.1:$PORT/status" 2>/dev/null | grep -q running
@@ -51,8 +91,7 @@ start_metro() {
   # serves to Vera Dev, and only to those (apps/mobile/plugins/build-environment.cjs).
   local EXPO_PUBLIC_DEV_TOOLS_SECRET
   EXPO_PUBLIC_DEV_TOOLS_SECRET="$("$ROOT/scripts/dev-tools-secret.sh")"
-  PORT=$((8100 + $(hash_of "$ROOT") % 800))
-  while port_in_use "$PORT"; do PORT=$((PORT + 1)); done
+  PORT="$(free_port $((8100 + $(hash_of "$ROOT") % 800)))"
   inputs="$(cache_inputs)"
   if [ "$(cat "$STATE_DIR/metro-cache" 2>/dev/null)" != "$inputs" ]; then
     echo "dependencies or Metro config changed; clearing Metro's cache" >&2
