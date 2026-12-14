@@ -93,12 +93,18 @@ function listAs(account: string, conversationId: string) {
 }
 
 const site = envValue("CONVEX_SITE_URL");
-const domain = execFileSync("npx", ["convex", "env", "get", "FEDERATION_DOMAIN"], {
-  cwd: BACKEND,
-  encoding: "utf8",
-}).trim();
+const domain = execFileSync(
+  "npx",
+  ["convex", "env", "get", "FEDERATION_DOMAIN"],
+  {
+    cwd: BACKEND,
+    encoding: "utf8",
+  },
+).trim();
 if (site === undefined || !domain.includes(".dev.")) {
-  throw new Error("Run this against a dev backend (services/backend/.env.local)");
+  throw new Error(
+    "Run this against a dev backend (services/backend/.env.local)",
+  );
 }
 const base = `${site}/bots/v1`;
 
@@ -116,7 +122,10 @@ async function api(
     },
     method,
   });
-  return { body: (await response.json()) as Record<string, unknown>, status: response.status };
+  return {
+    body: (await response.json()) as Record<string, unknown>,
+    status: response.status,
+  };
 }
 
 const run = crypto.randomUUID().slice(0, 6);
@@ -182,29 +191,54 @@ const retry = await api(token, "POST", "/messages", {
 });
 assert.equal(retry.body.sentAt, reply.body.sentAt);
 const seen = listAs(owner, conversationId);
-assert.equal(seen.filter((message) => message.messageId === messageId).length, 1);
+assert.equal(
+  seen.filter((message) => message.messageId === messageId).length,
+  1,
+);
 assert.equal(seen.at(-1)?.authorId, address);
 console.log("the bot's answer reached its owner, once");
 
-assert.equal((await api(token, "POST", "/typing", { conversationId, typing: true })).status, 200);
+assert.equal(
+  (await api(token, "POST", "/typing", { conversationId, typing: true }))
+    .status,
+  200,
+);
 
 // Who is refused.
-assert.equal(asPerson(stranger, "openDirect", { accountId: address }), "BOT_NOT_ALLOWED");
+assert.equal(
+  asPerson(stranger, "openDirect", { accountId: address }),
+  "BOT_NOT_ALLOWED",
+);
 assert.equal(
   asPerson(owner, "createGroup", { members: [address, stranger] }),
   "BOT_DIRECT_ONLY",
 );
-const toStranger = await api(token, "POST", "/messages", { body: "hi", to: stranger });
+const toStranger = await api(token, "POST", "/messages", {
+  body: "hi",
+  to: stranger,
+});
 assert.equal(toStranger.status, 403);
-assert.equal((await api(token, "POST", "/messages", { body: "" , to: owner })).status, 400);
+assert.equal(
+  (await api(token, "POST", "/messages", { body: "", to: owner })).status,
+  400,
+);
 assert.equal((await api("vbot_wrong", "GET", "/me")).status, 401);
 console.log("strangers, groups and bad requests are refused");
 
 // Allowed accounts can talk to it, and it to them.
-convex(["ownedBots:allowFor", JSON.stringify({ accountId: stranger, allowed: true, bot: address })]);
+convex([
+  "ownedBots:allowFor",
+  JSON.stringify({ accountId: stranger, allowed: true, bot: address }),
+]);
 assert.equal(asPerson(stranger, "openDirect", { accountId: address }), null);
-assert.equal((await api(token, "POST", "/messages", { body: "hello", to: stranger })).status, 200);
-console.log("an allowed account can message the bot, and the bot it");
+assert.equal(
+  (await api(token, "POST", "/messages", { body: "hello", to: stranger }))
+    .status,
+  200,
+);
+console.log(
+  "an allowed account can message the bot, and the bot can message it",
+);
 
 // A revoked token stops working at once.
 convex(["ownedBots:revokeTokenFor", JSON.stringify({ bot: address })]);
