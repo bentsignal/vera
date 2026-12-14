@@ -9,6 +9,7 @@ import {
   linkCard,
   linkPreview,
   mention,
+  quickReaction,
   quote,
   said,
   spaceRole,
@@ -373,6 +374,11 @@ export default defineSchema({
     threadReplies: v.optional(v.boolean()),
     // Pushes for messages that say the account's name: off until turned on.
     yourName: v.optional(v.boolean()),
+  }).index("by_account", ["accountId"]),
+  // An account's quick reactions, in order, once it has changed them.
+  quickReactions: defineTable({
+    accountId: v.string(),
+    reactions: v.array(quickReaction),
   }).index("by_account", ["accountId"]),
   pushTokens: defineTable({
     accountId: v.string(),

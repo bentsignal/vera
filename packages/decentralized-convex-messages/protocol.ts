@@ -15,6 +15,7 @@ import {
   mention,
   message,
   notificationSettingsChange,
+  quickReaction,
   spaceInviteLink,
 } from "./shapes.ts";
 
@@ -146,6 +147,14 @@ export const messagesProtocol = definePluginProtocol({
         messageId: v.string(),
         on: v.boolean(),
       }),
+      returns: v.null(),
+    }),
+    /**
+     * Replaces your quick reactions (see `quickReactions`): at most
+     * `MAX_QUICK_REACTIONS`, each a valid reaction, without repeats.
+     */
+    setQuickReactions: defineOperation({
+      args: v.object({ reactions: v.array(quickReaction) }),
       returns: v.null(),
     }),
     /**

@@ -4,6 +4,7 @@ import { FlatList, Platform, Text, View } from "react-native";
 
 import type { Picked, PickerSection, SkinTone } from "./emoji-catalog";
 import type { Line } from "./emoji-lines";
+import type { useQuickReactions } from "./quick-reactions";
 import { useSearchText } from "~/features/search/use-search-query";
 import { cn } from "~/lib/cn";
 import { selectionTick } from "~/lib/native-extras";
@@ -14,7 +15,7 @@ import {
   unicodeSections,
 } from "./emoji-catalog";
 import emojiData from "./emoji-data.json";
-import { gridOf, heightOf, linesOf, sectionAt } from "./emoji-lines";
+import { gridOf, lineLayout, linesOf, sectionAt } from "./emoji-lines";
 import {
   GridLine,
   SearchField,
@@ -22,7 +23,11 @@ import {
   TonePicker,
 } from "./emoji-picker-parts";
 import { setSkinTone, useEmojiMemory } from "./emoji-store";
+import { toggleQuick } from "./quick-reactions";
+import { QuickRowEditing } from "./quick-row-editor";
 import { recentSection } from "./recent-emoji";
+
+type QuickReactions = ReturnType<typeof useQuickReactions>;
 
 const DATA = emojiDataFrom(emojiData);
 const MAX_VERSION = emojiVersionFor(Platform.OS, Platform.Version);
@@ -38,13 +43,19 @@ function resultsSection(items: PickerSection["items"]) {
   } satisfies PickerSection;
 }
 
-/** The search field, and under it the skin tones or the section bar. */
+/**
+ * The search field, and under it the skin tones or the section bar; while
+ * editing your quick reactions, those first.
+ */
 function Top({
   onChangeText,
   tone,
   sections,
   current,
   onJump,
+  quick,
+  editing,
+  onEditing,
 }: {
   onChangeText: (text: string) => void;
   tone: SkinTone;
@@ -52,6 +63,9 @@ function Top({
   sections: readonly PickerSection[];
   current: string | undefined;
   onJump: (key: string) => void;
+  quick: QuickReactions;
+  editing: boolean;
+  onEditing: (editing: boolean) => void;
 }) {
   const [toneOpen, setToneOpen] = useState(false);
   function pickTone(next: SkinTone) {
@@ -63,11 +77,19 @@ function Top({
     // Not flattened into the sheet, which lays out a header and its list
     // as two views (RNScreens' form sheet).
     <View collapsable={false} className={IS_ANDROID ? "pt-4" : "pt-5"}>
+      {editing && (
+        <QuickRowEditing
+          reactions={quick.reactions}
+          onChange={quick.set}
+          onDone={() => onEditing(false)}
+        />
+      )}
       <SearchField
         onChangeText={onChangeText}
         tone={tone}
         toneOpen={toneOpen}
         onToggleTones={() => setToneOpen(!toneOpen)}
+        onEdit={quick.editable && !editing ? () => onEditing(true) : undefined}
       />
       {toneOpen ? (
         <TonePicker tone={tone} onPick={pickTone} />
@@ -88,11 +110,15 @@ function Top({
 export function EmojiPicker({
   chosen,
   onPick,
+  quick,
 }: {
   /** The emoji already picked, shown selected. */
   chosen: readonly string[];
   onPick: (picked: Picked) => void;
+  /** Your quick reactions, which the picker can edit. */
+  quick: QuickReactions;
 }) {
+  const [editing, setEditing] = useState(false);
   const { recent, tone } = useEmojiMemory();
   const search = useSearchText();
   const list = useRef<FlatListType<Line>>(null);
@@ -111,7 +137,9 @@ export function EmojiPicker({
       : sections,
     columns,
   );
-  const selected = new Set(chosen);
+  const selected = new Set(
+    editing ? quick.reactions.map(({ emoji }) => emoji) : chosen,
+  );
 
   function jump(key: string) {
     const start = starts.find((each) => each.key === key);
@@ -135,6 +163,12 @@ export function EmojiPicker({
         sections={searching ? [] : sections}
         current={current ?? sections[0]?.key}
         onJump={jump}
+        quick={quick}
+        editing={editing}
+        onEditing={(next) => {
+          selectionTick();
+          setEditing(next);
+        }}
       />
       <View collapsable={false} className="flex-1">
         {width > 0 && (
@@ -144,14 +178,7 @@ export function EmojiPicker({
             keyExtractor={(line) => line.key}
             keyboardShouldPersistTaps="handled"
             keyboardDismissMode="on-drag"
-            getItemLayout={(data, index) => {
-              const line = data?.[index];
-              return {
-                index,
-                length: line === undefined ? 0 : heightOf(line),
-                offset: offsets[index] ?? 0,
-              };
-            }}
+            getItemLayout={(data, index) => lineLayout(data, index, offsets)}
             onScroll={(event) => {
               if (searching) return;
               const at = sectionAt(starts, event.nativeEvent.contentOffset.y);
@@ -163,7 +190,9 @@ export function EmojiPicker({
                 line={line}
                 inset={inset}
                 chosen={selected}
-                onPick={onPick}
+                onPick={
+                  editing ? (picked) => toggleQuick(quick, picked) : onPick
+                }
               />
             )}
             ListEmptyComponent={

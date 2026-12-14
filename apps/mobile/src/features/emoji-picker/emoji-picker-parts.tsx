@@ -105,11 +105,14 @@ export function SearchField({
   tone,
   toneOpen,
   onToggleTones,
+  onEdit,
 }: {
   onChangeText: (text: string) => void;
   tone: SkinTone;
   toneOpen: boolean;
   onToggleTones: () => void;
+  /** Edits your quick reactions; no button without it. */
+  onEdit?: () => void;
 }) {
   return (
     <View
@@ -147,6 +150,20 @@ export function SearchField({
       >
         <Emoji emoji={HANDS[tone] ?? "✋"} size={22} />
       </Pressable>
+      {onEdit !== undefined && (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Edit quick reactions"
+          onPress={onEdit}
+          className="bg-fill h-10 w-10 items-center justify-center rounded-full"
+        >
+          <SymbolIcon
+            name={{ android: "edit", ios: "pencil" }}
+            size={17}
+            tintColorClassName="accent-foreground"
+          />
+        </Pressable>
+      )}
     </View>
   );
 }

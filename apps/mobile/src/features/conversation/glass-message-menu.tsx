@@ -21,17 +21,11 @@ import type { ReactionPart } from "~/features/messaging/reactions";
 import { useOpenEmojiPicker } from "~/features/emoji-picker/open-emoji-picker";
 import { cn } from "~/lib/cn";
 import { selectionTick } from "~/lib/native-extras";
-import {
-  ActionMenu,
-  BAR_HEIGHT,
-  barWidth,
-  MENU_WIDTH,
-  menuHeight,
-  ReactionBar,
-} from "./glass-menu-parts";
+import { ActionMenu, MENU_WIDTH, menuHeight } from "./glass-menu-parts";
 import { menuActions, targetReactions } from "./menu-actions";
 import { EDGE, menuLayout } from "./menu-layout";
 import { menuTitleHeight } from "./menu-title";
+import { BAR_HEIGHT, barWidth, ReactionBar } from "./reaction-bar";
 import { REACTORS_HEIGHT, reactorsWidth } from "./reactor-rows";
 import { Reactors } from "./reactors";
 import { useMenuClosing } from "./use-menu-closing";
@@ -169,6 +163,7 @@ function useOpening(layout: MenuLayout, onLift: (layout: MenuLayout) => void) {
  */
 export function GlassMessageMenu({
   target,
+  quick,
   onReact,
   onViewReactions,
   handlers,
@@ -176,6 +171,8 @@ export function GlassMessageMenu({
   onClosed,
 }: {
   target: MenuTarget;
+  /** Your quick reactions, offered first. */
+  quick: readonly string[];
   onReact: (emoji: string) => void;
   /** Opens the sheet of who reacted with what, on one emoji if given. */
   onViewReactions: (emoji?: string) => void;
@@ -199,7 +196,7 @@ export function GlassMessageMenu({
     : menuActions(target, { ...handlers, close, onViewReactions });
   const layout = menuLayout({
     align: target.align,
-    bar: { height: BAR_HEIGHT, width: barWidth(screen.width) },
+    bar: { height: BAR_HEIGHT, width: barWidth(screen.width, quick.length) },
     frame: frameOf(target),
     insets,
     menu: belowSize(target, actions.length, reactorsMax),
@@ -228,6 +225,7 @@ export function GlassMessageMenu({
       <Backdrop progress={progress} onPress={() => close()} />
       <ReactionBar
         target={target}
+        quick={quick}
         progress={progress}
         closing={closing}
         position={{ left: layout.barLeft, top: layout.barTop }}

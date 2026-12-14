@@ -1,0 +1,166 @@
+import type { SharedValue } from "react-native-reanimated";
+import { Pressable, ScrollView, useWindowDimensions, View } from "react-native";
+import Animated from "react-native-reanimated";
+
+import type { MenuTarget } from "./glass-message-menu";
+import { Emoji } from "~/components/emoji";
+import { GlassSurface } from "~/components/glass-surface";
+import { SymbolIcon } from "~/components/symbol-icon";
+import { usePopStyle } from "./glass-menu-parts";
+import { targetReactions } from "./menu-actions";
+import { EDGE } from "./menu-layout";
+
+const CELL = 44;
+const BAR_PADDING = 5;
+export const BAR_HEIGHT = CELL + BAR_PADDING * 2;
+/** Your reaction's highlight, inset so two side by side never touch. */
+const HIGHLIGHT = CELL - 6;
+
+/**
+ * The reaction bar's width for `count` quick reactions and the button for
+ * every emoji: all of them, or the screen's width, past which they scroll.
+ */
+export function barWidth(screenWidth: number, count: number) {
+  return Math.min(screenWidth - EDGE * 2, (count + 1) * CELL + BAR_PADDING * 2);
+}
+
+/**
+ * One quick reaction. Yours sit on a tinted circle, as in Messages; who
+ * reacted with what is in the panel under the message (double tap) and
+ * the sheet.
+ */
+function EmojiButton({
+  emoji,
+  mine,
+  onPress,
+}: {
+  emoji: string;
+  mine: boolean;
+  onPress: () => void;
+}) {
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={`React ${emoji}`}
+      accessibilityState={{ selected: mine }}
+      onPress={onPress}
+      className="items-center justify-center"
+      style={({ pressed }) => ({
+        height: CELL,
+        transform: [{ scale: pressed ? 1.2 : 1 }],
+        width: CELL,
+      })}
+    >
+      {mine && (
+        <View
+          className="bg-accent/25 absolute rounded-full"
+          style={{ height: HIGHLIGHT, width: HIGHLIGHT }}
+        />
+      )}
+      <Emoji emoji={emoji} size={27} />
+    </Pressable>
+  );
+}
+
+/** The last button in the bar, which opens every emoji. */
+function MoreButton({ onPress }: { onPress: () => void }) {
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel="More reactions"
+      onPress={onPress}
+      className="items-center justify-center"
+      style={({ pressed }) => ({
+        height: CELL,
+        transform: [{ scale: pressed ? 1.2 : 1 }],
+        width: CELL,
+      })}
+    >
+      <View
+        className="bg-fill items-center justify-center rounded-full"
+        style={{ height: HIGHLIGHT, width: HIGHLIGHT }}
+      >
+        <SymbolIcon
+          name={{ android: "add_reaction", ios: "face.smiling" }}
+          size={21}
+          tintColorClassName="accent-muted"
+        />
+      </View>
+    </Pressable>
+  );
+}
+
+/**
+ * Your quick reactions over the held message, scrolling sideways when
+ * there are more than fit, then the button for every emoji, which stays.
+ */
+export function ReactionBar({
+  target,
+  quick,
+  progress,
+  closing,
+  position,
+  onPick,
+  onMore,
+}: {
+  target: MenuTarget;
+  /** Your quick reactions, in your order. */
+  quick: readonly string[];
+  progress: SharedValue<number>;
+  /** The menu is playing back into place. */
+  closing: boolean;
+  position: { left: number; top: number };
+  onPick: (emoji: string) => void;
+  /** Opens every emoji, to react with any of them. */
+  onMore: () => void;
+}) {
+  const { content, frame } = usePopStyle(progress, "top", target.align);
+  const screen = useWindowDimensions();
+  const reactions = targetReactions(target);
+  return (
+    <Animated.View
+      className="absolute"
+      style={[
+        {
+          ...position,
+          height: BAR_HEIGHT,
+          width: barWidth(screen.width, quick.length),
+        },
+        frame,
+      ]}
+    >
+      <GlassSurface
+        isInteractive
+        materialize
+        shown={!closing}
+        className="flex-1 overflow-hidden rounded-full"
+        androidClassName="bg-background-elevated"
+      >
+        <Animated.View
+          className="flex-1 flex-row items-center"
+          style={[{ paddingRight: BAR_PADDING }, content]}
+        >
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            className="flex-1"
+            contentContainerClassName="items-center"
+            contentContainerStyle={{ paddingLeft: BAR_PADDING }}
+          >
+            {quick.map((emoji) => (
+              <EmojiButton
+                key={emoji}
+                emoji={emoji}
+                mine={reactions.some(
+                  (item) => item.emoji === emoji && item.mine,
+                )}
+                onPress={() => onPick(emoji)}
+              />
+            ))}
+          </ScrollView>
+          <MoreButton onPress={onMore} />
+        </Animated.View>
+      </GlassSurface>
+    </Animated.View>
+  );
+}

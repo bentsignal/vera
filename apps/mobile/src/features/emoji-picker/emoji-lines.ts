@@ -67,3 +67,17 @@ export function sectionAt(
 ) {
   return starts.findLast((each) => each.offset <= y + 1)?.key;
 }
+
+/** Where line `index` sits in the list, for `getItemLayout`. */
+export function lineLayout(
+  data: ArrayLike<Line> | null | undefined,
+  index: number,
+  offsets: readonly number[],
+) {
+  const line = data?.[index];
+  return {
+    index,
+    length: line === undefined ? 0 : heightOf(line),
+    offset: offsets[index] ?? 0,
+  };
+}

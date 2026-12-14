@@ -1,24 +1,23 @@
 import { useRef, useState } from "react";
-import { Redirect, useRouter } from "expo-router";
+import { Redirect, useLocalSearchParams, useRouter } from "expo-router";
 
+import type { EmojiPickerRequest } from "~/features/emoji-picker/open-emoji-picker";
 import { EmojiPicker } from "~/features/emoji-picker/emoji-picker";
 import { rememberEmoji } from "~/features/emoji-picker/emoji-store";
 import { emojiPickerRequest } from "~/features/emoji-picker/open-emoji-picker";
+import { useQuickReactions } from "~/features/emoji-picker/quick-reactions";
+import { AccountScope, useAccount } from "~/features/messaging/account";
 import { selectionTick } from "~/lib/native-extras";
 
-/**
- * Every emoji, to react with, opened from the "+" at the end of the quick
- * reactions (see `useOpenEmojiPicker`).
- */
-export default function EmojiPickerScreen() {
+function Picker({ request }: { request: EmojiPickerRequest }) {
   const router = useRouter();
-  const [request] = useState(emojiPickerRequest);
+  const { address } = useAccount();
+  const quick = useQuickReactions(address);
   const picked = useRef(false);
-  // Nothing to pick for, as after a reload with the sheet open.
-  if (request === undefined) return <Redirect href="/" />;
   return (
     <EmojiPicker
       chosen={request.chosen}
+      quick={quick}
       onPick={(choice) => {
         // A second tap while the sheet closes would toggle it straight back.
         if (picked.current) return;
@@ -29,5 +28,21 @@ export default function EmojiPickerScreen() {
         router.back();
       }}
     />
+  );
+}
+
+/**
+ * Every emoji, to react with, opened from the button at the end of the
+ * quick reactions (see `useOpenEmojiPicker`), where you can also edit them.
+ */
+export default function EmojiPickerScreen() {
+  const { account } = useLocalSearchParams<{ account?: string }>();
+  const [request] = useState(emojiPickerRequest);
+  // Nothing to pick for, as after a reload with the sheet open.
+  if (request === undefined) return <Redirect href="/" />;
+  return (
+    <AccountScope address={account}>
+      <Picker request={request} />
+    </AccountScope>
   );
 }

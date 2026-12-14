@@ -1,6 +1,7 @@
 import { useRouter } from "expo-router";
 
 import type { Picked } from "./emoji-catalog";
+import { useAccount } from "~/features/messaging/account";
 
 /** What the open picker is for. */
 export interface EmojiPickerRequest {
@@ -18,11 +19,15 @@ export function emojiPickerRequest() {
   return request;
 }
 
-/** Opens the emoji picker sheet; `onPick` runs with what's picked. */
+/**
+ * Opens the emoji picker sheet for the account in scope, whose quick
+ * reactions it edits; `onPick` runs with what's picked.
+ */
 export function useOpenEmojiPicker() {
   const router = useRouter();
+  const { address } = useAccount();
   return (next: EmojiPickerRequest) => {
     request = next;
-    router.push("/emoji-picker");
+    router.push({ params: { account: address }, pathname: "/emoji-picker" });
   };
 }

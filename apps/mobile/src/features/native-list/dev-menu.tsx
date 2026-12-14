@@ -22,11 +22,9 @@ import { scheduleOnRN } from "react-native-worklets";
 import { BlurView } from "expo-blur";
 
 import type { DevHold } from "./dev-menu-layout";
-import {
-  BAR_HEIGHT,
-  barWidth,
-  MENU_WIDTH,
-} from "~/features/conversation/glass-menu-parts";
+import { MENU_WIDTH } from "~/features/conversation/glass-menu-parts";
+import { BAR_HEIGHT, barWidth } from "~/features/conversation/reaction-bar";
+import { QUICK_REACTIONS } from "~/features/messaging/reactions";
 import { devLift } from "./dev-menu-layout";
 
 // `/dev-native-list`'s stand-in for the glass message menu, to try the
@@ -117,7 +115,7 @@ export function DevMenu({
             height: BAR_HEIGHT,
             left: layout.barLeft,
             top: layout.barTop,
-            width: barWidth(screen.width),
+            width: barWidth(screen.width, QUICK_REACTIONS.length),
           },
           pop,
         ]}

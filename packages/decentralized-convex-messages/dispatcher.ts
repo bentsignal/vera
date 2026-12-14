@@ -26,6 +26,7 @@ import { isVisitor, requireAccountId } from "./model.ts";
 import { prefetch } from "./previews.ts";
 import { messagesProtocol } from "./protocol.ts";
 import * as push from "./pushTokens.ts";
+import * as quick from "./quickReactions.ts";
 import * as reactions from "./reactions.ts";
 import * as sending from "./sending.ts";
 import * as settings from "./settings.ts";
@@ -133,6 +134,8 @@ export const { dispatchMutation, dispatchQueries, dispatchQuery } =
             requireAccountId(identity),
             args,
           ),
+        setQuickReactions: (ctx, { args, identity }) =>
+          quick.setQuickReactions(ctx, requireAccountId(identity), args),
         setSpaceAlerts: (ctx, { args, identity }) =>
           alerts.setSpaceAlerts(ctx, requireAccountId(identity), args),
         setSpaceMuted: (ctx, { args, identity }) =>
@@ -214,6 +217,8 @@ export const { dispatchMutation, dispatchQueries, dispatchQuery } =
           requireAccountId(identity);
           return cachedCards(ctx, args.urls, Date.now());
         },
+        quickReactions: (ctx, { identity }) =>
+          quick.quickReactions(ctx, requireAccountId(identity)),
         reactions: async (ctx, { args, identity }) => {
           const found = await reactions.reactions(
             ctx,

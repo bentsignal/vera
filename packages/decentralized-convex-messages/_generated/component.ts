@@ -183,6 +183,10 @@ export type ComponentApi<Name extends string | undefined = string | undefined> =
                 type: "react";
               }
             | {
+                args: { reactions: Array<{ emoji: string }> };
+                type: "setQuickReactions";
+              }
+            | {
                 args: {
                   conversationId: string;
                   threadId?: string;
@@ -466,6 +470,7 @@ export type ComponentApi<Name extends string | undefined = string | undefined> =
         | { routes?: Array<string>; type: "setThreadFollowed"; value: null }
         | { routes?: Array<string>; type: "prefetchLinkPreviews"; value: null }
         | { routes?: Array<string>; type: "react"; value: null }
+        | { routes?: Array<string>; type: "setQuickReactions"; value: null }
         | { routes?: Array<string>; type: "setTyping"; value: null }
         | { routes?: Array<string>; type: "markActivitySeen"; value: null }
         | { routes?: Array<string>; type: "markRead"; value: null }
@@ -2048,6 +2053,27 @@ export type ComponentApi<Name extends string | undefined = string | undefined> =
                 version: string;
               }>;
               routes?: Array<string>;
+              type: "quickReactions";
+              value: null | Array<{ emoji: string }>;
+            }
+          | {
+              answered?: Array<{
+                request: {
+                  lastChanged: string;
+                  operation: { args: any; type: string };
+                  plugin: string;
+                  version: string;
+                };
+                routes?: Array<string>;
+                value: any;
+              }>;
+              include?: Array<{
+                lastChanged: string;
+                operation: { args: any; type: string };
+                plugin: string;
+                version: string;
+              }>;
+              routes?: Array<string>;
               type: "typing";
               value: Array<{
                 accountId: string;
@@ -2861,6 +2887,7 @@ export type ComponentApi<Name extends string | undefined = string | undefined> =
                 };
                 type: "reactions";
               }
+            | { args: {}; type: "quickReactions" }
             | {
                 args: { conversationId: string; threadId?: string };
                 type: "typing";
@@ -4373,6 +4400,27 @@ export type ComponentApi<Name extends string | undefined = string | undefined> =
               messageId: string;
               reactedAt: number;
             }>;
+          }
+        | {
+            answered?: Array<{
+              request: {
+                lastChanged: string;
+                operation: { args: any; type: string };
+                plugin: string;
+                version: string;
+              };
+              routes?: Array<string>;
+              value: any;
+            }>;
+            include?: Array<{
+              lastChanged: string;
+              operation: { args: any; type: string };
+              plugin: string;
+              version: string;
+            }>;
+            routes?: Array<string>;
+            type: "quickReactions";
+            value: null | Array<{ emoji: string }>;
           }
         | {
             answered?: Array<{

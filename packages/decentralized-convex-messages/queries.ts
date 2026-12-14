@@ -9,6 +9,7 @@ import {
   memberEvent,
   messagePage,
   notificationSettings,
+  quickReaction,
   reaction,
   space,
   spaceChannelPage,
@@ -141,6 +142,15 @@ export const queries = {
     }),
     returns: v.array(reaction),
     trust: trustReactions,
+  }),
+  /**
+   * Your quick reactions, the emoji offered first when reacting, in order,
+   * kept on your home PDS so every device shows the same ones. Null until
+   * you change them: apps then offer their own defaults.
+   */
+  quickReactions: defineOperation({
+    args: v.object({}),
+    returns: v.union(v.null(), v.array(quickReaction)),
   }),
   /**
    * Who else is typing in a conversation, or with `threadId`, in that
