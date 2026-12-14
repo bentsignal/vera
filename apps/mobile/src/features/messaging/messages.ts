@@ -18,10 +18,10 @@ import { useAccount } from "./account";
 import { useMessageWindow } from "./message-window";
 import { sendOutgoing, useOutbox } from "./outbox";
 import { reactionsCached, useReactions } from "./reactions";
-import { useMarkUpTo } from "./read-marks";
 import { shownMessage, shownUnconfirmed } from "./shown-messages";
 import { summariesCached, useThreadSummaries } from "./threads";
 import { unconfirmedSends } from "./unconfirmed";
+import { useMarkUpTo } from "./use-mark-up-to";
 
 /**
  * The pages whose messages show: each once its messages' reactions and

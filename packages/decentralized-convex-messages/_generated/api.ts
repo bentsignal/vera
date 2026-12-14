@@ -65,6 +65,7 @@ import type * as quickReactions from "../quickReactions.js";
 import type * as reactionPush from "../reactionPush.js";
 import type * as reactions from "../reactions.js";
 import type * as readStates from "../readStates.js";
+import type * as readers from "../readers.js";
 import type * as sending from "../sending.js";
 import type * as sequences from "../sequences.js";
 import type * as settings from "../settings.js";
@@ -147,6 +148,7 @@ const fullApi: ApiFromModules<{
   reactionPush: typeof reactionPush;
   reactions: typeof reactions;
   readStates: typeof readStates;
+  readers: typeof readers;
   sending: typeof sending;
   sequences: typeof sequences;
   settings: typeof settings;

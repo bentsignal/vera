@@ -42,6 +42,7 @@ const messageWrites: Readonly<Record<string, "home" | "shared">> = {
   setNotificationSettings: "home",
   setQuickReactions: "home",
   setPinned: "home",
+  setReading: "home",
   setShowInInbox: "home",
   setSpaceAlerts: "home",
   setSpaceInviteLinkExpiry: "shared",

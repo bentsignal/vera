@@ -78,6 +78,8 @@ export {
   threadPage,
   threadState,
   threadSummary,
+  READING_REFRESH,
+  READING_TIMEOUT,
   TYPING_REFRESH,
   TYPING_TIMEOUT,
   typist,

@@ -28,6 +28,7 @@ import { prefetch } from "./previews.ts";
 import { messagesProtocol } from "./protocol.ts";
 import * as push from "./pushTokens.ts";
 import * as reactions from "./reactions.ts";
+import * as readers from "./readers.ts";
 import * as sending from "./sending.ts";
 import * as settings from "./settings.ts";
 import * as sightings from "./sightings.ts";
@@ -139,6 +140,8 @@ export const { dispatchMutation, dispatchQueries, dispatchQuery } =
           alerts.setSpaceAlerts(ctx, requireAccountId(identity), args),
         setSpaceMuted: (ctx, { args, identity }) =>
           alerts.setSpaceMuted(ctx, requireAccountId(identity), args),
+        setReading: (ctx, { args, identity }) =>
+          readers.setReading(ctx, requireAccountId(identity), args),
         setTyping: (ctx, { args, identity }) =>
           typing.setTyping(ctx, requireAccountId(identity), args),
         setThreadFollowed: (ctx, { args, identity }) =>

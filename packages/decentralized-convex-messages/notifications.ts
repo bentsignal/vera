@@ -1,5 +1,6 @@
 import { v } from "convex/values";
 
+import type { ActionCtx } from "./_generated/server.js";
 import type { ReplyPush } from "./listeners.ts";
 import { internal } from "./_generated/api.js";
 import {
@@ -11,7 +12,7 @@ import { badgeFor, settleBadge } from "./badgeCache.ts";
 import { badgeCount } from "./badges.ts";
 import { badgeCounts, badgeField, deliver, recipientOf } from "./delivery.ts";
 import { listeners } from "./listeners.ts";
-import { noteWordsSaid, saysWord, wordCandidates } from "./mentions.ts";
+import { noteWordsSaid, wordCandidates } from "./mentions.ts";
 import { getConversation, getSpace, memberAddresses } from "./model.ts";
 import { listNames } from "./naming.ts";
 import { inboxKind, said } from "./protocol.ts";
@@ -21,18 +22,32 @@ import {
   conversationName,
   displayNames,
   previewText,
+  wordsSaid,
 } from "./pushParts.ts";
+import { pushPlan } from "./readers.ts";
 import { wantsPush } from "./settings.ts";
 
-/** Who to notify about a message (see `listeners`), and what to show them. */
+/**
+ * How long a push waits for someone who has its conversation on screen to
+ * read the message (see readers.ts). Their app shows the message about as
+ * soon as it's sent and marks it read within a couple of seconds, or at
+ * once when it's put away.
+ */
+export const READING_HOLD_MS = 4000;
+
+/**
+ * Who to notify about a message now (see `listeners`), who to notify once
+ * they've had a moment to read it (`holding`, see `pushPlan`), and what to
+ * show them. With `held`, only those accounts, unless they read it since.
+ */
 export const targets = internalQuery({
-  args: { messageId: v.string() },
-  handler: async (ctx, { messageId }) => {
+  args: { held: v.optional(v.array(v.string())), messageId: v.string() },
+  handler: async (ctx, { held, messageId }) => {
     const message = await ctx.db
       .query("messages")
       .withIndex("by_message", (index) => index.eq("messageId", messageId))
       .unique();
-    if (message === null) return null;
+    if (message === null || message.deletedAt !== undefined) return null;
     const conversation = await getConversation(ctx, message.conversationId);
     if (conversation === null) return null;
 
@@ -40,12 +55,15 @@ export const targets = internalQuery({
     const recipients: (ReturnType<typeof recipientOf> & {
       reply: ReplyPush;
     })[] = [];
-    for (const { accountId, reply } of await listeners(
+    const heard = await listeners(ctx, message, conversation, members);
+    const plan = await pushPlan(
       ctx,
       message,
-      conversation,
-      members,
-    )) {
+      heard.map(({ accountId }) => accountId),
+      held,
+    );
+    for (const { accountId, reply } of heard) {
+      if (plan.get(accountId) !== "now") continue;
       const rows = await ctx.db
         .query("pushTokens")
         .withIndex("by_account", (index) => index.eq("accountId", accountId))
@@ -62,6 +80,9 @@ export const targets = internalQuery({
       },
       conversationId: conversation.conversationId,
       conversationName: await conversationName(ctx, conversation),
+      holding: [...plan].flatMap(([accountId, when]) =>
+        when === "hold" ? [accountId] : [],
+      ),
       messageId: message.messageId,
       // A group without a name is titled with the other members' names,
       // which differ for each recipient.
@@ -77,31 +98,6 @@ export const targets = internalQuery({
     };
   },
 });
-
-/**
- * What a message says of the candidates' words (see `wordCandidates`):
- * their keywords, and the display names of those who want to hear of
- * theirs. A name that can't be looked up says nothing.
- */
-async function wordsSaid(words: {
-  keywords: readonly { accountId: string; keyword: string }[];
-  names: readonly string[];
-  text: string;
-}) {
-  const profiles = await Promise.all(words.names.map(accountProfile));
-  return [
-    ...words.keywords.map(({ accountId, keyword }) => ({
-      accountId,
-      said: { keyword, kind: "keyword" as const },
-    })),
-    ...words.names.flatMap((accountId, index) => {
-      const name = profiles[index]?.displayName;
-      return name !== undefined && saysWord(words.text, name)
-        ? [{ accountId, said: { kind: "name" as const } }]
-        : [];
-    }),
-  ];
-}
 
 /** Counts a message as @mentioning those whose words it says. */
 export const noteWords = internalMutation({
@@ -199,6 +195,31 @@ export const inviteTargets = internalQuery({
 });
 
 /**
+ * The message's `targets`. A message that says someone's name or keyword
+ * counts as @mentioning them, so they hear of it as they would a mention,
+ * once: the first look notes it and looks again. A held push's listeners
+ * include them already.
+ */
+async function sendTargets(
+  ctx: ActionCtx,
+  messageId: string,
+  held: string[] | undefined,
+) {
+  const first = await ctx.runQuery(internal.notifications.targets, {
+    held,
+    messageId,
+  });
+  if (first === null || held !== undefined) return first;
+  const words = await wordsSaid(first.words);
+  if (words.length === 0) return first;
+  await ctx.runMutation(internal.notifications.noteWords, {
+    messageId,
+    said: words,
+  });
+  return ctx.runQuery(internal.notifications.targets, { messageId });
+}
+
+/**
  * Sends one Expo push per recipient device. iOS shows it as a communication
  * notification: the app's Notification Service Extension reads `data`
  * (sender, avatar, conversation) and turns it into a message intent, so the
@@ -206,26 +227,19 @@ export const inviteTargets = internalQuery({
  * sender and the subtitle names the group or channel.
  */
 export const send = internalAction({
-  args: { messageId: v.string() },
-  handler: async (ctx, { messageId }) => {
-    const first = await ctx.runQuery(internal.notifications.targets, {
-      messageId,
-    });
-    if (first === null) return;
-    // A message that says someone's name or keyword counts as @mentioning
-    // them, so they hear of it as they would a mention, once.
-    const words = await wordsSaid(first.words);
-    if (words.length > 0) {
-      await ctx.runMutation(internal.notifications.noteWords, {
-        messageId,
-        said: words,
-      });
-    }
-    const target =
-      words.length === 0
-        ? first
-        : await ctx.runQuery(internal.notifications.targets, { messageId });
+  args: { held: v.optional(v.array(v.string())), messageId: v.string() },
+  handler: async (ctx, { held, messageId }) => {
+    const target = await sendTargets(ctx, messageId, held);
     if (target === null) return;
+    // Those reading its conversation hear of it only if they haven't read
+    // it by the time the hold is over.
+    if (target.holding.length > 0) {
+      await ctx.scheduler.runAfter(
+        READING_HOLD_MS,
+        internal.notifications.send,
+        { held: target.holding, messageId },
+      );
+    }
     const { recipients } = target;
     if (recipients.length === 0) return;
     const [sender, badges, memberNames] = await Promise.all([

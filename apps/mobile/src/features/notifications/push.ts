@@ -13,6 +13,7 @@ import { useAccount } from "~/features/messaging/account";
 import { usePreference } from "~/features/preferences/store";
 import { notificationIsNews } from "./presentation";
 import { stringField } from "./presented";
+import { useReadingReporter } from "./reading";
 
 let activeConversationId: string | undefined;
 let conversationOnScreen: ConversationOnScreen | undefined;
@@ -29,10 +30,12 @@ let activityOnScreen = false;
 
 /**
  * Marks the conversation as the one on screen, which suppresses its banners
- * and lets a tap on its notification reuse the screen.
+ * and lets a tap on its notification reuse the screen, and tells the PDS,
+ * so a push for what shows here waits for it to be read.
  */
 export function useActiveConversation(conversationId: string) {
   const { address } = useAccount();
+  useReadingReporter(conversationId);
   useFocusEffect(() => {
     const shown = { accountId: address, conversationId };
     conversationOnScreen = shown;
@@ -48,10 +51,12 @@ export function useActiveConversation(conversationId: string) {
 
 /**
  * Marks the thread as the one on screen, which suppresses its replies'
- * banners and lets a tap on one reuse the screen.
+ * banners and lets a tap on one reuse the screen, and tells the PDS (see
+ * `useActiveConversation`).
  */
 export function useActiveThread(threadId: string, conversationId: string) {
   const { address } = useAccount();
+  useReadingReporter(conversationId, threadId);
   useFocusEffect(() => {
     const shown = { accountId: address, conversationId, threadId };
     threadOnScreen = shown;
