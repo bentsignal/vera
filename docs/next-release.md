@@ -17,7 +17,7 @@ adds a section here in that PR (see AGENTS.md → Releases).
 ## Give Vera, the assistant, the Bot label
 
 **When:** right after the production backend deploy that includes bot
-accounts (#PR for `bot-accounts`). Run from `services/backend`:
+accounts (#389). Run from `services/backend`:
 
 ```sh
 npx convex run vera:setup --prod
