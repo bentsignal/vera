@@ -60,7 +60,9 @@ function Top({
     setToneOpen(false);
   }
   return (
-    <View className={IS_ANDROID ? "pt-4" : "pt-5"}>
+    // Not flattened into the sheet, which lays out a header and its list
+    // as two views (RNScreens' form sheet).
+    <View collapsable={false} className={IS_ANDROID ? "pt-4" : "pt-5"}>
       <SearchField
         onChangeText={onChangeText}
         tone={tone}
@@ -134,43 +136,45 @@ export function EmojiPicker({
         current={current ?? sections[0]?.key}
         onJump={jump}
       />
-      {width > 0 && (
-        <FlatList
-          ref={list}
-          data={lines}
-          keyExtractor={(line) => line.key}
-          keyboardShouldPersistTaps="handled"
-          keyboardDismissMode="on-drag"
-          getItemLayout={(data, index) => {
-            const line = data?.[index];
-            return {
-              index,
-              length: line === undefined ? 0 : heightOf(line),
-              offset: offsets[index] ?? 0,
-            };
-          }}
-          onScroll={(event) => {
-            if (searching) return;
-            const at = sectionAt(starts, event.nativeEvent.contentOffset.y);
-            if (at !== undefined && at !== current) setCurrent(at);
-          }}
-          scrollEventThrottle={32}
-          renderItem={({ item: line }) => (
-            <GridLine
-              line={line}
-              inset={inset}
-              chosen={selected}
-              onPick={onPick}
-            />
-          )}
-          ListEmptyComponent={
-            <Text className="text-body text-muted pt-10 text-center">
-              No Emoji Found
-            </Text>
-          }
-          contentContainerStyle={{ paddingBottom: 40 }}
-        />
-      )}
+      <View collapsable={false} className="flex-1">
+        {width > 0 && (
+          <FlatList
+            ref={list}
+            data={lines}
+            keyExtractor={(line) => line.key}
+            keyboardShouldPersistTaps="handled"
+            keyboardDismissMode="on-drag"
+            getItemLayout={(data, index) => {
+              const line = data?.[index];
+              return {
+                index,
+                length: line === undefined ? 0 : heightOf(line),
+                offset: offsets[index] ?? 0,
+              };
+            }}
+            onScroll={(event) => {
+              if (searching) return;
+              const at = sectionAt(starts, event.nativeEvent.contentOffset.y);
+              if (at !== undefined && at !== current) setCurrent(at);
+            }}
+            scrollEventThrottle={32}
+            renderItem={({ item: line }) => (
+              <GridLine
+                line={line}
+                inset={inset}
+                chosen={selected}
+                onPick={onPick}
+              />
+            )}
+            ListEmptyComponent={
+              <Text className="text-body text-muted pt-10 text-center">
+                No Emoji Found
+              </Text>
+            }
+            contentContainerStyle={{ paddingBottom: 40 }}
+          />
+        )}
+      </View>
     </View>
   );
 }
