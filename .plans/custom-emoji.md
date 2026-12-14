@@ -4,6 +4,10 @@ People add their own emoji (usable anywhere) and space owners add a
 space's emoji (usable in that space's channels). First for reactions;
 message text follows in its own PR.
 
+Status: design only. Building waits until #166 (the full emoji sheet and
+each person's editable quick row) merges; then this branch rebases onto
+main and plugs into both.
+
 ## Where they live and how they federate
 
 - **Images** upload like profile photos and attachments: to the owner's
@@ -48,8 +52,12 @@ message text follows in its own PR.
   Reactions come back with `custom`. New apps group by `custom.id` and
   draw the image; older apps see a `:name:` chip, and the push says
   "Reacted :name: to …". `MAX_EMOJI_LENGTH` grows to fit `:name:`.
-- Picker (#166): "Your emoji" and, in a channel, the space's emoji, as
-  their own sections. Recently used can hold them too.
+- Sheet (#166): "Your emoji" and, in a channel, the space's emoji, as
+  their own sections, found by name in its search. Recently used can hold
+  them too.
+- Quick row (#166): a custom emoji can be added to it like any other. A
+  space's emoji in the row shows only in that space's channels; one that
+  was deleted drops out of the row.
 - Native list: iOS already draws `imageUrl` reactions. Android chips gain
   image drawing; an older Android binary shows `:name:` text.
 
