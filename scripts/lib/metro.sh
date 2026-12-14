@@ -23,7 +23,12 @@ save_metro() {
   printf 'PORT=%s\nMETRO_PID=%s\n' "$PORT" "$METRO_PID" >"$STATE_DIR/metro"
 }
 
-port_in_use() { lsof -nP -iTCP:"$1" -sTCP:LISTEN >/dev/null 2>&1; }
+# lsof misses listeners it can't see, such as `tailscale serve` (root) on
+# the tailnet address, which still stop Metro binding the port.
+port_in_use() {
+  lsof -nP -iTCP:"$1" -sTCP:LISTEN >/dev/null 2>&1 ||
+    netstat -an -p tcp 2>/dev/null | grep -Eq "[.:]$1 +[^ ]+ +LISTEN"
+}
 
 metro_running() {
   [ -n "$METRO_PID" ] && kill -0 "$METRO_PID" 2>/dev/null &&
