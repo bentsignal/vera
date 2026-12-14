@@ -79,17 +79,26 @@ function needsHeader(
   );
 }
 
+/** What ends a run besides its author: a thread's original, "New messages". */
+interface RunBreaks {
+  readonly rootId?: string;
+  readonly unreadFrom?: string;
+}
+
 function continues(
   layout: MessageLayout,
   previousItem: Item | undefined,
   nextItem: Item | undefined,
-  rootId: string | undefined,
+  { rootId, unreadFrom }: RunBreaks,
 ) {
-  // A notice ends a run, and the message after it starts a new one.
+  // A notice ends a run, and the message after it starts a new one, as
+  // "New messages" does.
   const previous = messageOf(previousItem);
   const next = messageOf(nextItem);
   if (previous === undefined || next === undefined) return false;
-  if (previous.authorId !== next.authorId) return false;
+  if (previous.authorId !== next.authorId || next.id === unreadFrom) {
+    return false;
+  }
   // A reply card stands on its own, and a thread's original stands apart
   // from its replies.
   if (previous.quote !== undefined || next.quote !== undefined) return false;
@@ -289,10 +298,11 @@ export function buildMessageRows(
       );
     }
     const { message } = item;
+    const breaks = { rootId: root?.id, unreadFrom };
     const row = messageRow(
       message,
-      !continues(layout, previous, item, root?.id),
-      !continues(layout, item, items[index + 1], root?.id),
+      !continues(layout, previous, item, breaks),
+      !continues(layout, item, items[index + 1], breaks),
     );
     const divider = dividerAfter(message, root);
     const unread = unreadDivider(message, unreadFrom);

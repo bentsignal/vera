@@ -48,10 +48,12 @@ void test("counts others' messages since your place, up to opening", () => {
     // Arrived while it was open: seen as it came in.
     message("later", 500),
   ];
-  assert.deepEqual(
-    unreadState(messages, { hasOlder: true, place, self: ME }),
-    { count: 3, firstId: "first", label: "3 unread", reached: true },
-  );
+  assert.deepEqual(unreadState(messages, { hasOlder: true, place, self: ME }), {
+    count: 3,
+    firstId: "first",
+    label: "3 unread",
+    reached: true,
+  });
 });
 
 void test("until loaded back to your place, a group says the PDS's count", () => {

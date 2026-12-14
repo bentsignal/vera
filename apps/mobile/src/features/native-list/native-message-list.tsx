@@ -41,8 +41,8 @@ import {
   timerChanges,
 } from "./typing-hold";
 import { useAnchorPlacement } from "./use-anchor-placement";
-import { useUnreadDivider } from "./use-unread-divider";
 import { useListEvents } from "./use-list-events";
+import { useUnreadDivider } from "./use-unread-divider";
 
 /** Room above the oldest row, under the header. */
 const HEADER_GAP = 8;

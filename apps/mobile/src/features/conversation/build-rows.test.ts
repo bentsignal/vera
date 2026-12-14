@@ -45,5 +45,27 @@ void test('"New messages" goes over the oldest unread message and its header', (
     "y",
     "z",
   ]);
-  assert.deepEqual(keysFrom("z"), ["time-x", "x", "time-y", "y", "unread", "z"]);
+  assert.deepEqual(keysFrom("z"), [
+    "time-x",
+    "x",
+    "time-y",
+    "y",
+    "unread",
+    "z",
+  ]);
+});
+
+void test('the message under "New messages" starts a run', () => {
+  const messages = [message("x", 0), message("y", 1), message("z", 2)];
+  const rows = newestFirst(messages, "stacked", undefined, {
+    unreadFrom: "y",
+  }).reverse();
+  const runs = rows.flatMap((row) =>
+    row.type === "message" ? [[row.key, row.startsGroup, row.endsGroup]] : [],
+  );
+  assert.deepEqual(runs, [
+    ["x", true, true],
+    ["y", true, false],
+    ["z", false, true],
+  ]);
 });

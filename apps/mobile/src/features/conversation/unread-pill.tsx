@@ -25,6 +25,34 @@ function useReadPlace(conversation: Conversation | undefined) {
 }
 
 /**
+ * Older pages loaded ahead of a tap on the pill while it's up, so the
+ * jump usually only scrolls: adding a page lays out its rows, which is
+ * best done while nothing moves. Past these, the tap loads the rest.
+ */
+const PRELOAD_PAGES = 2;
+
+/**
+ * Loads older messages a page at a time, while `wanted` (or, ahead of
+ * that, while `preload`, up to `PRELOAD_PAGES`), until the oldest unread
+ * is in (`reached`).
+ */
+function useLoadToUnread(
+  messages: ReturnType<typeof useMessages>,
+  reached: boolean,
+  { preload, wanted }: { preload: boolean; wanted: boolean },
+) {
+  const oldest = messages.messages[0]?.sentAt.getTime();
+  const [asked, setAsked] = useState<{ before?: number; pages: number }>({
+    pages: 0,
+  });
+  const loading = wanted || (preload && asked.pages < PRELOAD_PAGES);
+  if (loading && !reached && oldest !== asked.before) {
+    setAsked({ before: oldest, pages: asked.pages + 1 });
+    messages.loadOlder();
+  }
+}
+
+/**
  * What you hadn't read when you opened the conversation: the pill saying
  * how many, which jumps up to the oldest of them, loading older messages
  * until it's there, and the list's "New messages" over it. The pill goes
@@ -48,18 +76,13 @@ export function useUnread(
   const [placed, setPlaced] = useState(false);
   const [seen, setSeen] = useState(false);
   const [reveal, setReveal] = useState(false);
-  // While jumping, an older page at a time until the oldest unread is in.
-  const oldest = messages.messages[0]?.sentAt.getTime();
-  const [askedBefore, setAskedBefore] = useState<number>();
-  if (reveal && !state.reached && oldest !== askedBefore) {
-    setAskedBefore(oldest);
-    messages.loadOlder();
-  }
+  const shown =
+    messages.anchor === undefined && placed && !seen && state.count > 0;
+  useLoadToUnread(messages, state.reached, { preload: shown, wanted: reveal });
   return {
     pill: {
       label: state.label,
-      shown:
-        messages.anchor === undefined && placed && !seen && state.count > 0,
+      shown,
       onPress: () => {
         setSeen(true);
         setReveal(true);
