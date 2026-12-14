@@ -2054,7 +2054,7 @@ export type ComponentApi<Name extends string | undefined = string | undefined> =
               }>;
               routes?: Array<string>;
               type: "quickReactions";
-              value: null | Array<{ emoji: string }>;
+              value: null | { reactions: Array<{ emoji: string }> };
             }
           | {
               answered?: Array<{
@@ -4420,7 +4420,7 @@ export type ComponentApi<Name extends string | undefined = string | undefined> =
             }>;
             routes?: Array<string>;
             type: "quickReactions";
-            value: null | Array<{ emoji: string }>;
+            value: null | { reactions: Array<{ emoji: string }> };
           }
         | {
             answered?: Array<{

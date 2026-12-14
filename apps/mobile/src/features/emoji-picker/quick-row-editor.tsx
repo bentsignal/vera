@@ -198,11 +198,13 @@ export function QuickRowEditor({
   const columns = Math.max(1, Math.floor(width / CELL));
   const rows = Math.max(1, Math.ceil(keys.length / columns));
   return (
-    <GestureHandlerRootView>
+    // Its own height: by default it fills (flex: 1), which in the sheet's
+    // header is nothing.
+    <GestureHandlerRootView style={{ height: rows * CELL }}>
       <View
         accessibilityLabel="Quick reactions"
         onLayout={(event) => setWidth(event.nativeEvent.layout.width)}
-        style={{ height: rows * CELL }}
+        className="flex-1"
       >
         {width > 0 &&
           keys.map((emoji) => (

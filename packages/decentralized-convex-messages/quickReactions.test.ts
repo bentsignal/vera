@@ -21,14 +21,12 @@ void test("an account's quick reactions are replaced in order, and only its own"
   await setQuickReactions(ctx, ME, {
     reactions: [{ emoji: "👨‍👩‍👧‍👦" }, { emoji: "🇯🇵" }, { emoji: "❗" }],
   });
-  assert.deepEqual(await quickReactions(ctx, ME), [
-    { emoji: "👨‍👩‍👧‍👦" },
-    { emoji: "🇯🇵" },
-    { emoji: "❗" },
-  ]);
+  assert.deepEqual(await quickReactions(ctx, ME), {
+    reactions: [{ emoji: "👨‍👩‍👧‍👦" }, { emoji: "🇯🇵" }, { emoji: "❗" }],
+  });
   assert.equal(await quickReactions(ctx, YOU), null);
   await setQuickReactions(ctx, ME, { reactions: [] });
-  assert.deepEqual(await quickReactions(ctx, ME), []);
+  assert.deepEqual(await quickReactions(ctx, ME), { reactions: [] });
 });
 
 void test("quick reactions must be valid, distinct, and few enough", async () => {

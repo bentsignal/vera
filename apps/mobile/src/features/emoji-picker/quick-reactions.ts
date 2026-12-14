@@ -21,7 +21,9 @@ const DEFAULT_QUICK = QUICK_REACTIONS.map((emoji) => ({ emoji }));
 
 function showQuick(store: PdsOptimisticLocalStore, reactions: QuickReaction[]) {
   const request = pds.messages.quickReactions({});
-  if (store.getQuery(request) !== undefined) store.setQuery(request, reactions);
+  if (store.getQuery(request) !== undefined) {
+    store.setQuery(request, { reactions });
+  }
 }
 
 /**
@@ -39,7 +41,10 @@ export function useQuickReactions(session: string) {
         select: (result) => {
           const answer = pdsResultOr(result, null);
           if (answer === undefined) return undefined;
-          return { chosen: answer?.[0] ?? null, supported: answer !== null };
+          return {
+            chosen: answer?.[0]?.reactions ?? null,
+            supported: answer !== null,
+          };
         },
       },
       query: pds.messages.quickReactions,

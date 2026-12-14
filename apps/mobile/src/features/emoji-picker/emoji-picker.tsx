@@ -176,6 +176,13 @@ export function EmojiPicker({
             ref={list}
             data={lines}
             keyExtractor={(line) => line.key}
+            // About a screen of emoji either side, and none of the rest in
+            // the native views: the sheet redraws every emoji it holds on
+            // each frame while it's dragged.
+            initialNumToRender={14}
+            maxToRenderPerBatch={8}
+            windowSize={3}
+            removeClippedSubviews
             keyboardShouldPersistTaps="handled"
             keyboardDismissMode="on-drag"
             getItemLayout={(data, index) => lineLayout(data, index, offsets)}

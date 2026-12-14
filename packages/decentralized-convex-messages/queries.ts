@@ -150,7 +150,8 @@ export const queries = {
    */
   quickReactions: defineOperation({
     args: v.object({}),
-    returns: v.union(v.null(), v.array(quickReaction)),
+    // An object, not the list itself: a query's lists merge across PDSs.
+    returns: v.union(v.null(), v.object({ reactions: v.array(quickReaction) })),
   }),
   /**
    * Who else is typing in a conversation, or with `threadId`, in that

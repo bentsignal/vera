@@ -13,7 +13,8 @@ function row(ctx: QueryCtx, accountId: string) {
 
 /** An account's quick reactions, or null until it changes them. */
 export async function quickReactions(ctx: QueryCtx, accountId: string) {
-  return (await row(ctx, accountId))?.reactions ?? null;
+  const found = await row(ctx, accountId);
+  return found === null ? null : { reactions: found.reactions };
 }
 
 /** Replaces an account's quick reactions (see `setQuickReactions`). */
