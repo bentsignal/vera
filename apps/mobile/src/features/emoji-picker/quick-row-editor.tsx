@@ -1,5 +1,4 @@
 import type { SharedValue } from "react-native-reanimated";
-import { useState } from "react";
 import { Pressable, Text, View } from "react-native";
 import {
   Gesture,
@@ -7,6 +6,7 @@ import {
   GestureHandlerRootView,
 } from "react-native-gesture-handler";
 import Animated, {
+  Easing,
   useAnimatedStyle,
   useSharedValue,
   withSpring,
@@ -15,6 +15,7 @@ import Animated, {
 import { scheduleOnRN } from "react-native-worklets";
 
 import type { Picked } from "./emoji-catalog";
+import type { useQuickReactions } from "./quick-reactions";
 import { Emoji } from "~/components/emoji";
 import { GesturePressable } from "~/components/gesture-pressable";
 import { SymbolIcon } from "~/components/symbol-icon";
@@ -23,24 +24,28 @@ import { moved, slotAt, slotPosition } from "./reorder";
 
 // Your quick reactions while editing them: hold one and drag it to move
 // it, or tap its minus to take it out. Every emoji sits at its slot by a
-// transform, so a drag moves the rest aside on the UI thread and the new
-// order is already in place when it's saved.
+// transform, so a drag moves the rest aside on the UI thread. Every change
+// is shown there first (`useEditedQuick`), and the rest slide into place
+// at once rather than after the picker has redrawn.
 
 const CELL = 44;
-const SETTLE = { duration: 180 };
+/** Moves start at once and slow into place, so a gap closes as it opens. */
+const SETTLE = { duration: 200, easing: Easing.out(Easing.cubic) };
+/** The editor's space either side. */
+const INSET = 16;
 
-/** A drag in progress, shared by every cell. */
+/** A drag in progress, or a change being saved; shared by every cell. */
 interface Drag {
   /** The emoji being dragged, or null. */
   readonly key: SharedValue<string | null>;
   readonly x: SharedValue<number>;
   readonly y: SharedValue<number>;
   /**
-   * The order shown while dragging, and after a drop until the saved order
-   * comes back as `keys`; null otherwise.
+   * The order shown while dragging, and after a change until the saved
+   * order comes back as `keys`; null otherwise.
    */
   readonly order: SharedValue<readonly string[] | null>;
-  /** The order `keys` had when the drag started. */
+  /** The order `keys` had when the drag or change started. */
   readonly from: SharedValue<string>;
 }
 
@@ -80,17 +85,9 @@ function useCellStyle(
   const saved = keys.join(" ");
   return useAnimatedStyle(() => {
     const dragging = drag.key.value === emoji;
-    // While dragging, and after a drop until the saved order arrives, the
-    // drag's order; then the saved one, which matches it.
-    const moving =
-      drag.order.value !== null &&
-      (drag.key.value !== null || drag.from.value === saved);
-    const order = moving ? (drag.order.value ?? keys) : keys;
-    const slot = slotPosition(order.indexOf(emoji), columns, CELL);
-    // Only a drag slides things; otherwise each sits in its slot, so nothing
-    // flies in as the editor opens or one is added.
     if (dragging) {
       return {
+        opacity: 1,
         transform: [
           { translateX: drag.x.value },
           { translateY: drag.y.value },
@@ -99,11 +96,27 @@ function useCellStyle(
         zIndex: 1,
       };
     }
+    // While dragging, and after a change until the saved order arrives
+    // (and once it matches), the changed order; then the saved one.
+    const changed = drag.order.value;
+    const showing =
+      changed !== null &&
+      (drag.key.value !== null ||
+        drag.from.value === saved ||
+        changed.join(" ") === saved)
+        ? changed
+        : keys;
+    const index = showing.indexOf(emoji);
+    const slot = slotPosition(Math.max(0, index), columns, CELL);
+    // A new cell starts in its slot (an animation's first frame is its
+    // end), so nothing flies in as the editor opens or one is added.
     return {
+      // Taken out, until the cell goes.
+      opacity: index === -1 ? 0 : 1,
       transform: [
-        { translateX: moving ? withTiming(slot.x, SETTLE) : slot.x },
-        { translateY: moving ? withTiming(slot.y, SETTLE) : slot.y },
-        { scale: moving ? withSpring(1) : 1 },
+        { translateX: withTiming(slot.x, SETTLE) },
+        { translateY: withTiming(slot.y, SETTLE) },
+        { scale: withSpring(1) },
       ],
       zIndex: 0,
     };
@@ -177,16 +190,12 @@ function QuickCell({
   );
 }
 
-/** Your quick reactions, to drag into order and take out. */
-export function QuickRowEditor({
-  reactions,
-  onChange,
-}: {
-  reactions: readonly Picked[];
-  /** Saves them; `onFailed` runs if that fails. */
-  onChange: (next: readonly Picked[], onFailed?: () => void) => void;
-}) {
-  const [width, setWidth] = useState(0);
+/**
+ * Your quick reactions, with changes to them shown in the editor at once:
+ * `set` puts the new order on the UI thread before saving it, so the editor
+ * moves before the picker has redrawn.
+ */
+export function useEditedQuick(quick: ReturnType<typeof useQuickReactions>) {
   const drag = {
     from: useSharedValue(""),
     key: useSharedValue<string | null>(null),
@@ -194,39 +203,53 @@ export function QuickRowEditor({
     x: useSharedValue(0),
     y: useSharedValue(0),
   } satisfies Drag;
-  const keys = reactions.map((reaction) => reaction.emoji);
+  const saved = quick.reactions.map(({ emoji }) => emoji).join(" ");
+  return {
+    ...quick,
+    drag,
+    set: (next: readonly Picked[]) => {
+      drag.from.set(saved);
+      drag.order.set(next.map(({ emoji }) => emoji));
+      // Back to the saved order, which is the old one again.
+      quick.set(next, () => drag.order.set(null));
+    },
+  };
+}
+
+type EditedQuick = ReturnType<typeof useEditedQuick>;
+
+/** Your quick reactions, to drag into order and take out. */
+function QuickRowEditor({
+  quick,
+  width,
+}: {
+  quick: EditedQuick;
+  width: number;
+}) {
+  const keys = quick.reactions.map((reaction) => reaction.emoji);
   const columns = Math.max(1, Math.floor(width / CELL));
   const rows = Math.max(1, Math.ceil(keys.length / columns));
   return (
     // Its own height: by default it fills (flex: 1), which in the sheet's
     // header is nothing.
     <GestureHandlerRootView style={{ height: rows * CELL }}>
-      <View
-        accessibilityLabel="Quick reactions"
-        onLayout={(event) => setWidth(event.nativeEvent.layout.width)}
-        className="flex-1"
-      >
-        {width > 0 &&
-          keys.map((emoji) => (
-            <QuickCell
-              key={emoji}
-              emoji={emoji}
-              keys={keys}
-              columns={columns}
-              drag={drag}
-              onMove={(order) =>
-                onChange(
-                  order.map((each) => ({ emoji: each })),
-                  // Back to the saved order, which is the old one again.
-                  () => drag.order.set(null),
-                )
-              }
-              onRemove={() => {
-                selectionTick();
-                onChange(reactions.filter((each) => each.emoji !== emoji));
-              }}
-            />
-          ))}
+      <View accessibilityLabel="Quick reactions" className="flex-1">
+        {keys.map((emoji) => (
+          <QuickCell
+            key={emoji}
+            emoji={emoji}
+            keys={keys}
+            columns={columns}
+            drag={quick.drag}
+            onMove={(order) =>
+              quick.set(order.map((each) => ({ emoji: each })))
+            }
+            onRemove={() => {
+              selectionTick();
+              quick.set(quick.reactions.filter((each) => each.emoji !== emoji));
+            }}
+          />
+        ))}
       </View>
     </GestureHandlerRootView>
   );
@@ -237,16 +260,17 @@ export function QuickRowEditor({
  * the row itself. Emoji tapped in the picker meanwhile go in or come out.
  */
 export function QuickRowEditing({
-  reactions,
-  onChange,
+  quick,
+  width,
   onDone,
 }: {
-  reactions: readonly Picked[];
-  onChange: (next: readonly Picked[], onFailed?: () => void) => void;
+  quick: EditedQuick;
+  /** The picker's width. */
+  width: number;
   onDone: () => void;
 }) {
   return (
-    <View className="px-4 pb-3">
+    <View className="pb-3" style={{ paddingHorizontal: INSET }}>
       <View className="h-9 flex-row items-center justify-between">
         <Text
           accessibilityRole="header"
@@ -266,7 +290,9 @@ export function QuickRowEditing({
         </Pressable>
       </View>
       <View className="pt-2">
-        <QuickRowEditor reactions={reactions} onChange={onChange} />
+        {/* Laid out from the picker's width, so the emoji are there the
+            moment the editor opens rather than a frame after. */}
+        <QuickRowEditor quick={quick} width={width - INSET * 2} />
       </View>
     </View>
   );

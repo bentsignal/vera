@@ -81,7 +81,10 @@ export function useQuickReactions(session: string) {
 
 /** Adds an emoji to your quick reactions, or takes it out if it's there. */
 export function toggleQuick(
-  quick: ReturnType<typeof useQuickReactions>,
+  quick: {
+    reactions: readonly Picked[];
+    set: (next: readonly Picked[]) => void;
+  },
   picked: Picked,
 ) {
   selectionTick();

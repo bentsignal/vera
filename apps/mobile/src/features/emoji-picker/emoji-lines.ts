@@ -44,7 +44,7 @@ export function gridOf(width: number) {
 export function linesOf(sections: readonly PickerSection[], columns: number) {
   const lines = new Array<Line>();
   const offsets = new Array<number>();
-  const starts = new Array<{ key: string; offset: number }>();
+  const starts = new Array<{ key: string; index: number; offset: number }>();
   let offset = 0;
   function add(line: Line) {
     lines.push(line);
@@ -52,7 +52,7 @@ export function linesOf(sections: readonly PickerSection[], columns: number) {
     offset += heightOf(line);
   }
   for (const section of sections) {
-    starts.push({ key: section.key, offset });
+    starts.push({ index: lines.length, key: section.key, offset });
     if (section.title !== "") {
       add({
         key: section.key,

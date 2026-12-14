@@ -1,4 +1,5 @@
 import { Pressable, Text, TextInput, View } from "react-native";
+import Animated from "react-native-reanimated";
 import { withUniwind } from "uniwind";
 
 import type {
@@ -8,11 +9,13 @@ import type {
   SkinTone,
 } from "./emoji-catalog";
 import type { Line } from "./emoji-lines";
+import type { ScrollEdges } from "~/lib/edge-fade";
 import { Emoji } from "~/components/emoji";
 import { SymbolIcon } from "~/components/symbol-icon";
 import { cn } from "~/lib/cn";
+import { useEdgeFade } from "~/lib/edge-fade";
 import { SKIN_TONES } from "./emoji-catalog";
-import { CELL, HEADER_HEIGHT, PADDING } from "./emoji-lines";
+import { CELL, HEADER_HEIGHT, heightOf, PADDING } from "./emoji-lines";
 
 const StyledTextInput = withUniwind(TextInput);
 
@@ -21,6 +24,12 @@ const EMOJI_SIZE = 32;
 const HIGHLIGHT = CELL - 6;
 /** The hand the skin tone button and choices show, in each tone. */
 const HANDS = ["✋", "✋🏻", "✋🏼", "✋🏽", "✋🏾", "✋🏿"];
+/**
+ * The skin tones and the section bar, which take turns under the search
+ * field: the same height, so the list doesn't move, with more room above
+ * than below, where the list's first title adds its own.
+ */
+const BAR_HEIGHT = 50;
 
 function Cell({
   item,
@@ -56,7 +65,7 @@ function Cell({
 }
 
 /** One line of the grid: a section's title, or a row of emoji. */
-export function GridLine({
+function GridLine({
   line,
   inset,
   chosen,
@@ -97,6 +106,32 @@ export function GridLine({
         />
       ))}
     </View>
+  );
+}
+
+/**
+ * A line of the grid that fades out as it scrolls up under the bar above
+ * the list, rather than being cut off there.
+ */
+export function FadingLine({
+  edges,
+  offset,
+  ...line
+}: Parameters<typeof GridLine>[0] & {
+  edges: ScrollEdges;
+  /** Where the line starts in the list. */
+  offset: number;
+}) {
+  const fade = useEdgeFade(edges, {
+    end: false,
+    fade: CELL * 1.5,
+    length: heightOf(line.line),
+    start: offset,
+  });
+  return (
+    <Animated.View style={fade}>
+      <GridLine {...line} />
+    </Animated.View>
   );
 }
 
@@ -178,8 +213,8 @@ export function TonePicker({
 }) {
   return (
     <View
-      className="h-11 flex-row items-center justify-around"
-      style={{ paddingHorizontal: PADDING }}
+      className="flex-row items-center justify-around"
+      style={{ height: BAR_HEIGHT, paddingHorizontal: PADDING, paddingTop: 10 }}
     >
       {SKIN_TONES.map((each) => (
         <Pressable
@@ -214,8 +249,8 @@ export function SectionBar({
 }) {
   return (
     <View
-      className="h-11 flex-row items-center justify-between"
-      style={{ paddingHorizontal: PADDING }}
+      className="flex-row items-center justify-between"
+      style={{ height: BAR_HEIGHT, paddingHorizontal: PADDING, paddingTop: 10 }}
     >
       {sections.map((section) => (
         <Pressable
