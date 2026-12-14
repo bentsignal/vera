@@ -1,7 +1,7 @@
 import type { Lift } from "./contract";
 import {
   BAR_HEIGHT,
-  BAR_WIDTH,
+  barWidth,
   MENU_WIDTH,
   menuHeight,
 } from "~/features/conversation/glass-menu-parts";
@@ -37,7 +37,7 @@ export function devLift(
   const { frame } = hold;
   const layout = menuLayout({
     align,
-    bar: { height: BAR_HEIGHT, width: BAR_WIDTH },
+    bar: { height: BAR_HEIGHT, width: barWidth(screen.width) },
     frame: hold.card
       ? {
           height: frame.height + 16,

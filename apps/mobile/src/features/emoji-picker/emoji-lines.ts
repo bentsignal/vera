@@ -1,0 +1,69 @@
+import type { PickerItem, PickerSection } from "./emoji-catalog";
+
+// The picker's grid as a list of lines: each section's title, then its
+// items in rows, with every line's height fixed so the list can jump to a
+// section without measuring.
+
+/** A cell's size; rows fit as many as the width allows. */
+export const CELL = 46;
+export const HEADER_HEIGHT = 34;
+/** The least space beside the rows. */
+export const PADDING = 12;
+
+/** A line of the grid: a section's title, or a row of its items. */
+export type Line =
+  | { readonly kind: "header"; readonly key: string; readonly title: string }
+  | {
+      readonly kind: "row";
+      readonly key: string;
+      readonly items: readonly PickerItem[];
+    };
+
+export function heightOf(line: Line) {
+  return line.kind === "header" ? HEADER_HEIGHT : CELL;
+}
+
+/** How many cells fit across `width`, and the space beside them. */
+export function gridOf(width: number) {
+  const columns = Math.max(1, Math.floor((width - PADDING * 2) / CELL));
+  return { columns, inset: Math.max(PADDING, (width - columns * CELL) / 2) };
+}
+
+/**
+ * The sections as lines, `columns` items to a row, with where each line
+ * and each section starts. An untitled section (a search's results) has
+ * no title line.
+ */
+export function linesOf(sections: readonly PickerSection[], columns: number) {
+  const lines = new Array<Line>();
+  const offsets = new Array<number>();
+  const starts = new Array<{ key: string; offset: number }>();
+  let offset = 0;
+  function add(line: Line) {
+    lines.push(line);
+    offsets.push(offset);
+    offset += heightOf(line);
+  }
+  for (const section of sections) {
+    starts.push({ key: section.key, offset });
+    if (section.title !== "") {
+      add({ key: section.key, kind: "header", title: section.title });
+    }
+    for (let index = 0; index < section.items.length; index += columns) {
+      add({
+        items: section.items.slice(index, index + columns),
+        key: `${section.key}-${String(index)}`,
+        kind: "row",
+      });
+    }
+  }
+  return { lines, offsets, starts };
+}
+
+/** The section in view at scroll offset `y`. */
+export function sectionAt(
+  starts: readonly { key: string; offset: number }[],
+  y: number,
+) {
+  return starts.findLast((each) => each.offset <= y + 1)?.key;
+}

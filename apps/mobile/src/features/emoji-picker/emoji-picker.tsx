@@ -1,0 +1,176 @@
+import type { FlatList as FlatListType } from "react-native";
+import { useRef, useState } from "react";
+import { FlatList, Platform, Text, View } from "react-native";
+
+import type { Picked, PickerSection, SkinTone } from "./emoji-catalog";
+import type { Line } from "./emoji-lines";
+import { useSearchText } from "~/features/search/use-search-query";
+import { cn } from "~/lib/cn";
+import { selectionTick } from "~/lib/native-extras";
+import {
+  emojiDataFrom,
+  emojiVersionFor,
+  searchEmoji,
+  unicodeSections,
+} from "./emoji-catalog";
+import emojiData from "./emoji-data.json";
+import { gridOf, heightOf, linesOf, sectionAt } from "./emoji-lines";
+import {
+  GridLine,
+  SearchField,
+  SectionBar,
+  TonePicker,
+} from "./emoji-picker-parts";
+import { setSkinTone, useEmojiMemory } from "./emoji-store";
+import { recentSection } from "./recent-emoji";
+
+const DATA = emojiDataFrom(emojiData);
+const MAX_VERSION = emojiVersionFor(Platform.OS, Platform.Version);
+const IS_ANDROID = Platform.OS === "android";
+
+/** A search's results, as one untitled section. */
+function resultsSection(items: PickerSection["items"]) {
+  return {
+    icon: "magnifyingglass",
+    items,
+    key: "results",
+    title: "",
+  } satisfies PickerSection;
+}
+
+/** The search field, and under it the skin tones or the section bar. */
+function Top({
+  onChangeText,
+  tone,
+  sections,
+  current,
+  onJump,
+}: {
+  onChangeText: (text: string) => void;
+  tone: SkinTone;
+  /** The sections to jump between, or none while searching. */
+  sections: readonly PickerSection[];
+  current: string | undefined;
+  onJump: (key: string) => void;
+}) {
+  const [toneOpen, setToneOpen] = useState(false);
+  function pickTone(next: SkinTone) {
+    selectionTick();
+    setSkinTone(next);
+    setToneOpen(false);
+  }
+  return (
+    <View className={IS_ANDROID ? "pt-4" : "pt-5"}>
+      <SearchField
+        onChangeText={onChangeText}
+        tone={tone}
+        toneOpen={toneOpen}
+        onToggleTones={() => setToneOpen(!toneOpen)}
+      />
+      {toneOpen ? (
+        <TonePicker tone={tone} onPick={pickTone} />
+      ) : (
+        sections.length > 0 && (
+          <SectionBar sections={sections} current={current} onPick={onJump} />
+        )
+      )}
+    </View>
+  );
+}
+
+/**
+ * Every emoji, to react with: recently used first, then Unicode's groups,
+ * with a search, a skin tone, and a bar to jump between sections. Custom
+ * emoji (#167) join `sections` as sections of their own.
+ */
+export function EmojiPicker({
+  chosen,
+  onPick,
+}: {
+  /** The emoji already picked, shown selected. */
+  chosen: readonly string[];
+  onPick: (picked: Picked) => void;
+}) {
+  const { recent, tone } = useEmojiMemory();
+  const search = useSearchText();
+  const list = useRef<FlatListType<Line>>(null);
+  const [width, setWidth] = useState(0);
+  const [current, setCurrent] = useState<string>();
+  const options = { maxVersion: MAX_VERSION, tone };
+  const sections = [
+    ...recentSection(DATA, recent),
+    ...unicodeSections(DATA, options),
+  ];
+  const { columns, inset } = gridOf(width);
+  const searching = search.query.trim().length > 0;
+  const { lines, offsets, starts } = linesOf(
+    searching
+      ? [resultsSection(searchEmoji(DATA, search.query, options))]
+      : sections,
+    columns,
+  );
+  const selected = new Set(chosen);
+
+  function jump(key: string) {
+    const start = starts.find((each) => each.key === key);
+    if (start === undefined) return;
+    selectionTick();
+    setCurrent(key);
+    list.current?.scrollToOffset({ animated: false, offset: start.offset });
+  }
+
+  return (
+    <View
+      className={cn("flex-1", IS_ANDROID && "bg-background-elevated")}
+      onLayout={(event) => setWidth(event.nativeEvent.layout.width)}
+    >
+      {IS_ANDROID && (
+        <View className="bg-subtle mt-3 h-1 w-8 self-center rounded-full" />
+      )}
+      <Top
+        onChangeText={search.onChangeText}
+        tone={tone}
+        sections={searching ? [] : sections}
+        current={current ?? sections[0]?.key}
+        onJump={jump}
+      />
+      {width > 0 && (
+        <FlatList
+          ref={list}
+          data={lines}
+          keyExtractor={(line) => line.key}
+          keyboardShouldPersistTaps="handled"
+          keyboardDismissMode="on-drag"
+          getItemLayout={(data, index) => {
+            const line = data?.[index];
+            return {
+              index,
+              length: line === undefined ? 0 : heightOf(line),
+              offset: offsets[index] ?? 0,
+            };
+          }}
+          onScroll={(event) => {
+            if (searching) return;
+            const at = sectionAt(starts, event.nativeEvent.contentOffset.y);
+            if (at !== undefined && at !== current) setCurrent(at);
+          }}
+          scrollEventThrottle={32}
+          renderItem={({ item: line }) => (
+            <GridLine
+              line={line}
+              inset={inset}
+              chosen={selected}
+              onPick={onPick}
+            />
+          )}
+          ListEmptyComponent={
+            <Text className="text-body text-muted pt-10 text-center">
+              No Emoji Found
+            </Text>
+          }
+          contentContainerStyle={{ paddingBottom: 40 }}
+        />
+      )}
+    </View>
+  );
+}

@@ -1,6 +1,12 @@
 import type { SymbolViewProps } from "expo-symbols";
 import type { SharedValue } from "react-native-reanimated";
-import { Platform, Pressable, Text, View } from "react-native";
+import {
+  Platform,
+  Pressable,
+  Text,
+  useWindowDimensions,
+  View,
+} from "react-native";
 import Animated, {
   interpolate,
   useAnimatedStyle,
@@ -13,12 +19,27 @@ import { SymbolIcon } from "~/components/symbol-icon";
 import { QUICK_REACTIONS } from "~/features/messaging/reactions";
 import { cn } from "~/lib/cn";
 import { targetReactions } from "./menu-actions";
+import { EDGE } from "./menu-layout";
 import { TITLE_LINE_HEIGHT, TITLE_LINES } from "./menu-title";
 
 const EMOJI = 44;
 const BAR_PADDING = 5;
+/** The quick reactions, then the button for every emoji. */
+const BAR_CELLS = QUICK_REACTIONS.length + 1;
 export const BAR_HEIGHT = EMOJI + BAR_PADDING * 2;
-export const BAR_WIDTH = QUICK_REACTIONS.length * EMOJI + BAR_PADDING * 2;
+
+/** How wide each of the bar's buttons is: `EMOJI`, or less to fit. */
+function barCell(screenWidth: number) {
+  return Math.min(
+    EMOJI,
+    Math.floor((screenWidth - EDGE * 2 - BAR_PADDING * 2) / BAR_CELLS),
+  );
+}
+
+/** The reaction bar's width on a screen this wide. */
+export function barWidth(screenWidth: number) {
+  return barCell(screenWidth) * BAR_CELLS + BAR_PADDING * 2;
+}
 const ROW_HEIGHT = 46;
 /** The action menu's height for `rows` actions, inside its padding. */
 export function menuHeight(rows: number) {
@@ -57,7 +78,9 @@ function usePopStyle(
 }
 
 /** Your reaction's highlight, inset so two side by side never touch. */
-const HIGHLIGHT = EMOJI - 6;
+function highlightSize(cell: number) {
+  return Math.min(EMOJI - 6, cell - 4);
+}
 
 /**
  * One quick reaction. Yours sit on a tinted circle, as in Messages; who
@@ -67,10 +90,13 @@ const HIGHLIGHT = EMOJI - 6;
 function EmojiButton({
   emoji,
   mine,
+  cell,
   onPress,
 }: {
   emoji: string;
   mine: boolean;
+  /** Its width (see `barCell`). */
+  cell: number;
   onPress: () => void;
 }) {
   return (
@@ -83,16 +109,45 @@ function EmojiButton({
       style={({ pressed }) => ({
         height: EMOJI,
         transform: [{ scale: pressed ? 1.2 : 1 }],
-        width: EMOJI,
+        width: cell,
       })}
     >
       {mine && (
         <View
           className="bg-accent/25 absolute rounded-full"
-          style={{ height: HIGHLIGHT, width: HIGHLIGHT }}
+          style={{ height: highlightSize(cell), width: highlightSize(cell) }}
         />
       )}
-      <Emoji emoji={emoji} size={27} />
+      <Emoji emoji={emoji} size={Math.min(27, Math.round(cell * 0.7))} />
+    </Pressable>
+  );
+}
+
+/** The last button in the bar, which opens every emoji. */
+function MoreButton({ cell, onPress }: { cell: number; onPress: () => void }) {
+  const size = highlightSize(cell);
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel="More reactions"
+      onPress={onPress}
+      className="items-center justify-center"
+      style={({ pressed }) => ({
+        height: EMOJI,
+        transform: [{ scale: pressed ? 1.2 : 1 }],
+        width: cell,
+      })}
+    >
+      <View
+        className="bg-fill items-center justify-center rounded-full"
+        style={{ height: size, width: size }}
+      >
+        <SymbolIcon
+          name={{ android: "add_reaction", ios: "face.smiling" }}
+          size={Math.round(size * 0.55)}
+          tintColorClassName="accent-muted"
+        />
+      </View>
     </Pressable>
   );
 }
@@ -103,6 +158,7 @@ export function ReactionBar({
   closing,
   position,
   onPick,
+  onMore,
 }: {
   target: MenuTarget;
   progress: SharedValue<number>;
@@ -110,12 +166,19 @@ export function ReactionBar({
   closing: boolean;
   position: { left: number; top: number };
   onPick: (emoji: string) => void;
+  /** Opens every emoji, to react with any of them. */
+  onMore: () => void;
 }) {
   const { content, frame } = usePopStyle(progress, "top", target.align);
+  const screen = useWindowDimensions();
+  const cell = barCell(screen.width);
   return (
     <Animated.View
       className="absolute"
-      style={[{ ...position, height: BAR_HEIGHT, width: BAR_WIDTH }, frame]}
+      style={[
+        { ...position, height: BAR_HEIGHT, width: barWidth(screen.width) },
+        frame,
+      ]}
     >
       <GlassSurface
         isInteractive
@@ -137,10 +200,12 @@ export function ReactionBar({
                 key={emoji}
                 emoji={emoji}
                 mine={reaction?.mine ?? false}
+                cell={cell}
                 onPress={() => onPick(emoji)}
               />
             );
           })}
+          <MoreButton cell={cell} onPress={onMore} />
         </Animated.View>
       </GlassSurface>
     </Animated.View>

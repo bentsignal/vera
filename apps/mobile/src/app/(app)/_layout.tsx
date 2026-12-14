@@ -1,3 +1,4 @@
+import type { ComponentProps } from "react";
 import { Platform } from "react-native";
 import { Stack } from "expo-router";
 
@@ -66,6 +67,18 @@ export default function AppLayout() {
   );
 }
 
+/**
+ * Every emoji, to react with. It draws its own search and section bar, as
+ * the reactions sheet draws its tabs.
+ */
+const EMOJI_PICKER_OPTIONS = {
+  headerShown: false,
+  presentation: "formSheet",
+  sheetAllowedDetents: [0.6, 1],
+  sheetGrabberVisible: true,
+  title: "Emoji",
+} satisfies ComponentProps<typeof Stack.Screen>["options"];
+
 function AppStack() {
   const formScreen = useFormScreenOptions();
   return (
@@ -115,6 +128,7 @@ function AppStack() {
           title: "Reactions",
         }}
       />
+      <Stack.Screen name="emoji-picker" options={EMOJI_PICKER_OPTIONS} />
       <Stack.Screen name="dev-seed" options={{ headerShown: false }} />
       <Stack.Screen name="dev-native-list" options={{ headerShown: false }} />
       <Stack.Screen

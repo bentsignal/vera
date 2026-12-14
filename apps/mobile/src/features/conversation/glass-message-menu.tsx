@@ -18,12 +18,13 @@ import type { MessageHandlers } from "./menu-actions";
 import type { MenuLayout, Rect } from "./menu-layout";
 import type { Message, MessageAttachment } from "./types";
 import type { ReactionPart } from "~/features/messaging/reactions";
+import { useOpenEmojiPicker } from "~/features/emoji-picker/open-emoji-picker";
 import { cn } from "~/lib/cn";
 import { selectionTick } from "~/lib/native-extras";
 import {
   ActionMenu,
   BAR_HEIGHT,
-  BAR_WIDTH,
+  barWidth,
   MENU_WIDTH,
   menuHeight,
   ReactionBar,
@@ -198,13 +199,14 @@ export function GlassMessageMenu({
     : menuActions(target, { ...handlers, close, onViewReactions });
   const layout = menuLayout({
     align: target.align,
-    bar: { height: BAR_HEIGHT, width: BAR_WIDTH },
+    bar: { height: BAR_HEIGHT, width: barWidth(screen.width) },
     frame: frameOf(target),
     insets,
     menu: belowSize(target, actions.length, reactorsMax),
     screen,
   });
   const progress = useOpening(layout, target.lift.onLift);
+  const openEmojiPicker = useOpenEmojiPicker();
   const menuClose = useMenuClosing(progress, target, onClosing, onClosed);
   const { closing } = menuClose;
 
@@ -234,6 +236,15 @@ export function GlassMessageMenu({
           // Once the message is back in place, so its reaction animates in
           // where you can see it.
           close(() => onReact(emoji), true);
+        }}
+        onMore={() => {
+          selectionTick();
+          const chosen = reactions
+            .filter((reaction) => reaction.mine)
+            .map((reaction) => reaction.emoji);
+          close(() =>
+            openEmojiPicker({ chosen, onPick: ({ emoji }) => onReact(emoji) }),
+          );
         }}
       />
       {showReactors && reactions.length > 0 && (

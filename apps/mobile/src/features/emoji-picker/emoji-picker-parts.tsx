@@ -1,0 +1,226 @@
+import { Pressable, Text, TextInput, View } from "react-native";
+import { withUniwind } from "uniwind";
+
+import type {
+  Picked,
+  PickerItem,
+  PickerSection,
+  SkinTone,
+} from "./emoji-catalog";
+import type { Line } from "./emoji-lines";
+import { Emoji } from "~/components/emoji";
+import { SymbolIcon } from "~/components/symbol-icon";
+import { cn } from "~/lib/cn";
+import { SKIN_TONES } from "./emoji-catalog";
+import { CELL, HEADER_HEIGHT, PADDING } from "./emoji-lines";
+
+const StyledTextInput = withUniwind(TextInput);
+
+const EMOJI_SIZE = 32;
+/** A picked emoji's highlight, inset so two side by side never touch. */
+const HIGHLIGHT = CELL - 6;
+/** The hand the skin tone button and choices show, in each tone. */
+const HANDS = ["✋", "✋🏻", "✋🏼", "✋🏽", "✋🏾", "✋🏿"];
+
+function Cell({
+  item,
+  chosen,
+  onPick,
+}: {
+  item: PickerItem;
+  chosen: boolean;
+  onPick: (picked: Picked) => void;
+}) {
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={item.label}
+      accessibilityState={{ selected: chosen }}
+      onPress={() => onPick(item.picked)}
+      className="items-center justify-center"
+      style={({ pressed }) => ({
+        height: CELL,
+        transform: [{ scale: pressed ? 1.2 : 1 }],
+        width: CELL,
+      })}
+    >
+      {chosen && (
+        <View
+          className="bg-accent/25 absolute rounded-full"
+          style={{ height: HIGHLIGHT, width: HIGHLIGHT }}
+        />
+      )}
+      <Emoji emoji={item.picked.emoji} size={EMOJI_SIZE} />
+    </Pressable>
+  );
+}
+
+/** One line of the grid: a section's title, or a row of emoji. */
+export function GridLine({
+  line,
+  inset,
+  chosen,
+  onPick,
+}: {
+  line: Line;
+  /** The space beside the rows (see `gridOf`). */
+  inset: number;
+  chosen: ReadonlySet<string>;
+  onPick: (picked: Picked) => void;
+}) {
+  if (line.kind === "header") {
+    return (
+      <Text
+        accessibilityRole="header"
+        className="text-footnote text-muted font-semibold"
+        style={{
+          height: HEADER_HEIGHT,
+          paddingHorizontal: inset + 4,
+          paddingTop: 12,
+        }}
+      >
+        {line.title}
+      </Text>
+    );
+  }
+  return (
+    <View
+      className="flex-row"
+      style={{ height: CELL, paddingHorizontal: inset }}
+    >
+      {line.items.map((item) => (
+        <Cell
+          key={item.key}
+          item={item}
+          chosen={chosen.has(item.picked.emoji)}
+          onPick={onPick}
+        />
+      ))}
+    </View>
+  );
+}
+
+export function SearchField({
+  onChangeText,
+  tone,
+  toneOpen,
+  onToggleTones,
+}: {
+  onChangeText: (text: string) => void;
+  tone: SkinTone;
+  toneOpen: boolean;
+  onToggleTones: () => void;
+}) {
+  return (
+    <View
+      className="flex-row items-center gap-2"
+      style={{ paddingHorizontal: PADDING }}
+    >
+      <View className="bg-fill h-10 flex-1 flex-row items-center gap-2 rounded-full px-3">
+        <SymbolIcon
+          name={{ android: "search", ios: "magnifyingglass" }}
+          size={16}
+          tintColorClassName="accent-muted"
+        />
+        <StyledTextInput
+          placeholder="Search Emoji"
+          accessibilityLabel="Search emoji"
+          autoCorrect={false}
+          autoCapitalize="none"
+          returnKeyType="search"
+          clearButtonMode="while-editing"
+          onChangeText={onChangeText}
+          className="text-body text-foreground flex-1 py-0"
+          placeholderTextColorClassName="accent-muted"
+          cursorColorClassName="accent-accent"
+        />
+      </View>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel="Skin tone"
+        accessibilityState={{ expanded: toneOpen }}
+        onPress={onToggleTones}
+        className={cn(
+          "h-10 w-10 items-center justify-center rounded-full",
+          toneOpen ? "bg-accent/15" : "bg-fill",
+        )}
+      >
+        <Emoji emoji={HANDS[tone] ?? "✋"} size={22} />
+      </Pressable>
+    </View>
+  );
+}
+
+/** The six skin tones, the chosen one highlighted. */
+export function TonePicker({
+  tone,
+  onPick,
+}: {
+  tone: SkinTone;
+  onPick: (tone: SkinTone) => void;
+}) {
+  return (
+    <View
+      className="h-11 flex-row items-center justify-around"
+      style={{ paddingHorizontal: PADDING }}
+    >
+      {SKIN_TONES.map((each) => (
+        <Pressable
+          key={each}
+          accessibilityRole="button"
+          accessibilityLabel={
+            each === 0 ? "Default skin tone" : `Skin tone ${String(each)}`
+          }
+          accessibilityState={{ selected: each === tone }}
+          onPress={() => onPick(each)}
+          className={cn(
+            "h-10 w-10 items-center justify-center rounded-full",
+            each === tone && "bg-accent/25",
+          )}
+        >
+          <Emoji emoji={HANDS[each] ?? "✋"} size={24} />
+        </Pressable>
+      ))}
+    </View>
+  );
+}
+
+/** A button per section that scrolls to it, the one in view highlighted. */
+export function SectionBar({
+  sections,
+  current,
+  onPick,
+}: {
+  sections: readonly PickerSection[];
+  current: string | undefined;
+  onPick: (key: string) => void;
+}) {
+  return (
+    <View
+      className="h-11 flex-row items-center justify-between"
+      style={{ paddingHorizontal: PADDING }}
+    >
+      {sections.map((section) => (
+        <Pressable
+          key={section.key}
+          accessibilityRole="tab"
+          accessibilityLabel={section.title}
+          accessibilityState={{ selected: section.key === current }}
+          onPress={() => onPick(section.key)}
+          className={cn(
+            "h-8 w-8 items-center justify-center rounded-full",
+            section.key === current && "bg-accent/15",
+          )}
+        >
+          <SymbolIcon
+            name={section.icon}
+            size={17}
+            tintColorClassName={
+              section.key === current ? "accent-accent" : "accent-muted"
+            }
+          />
+        </Pressable>
+      ))}
+    </View>
+  );
+}

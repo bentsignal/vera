@@ -24,7 +24,7 @@ import { BlurView } from "expo-blur";
 import type { DevHold } from "./dev-menu-layout";
 import {
   BAR_HEIGHT,
-  BAR_WIDTH,
+  barWidth,
   MENU_WIDTH,
 } from "~/features/conversation/glass-menu-parts";
 import { devLift } from "./dev-menu-layout";
@@ -117,7 +117,7 @@ export function DevMenu({
             height: BAR_HEIGHT,
             left: layout.barLeft,
             top: layout.barTop,
-            width: BAR_WIDTH,
+            width: barWidth(screen.width),
           },
           pop,
         ]}
