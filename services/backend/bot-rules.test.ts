@@ -150,7 +150,10 @@ void test("a send names one recipient and a body", () => {
 });
 
 void test("plugin errors map to the API's codes", () => {
-  assert.equal(botErrorCode("CONVERSATION_NOT_FOUND"), "CONVERSATION_NOT_FOUND");
+  assert.equal(
+    botErrorCode("CONVERSATION_NOT_FOUND"),
+    "CONVERSATION_NOT_FOUND",
+  );
   assert.equal(botErrorCode("RATE_LIMITED"), "RATE_LIMITED");
   assert.equal(botErrorCode("INVALID_MESSAGE_BODY"), "INVALID_REQUEST");
   assert.equal(botErrorCode("BOT_NOT_ALLOWED"), "NOT_ALLOWED");

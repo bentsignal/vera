@@ -3,9 +3,9 @@ import { DECENTRALIZED_CONVEX_VERSION } from "@decentralized-convex/core";
 import { directConversationId } from "@decentralized-convex/messages";
 import { ConvexError, v } from "convex/values";
 
+import type { BotErrorCode } from "../bot-rules";
 import type { Doc } from "./_generated/dataModel";
 import type { MutationCtx, QueryCtx } from "./_generated/server";
-import type { BotErrorCode } from "../bot-rules";
 import {
   botErrorCode,
   contactsOf,
@@ -38,7 +38,9 @@ type MessagesMutation = FunctionArgs<
 >["operation"];
 
 /** How a bot appears to the plugins it acts through. */
-export function ownedBotIdentity(bot: Pick<Doc<"ownedBots">, "address" | "displayName">) {
+export function ownedBotIdentity(
+  bot: Pick<Doc<"ownedBots">, "address" | "displayName">,
+) {
   return {
     accountId: bot.address,
     issuer: "vera-owned-bot",
@@ -67,13 +69,13 @@ function byToken(ctx: Pick<QueryCtx, "db">, tokenHash: string) {
     .unique();
 }
 
-function problem(
-  code: BotErrorCode,
-  message: string,
-  retryAfterMs?: number,
-) {
+function problem(code: BotErrorCode, message: string, retryAfterMs?: number) {
   return {
-    error: { code, message, ...(retryAfterMs !== undefined && { retryAfterMs }) },
+    error: {
+      code,
+      message,
+      ...(retryAfterMs !== undefined && { retryAfterMs }),
+    },
     ok: false as const,
   };
 }
@@ -164,7 +166,10 @@ async function recipient(
   }
   const otherBot = await ownedBot(ctx, other);
   if (otherBot !== null && !mayMessageBot(otherBot, bot.address)) {
-    return problem("NOT_ALLOWED", `${other} doesn't take messages from this bot.`);
+    return problem(
+      "NOT_ALLOWED",
+      `${other} doesn't take messages from this bot.`,
+    );
   }
   return { ok: true as const, other, otherBot };
 }

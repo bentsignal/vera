@@ -232,7 +232,9 @@ export async function welcomeAccount(
 ) {
   // Bots are accounts too, made through the same sign-up hook.
   if (isBotAddress(accountId)) return;
-  if (await ctx.runQuery(internal.ownedBots.isOwnedBot, { address: accountId })) {
+  if (
+    await ctx.runQuery(internal.ownedBots.isOwnedBot, { address: accountId })
+  ) {
     return;
   }
   const conversationId = await ctx.runMutation(internal.bots.openConversation, {

@@ -21,14 +21,14 @@ function json(value: unknown, status = 200) {
   return new Response(JSON.stringify(value), { headers: JSON_HEADERS, status });
 }
 
-function failure(
-  code: BotErrorCode,
-  message: string,
-  retryAfterMs?: number,
-) {
+function failure(code: BotErrorCode, message: string, retryAfterMs?: number) {
   return json(
     {
-      error: { code, message, ...(retryAfterMs !== undefined && { retryAfterMs }) },
+      error: {
+        code,
+        message,
+        ...(retryAfterMs !== undefined && { retryAfterMs }),
+      },
     },
     BOT_ERROR_STATUS[code],
   );
@@ -44,14 +44,21 @@ type Answer =
 function respond(answer: Answer) {
   return answer.ok
     ? json(answer.value)
-    : failure(answer.error.code, answer.error.message, answer.error.retryAfterMs);
+    : failure(
+        answer.error.code,
+        answer.error.message,
+        answer.error.retryAfterMs,
+      );
 }
 
 /** The request's token's hash, or the 401 to answer with. */
 async function tokenHashOf(request: Request) {
   const token = bearerToken(request.headers.get("Authorization"));
   if (token === null) {
-    return failure("TOKEN_INVALID", "Send the bot's token: Authorization: Bearer vbot_…");
+    return failure(
+      "TOKEN_INVALID",
+      "Send the bot's token: Authorization: Bearer vbot_…",
+    );
   }
   return hashBotToken(token);
 }
@@ -89,7 +96,10 @@ export const botUpdates = httpAction(async (ctx, request) => {
   if (tokenHash instanceof Response) return tokenHash;
   const params = updatesParams(new URL(request.url).searchParams);
   if (params === null) {
-    return failure("INVALID_REQUEST", "`after` is a whole number of 0 or more, and `wait` 0 to 25 seconds.");
+    return failure(
+      "INVALID_REQUEST",
+      "`after` is a whole number of 0 or more, and `wait` 0 to 25 seconds.",
+    );
   }
   const { after, waitMs } = params;
   const deadline = Date.now() + waitMs;
@@ -118,7 +128,9 @@ export const botMessages = httpAction(async (ctx, request) => {
       "Send `body` (1 to 4,000 characters) and one of `to` or `conversationId`; `messageId` is a UUID.",
     );
   }
-  return respond(await ctx.runMutation(internal.botApi.send, { ...send, tokenHash }));
+  return respond(
+    await ctx.runMutation(internal.botApi.send, { ...send, tokenHash }),
+  );
 });
 
 export const botTyping = httpAction(async (ctx, request) => {
@@ -128,7 +140,10 @@ export const botTyping = httpAction(async (ctx, request) => {
   const conversationId = field(body, "conversationId");
   const typing = field(body, "typing");
   if (typeof conversationId !== "string" || typeof typing !== "boolean") {
-    return failure("INVALID_REQUEST", "Send `conversationId` and `typing` (true or false).");
+    return failure(
+      "INVALID_REQUEST",
+      "Send `conversationId` and `typing` (true or false).",
+    );
   }
   return respond(
     await ctx.runMutation(internal.botApi.typing, {
@@ -140,5 +155,7 @@ export const botTyping = httpAction(async (ctx, request) => {
 });
 
 export const botNotFound = httpAction(() =>
-  Promise.resolve(failure("NOT_FOUND", "No such bot API endpoint (docs/bot-api.md).")),
+  Promise.resolve(
+    failure("NOT_FOUND", "No such bot API endpoint (docs/bot-api.md)."),
+  ),
 );

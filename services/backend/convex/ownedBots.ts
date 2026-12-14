@@ -1,9 +1,9 @@
-import { DECENTRALIZED_CONVEX_VERSION } from "@decentralized-convex/core";
 import {
   formatAddress,
   isReservedUsername,
   parseAddress,
 } from "@decentralized-convex/address";
+import { DECENTRALIZED_CONVEX_VERSION } from "@decentralized-convex/core";
 import { ConvexError, v } from "convex/values";
 
 import type { Doc } from "./_generated/dataModel";
@@ -53,7 +53,8 @@ async function ownerOf(ctx: QueryCtx | ActionCtx) {
       : null;
   if (
     accountId === null ||
-    domainOf(accountId) !== requireEnvironment("FEDERATION_DOMAIN").toLowerCase()
+    domainOf(accountId) !==
+      requireEnvironment("FEDERATION_DOMAIN").toLowerCase()
   ) {
     fail("AUTHENTICATED_ACCOUNT_REQUIRED");
   }
@@ -271,7 +272,10 @@ export const revokeTokenFor = internalMutation({
 });
 
 async function revoke(ctx: MutationCtx, bot: Doc<"ownedBots">) {
-  await ctx.db.patch(bot._id, { tokenHash: undefined, tokenIssuedAt: undefined });
+  await ctx.db.patch(bot._id, {
+    tokenHash: undefined,
+    tokenIssuedAt: undefined,
+  });
 }
 
 /** Who besides its owner and allowed accounts may message the bot. */
@@ -287,13 +291,23 @@ export const setAccess = mutation({
 export const allow = mutation({
   args: { accountId: v.string(), bot: v.string() },
   handler: async (ctx, { accountId, bot }) =>
-    setAllowed(ctx, await botFor(ctx, await ownerOf(ctx), bot), accountId, true),
+    setAllowed(
+      ctx,
+      await botFor(ctx, await ownerOf(ctx), bot),
+      accountId,
+      true,
+    ),
 });
 
 export const disallow = mutation({
   args: { accountId: v.string(), bot: v.string() },
   handler: async (ctx, { accountId, bot }) =>
-    setAllowed(ctx, await botFor(ctx, await ownerOf(ctx), bot), accountId, false),
+    setAllowed(
+      ctx,
+      await botFor(ctx, await ownerOf(ctx), bot),
+      accountId,
+      false,
+    ),
 });
 
 /** Operator: `npx convex run ownedBots:allowFor '{"bot":…,"accountId":…}'`. */
