@@ -19,7 +19,7 @@ interface Profile {
   displayName: string;
 }
 
-function database(initial?: Profile) {
+function database(initial?: Profile, bots: readonly string[] = []) {
   let profile = initial === undefined ? null : { ...initial, _id: "profile" };
   const ctx = {
     db: {
@@ -41,7 +41,9 @@ function database(initial?: Profile) {
               Promise.resolve(
                 table === "profiles" && profile?.accountId === accountId
                   ? profile
-                  : null,
+                  : table === "bots" && bots.includes(accountId)
+                    ? { _id: "bot", accountId }
+                    : null,
               ),
           };
         },
@@ -208,4 +210,18 @@ void test("an account ID outside the protocol's address format is refused", asyn
       accountId,
     );
   }
+});
+
+void test("a bot's profile says so, and a person's doesn't mention it", async () => {
+  const profile = { accountId: ACCOUNT, avatarUrl: null, displayName: "Me" };
+  const person = await profileHandlers.queries.getProfile(database(profile), {
+    args: { accountId: ACCOUNT },
+    identity,
+  });
+  assert.deepEqual(person, { ...profile, affiliated: false });
+  const bot = await profileHandlers.queries.getProfile(
+    database(profile, [ACCOUNT]),
+    { args: { accountId: ACCOUNT }, identity },
+  );
+  assert.deepEqual(bot, { ...profile, affiliated: false, bot: true });
 });

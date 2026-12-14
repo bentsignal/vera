@@ -13,6 +13,7 @@ import { Avatar } from "~/components/avatar";
 import { GlassSurface } from "~/components/glass-surface";
 import { SymbolIcon } from "~/components/symbol-icon";
 import { AffiliatedBadge } from "~/features/profile/affiliated-badge";
+import { BotLabel } from "~/features/profile/bot-label";
 import { OfflinePill, useAccountOffline } from "~/features/saved/offline-pill";
 
 /** Matches the native glass bar buttons. */
@@ -174,10 +175,12 @@ function HeaderAvatar({
 function NameCapsule({
   title,
   affiliated,
+  bot,
   pressed,
 }: {
   title: string;
   affiliated: boolean;
+  bot: boolean;
   pressed: boolean;
 }) {
   if (title === "") return null;
@@ -199,6 +202,7 @@ function NameCapsule({
             {title}
           </Text>
           {affiliated && <AffiliatedBadge size={12} />}
+          {bot && <BotLabel />}
           <SymbolIcon
             name={{ android: "chevron_right", ios: "chevron.right" }}
             size={9}
@@ -222,6 +226,7 @@ export function ConversationHeader({
   kind,
   avatarUrl,
   affiliated = false,
+  bot = false,
   onOpenInfo,
 }: {
   title: string;
@@ -230,6 +235,8 @@ export function ConversationHeader({
   avatarUrl: string | null;
   /** Whether the other person in a direct conversation is verified. */
   affiliated?: boolean;
+  /** Whether the other account in a direct conversation is a bot. */
+  bot?: boolean;
   /** Omitted when there is nothing to show, such as a missing conversation. */
   onOpenInfo?: () => void;
 }) {
@@ -277,6 +284,7 @@ export function ConversationHeader({
                 <NameCapsule
                   title={title}
                   affiliated={affiliated}
+                  bot={bot}
                   pressed={pressed}
                 />
               </>

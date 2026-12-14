@@ -34,7 +34,7 @@ export const authComponent = createClient<DataModel, typeof betterAuthSchema>(
 );
 
 /** Names nobody can sign up with. */
-const RESERVED_USERNAMES = [
+export const RESERVED_USERNAMES = [
   ...DEFAULT_RESERVED_USERNAMES,
   "vera",
   "vera_app",

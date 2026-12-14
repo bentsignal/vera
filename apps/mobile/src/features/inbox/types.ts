@@ -27,6 +27,8 @@ export interface ConversationSummary {
   avatarUrl: string | null;
   /** Whether the other person in a direct conversation is verified. */
   affiliated: boolean;
+  /** Whether the other account in a direct conversation is a bot. */
+  bot: boolean;
   muted: boolean;
   /** What it alerts you about (all messages, only @mentions, nothing). */
   alerts: AlertLevel;

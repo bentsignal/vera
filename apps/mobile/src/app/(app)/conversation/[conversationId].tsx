@@ -54,13 +54,15 @@ function headerFor(
 ) {
   if (title === "") {
     const shown = kind === "direct" ? "" : (initialTitle ?? "");
-    return { affiliated: false, avatarUrl: null, title: shown };
+    return { affiliated: false, avatarUrl: null, bot: false, title: shown };
   }
   const other =
     kind === "direct" ? members.find((member) => member !== self) : undefined;
-  if (other === undefined) return { affiliated: false, avatarUrl: null, title };
-  const { affiliated, avatarUrl } = profileOf(other);
-  return { affiliated, avatarUrl, title };
+  if (other === undefined) {
+    return { affiliated: false, avatarUrl: null, bot: false, title };
+  }
+  const { affiliated, avatarUrl, bot } = profileOf(other);
+  return { affiliated, avatarUrl, bot, title };
 }
 
 /**
@@ -266,6 +268,7 @@ function Conversation({
         kind={loaded.kind}
         avatarUrl={header.avatarUrl}
         affiliated={header.affiliated}
+        bot={header.bot}
         onOpenInfo={() => openInfo(heading)}
       />
       <FloatingComposer

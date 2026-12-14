@@ -27,6 +27,7 @@ export function conversationLabel(
     conversation.title,
     conversation.spaceName,
     conversation.affiliated && "Verified",
+    conversation.bot && "Bot",
     conversation.pinnedAt !== null && "Pinned",
     alertsIcon(conversation.alerts)?.label,
     unreadCount > 0 && "Unread",

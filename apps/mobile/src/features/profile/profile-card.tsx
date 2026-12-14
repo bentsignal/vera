@@ -6,6 +6,7 @@ import { Avatar } from "~/components/avatar";
 import { secondaryTextStyle } from "~/lib/colors";
 import { plainRow } from "~/lib/ui-modifiers";
 import { AffiliatedBadge } from "./affiliated-badge";
+import { BotLabel } from "./bot-label";
 
 /**
  * The top of a profile or conversation details screen, like a contact
@@ -17,12 +18,15 @@ export function ProfileCard({
   subtitle,
   avatarUrl = null,
   glyph,
+  bot = false,
   onPressAffiliated,
 }: {
   name: string;
   subtitle: string;
   avatarUrl?: string | null;
   glyph?: AvatarGlyph;
+  /** Labels a program's account "Bot". */
+  bot?: boolean;
   /** Shows the verified check, which explains itself when tapped. */
   onPressAffiliated?: () => void;
 }) {
@@ -49,6 +53,11 @@ export function ProfileCard({
               >
                 <AffiliatedBadge size={22} />
               </Pressable>
+            </RNHostView>
+          )}
+          {bot && (
+            <RNHostView matchContents>
+              <BotLabel />
             </RNHostView>
           )}
         </Row>

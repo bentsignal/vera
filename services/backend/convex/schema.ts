@@ -25,7 +25,49 @@ export const botName = v.literal("vera");
  */
 export const storedBotName = v.union(v.literal("support"), botName);
 
+/** Who may message a bot besides its owner (docs/bot-api.md). */
+export const botAccess = v.union(v.literal("anyone"), v.literal("allowed"));
+
 export default defineSchema({
+  /**
+   * Bot accounts people make and run with their own programs
+   * (ownedBots.ts, docs/bot-api.md): who owns each, who may message it,
+   * and its token's hash.
+   */
+  ownedBots: defineTable({
+    access: botAccess,
+    address: v.string(),
+    /** Besides the owner, who may message it and whom it may message. */
+    allowed: v.array(v.string()),
+    displayName: v.string(),
+    /** The newest update's `id` (botUpdates); 0 before the first. */
+    lastUpdate: v.number(),
+    owner: v.string(),
+    /** SHA-256 of its token, hex; none while revoked. */
+    tokenHash: v.optional(v.string()),
+    tokenIssuedAt: v.optional(v.number()),
+  })
+    .index("by_address", ["address"])
+    .index("by_owner", ["owner"])
+    .index("by_token", ["tokenHash"]),
+  /** Messages to an owned bot, numbered per bot, kept a week (botApi.ts). */
+  botUpdates: defineTable({
+    attachments: v.array(
+      v.object({
+        kind: v.string(),
+        name: v.union(v.null(), v.string()),
+        url: v.string(),
+      }),
+    ),
+    body: v.string(),
+    bot: v.string(),
+    conversationId: v.string(),
+    from: v.string(),
+    id: v.number(),
+    messageId: v.string(),
+    sentAt: v.number(),
+    threadId: v.optional(v.string()),
+  }).index("by_bot", ["bot", "id"]),
   /**
    * One per person's DM with an assistant, and one per thread in it (each
    * its own conversation, assistant-threads.ts): when its next reply runs

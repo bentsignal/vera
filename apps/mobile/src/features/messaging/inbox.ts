@@ -38,6 +38,16 @@ export function preview(
   return `${prefix || `${name}: `}${messageSummary(message)}`;
 }
 
+/** The other account's check and Bot label, in a direct conversation. */
+function markersOf(
+  other: string | undefined,
+  profileOf: ReturnType<typeof useProfileState>["profileOf"],
+) {
+  if (other === undefined) return { affiliated: false, bot: false };
+  const { affiliated, bot } = profileOf(other);
+  return { affiliated, bot };
+}
+
 function summarize(
   account: string,
   conversation: Conversation,
@@ -56,7 +66,7 @@ function summarize(
     key: `${account} ${conversation.conversationId}`,
     kind: conversation.kind,
     avatarUrl: other === undefined ? null : profileOf(other).avatarUrl,
-    affiliated: other !== undefined && profileOf(other).affiliated,
+    ...markersOf(other, profileOf),
     lastActivityAt: new Date(
       conversation.lastMessage?.sentAt ?? conversation.updatedAt,
     ),

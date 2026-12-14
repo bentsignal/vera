@@ -28,4 +28,12 @@ crons.hourly(
   {},
 );
 
+// Bots' updates are kept a week (botApi.ts).
+crons.daily(
+  "clear old bot updates",
+  { hourUTC: 9, minuteUTC: 30 },
+  internal.botApi.clearOld,
+  {},
+);
+
 export default crons;

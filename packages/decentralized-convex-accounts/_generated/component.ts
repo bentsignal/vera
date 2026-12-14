@@ -45,6 +45,13 @@ export type ComponentApi<Name extends string | undefined = string | undefined> =
         null,
         Name
       >;
+      setBot: FunctionReference<
+        "mutation",
+        "internal",
+        { accountId: string; bot: boolean },
+        null,
+        Name
+      >;
     };
     dispatcher: {
       dispatchMutation: FunctionReference<
@@ -78,6 +85,7 @@ export type ComponentApi<Name extends string | undefined = string | undefined> =
             accountId: string;
             affiliated?: boolean;
             avatarUrl: null | string;
+            bot?: boolean;
             displayName: string;
           };
         },
@@ -128,6 +136,7 @@ export type ComponentApi<Name extends string | undefined = string | undefined> =
                 accountId: string;
                 affiliated?: boolean;
                 avatarUrl: null | string;
+                bot?: boolean;
                 displayName: string;
               };
             }
@@ -154,6 +163,7 @@ export type ComponentApi<Name extends string | undefined = string | undefined> =
                 accountId: string;
                 affiliated?: boolean;
                 avatarUrl: null | string;
+                bot?: boolean;
                 displayName: string;
               };
             }
@@ -203,6 +213,7 @@ export type ComponentApi<Name extends string | undefined = string | undefined> =
               accountId: string;
               affiliated?: boolean;
               avatarUrl: null | string;
+              bot?: boolean;
               displayName: string;
             };
           }
@@ -229,6 +240,7 @@ export type ComponentApi<Name extends string | undefined = string | undefined> =
               accountId: string;
               affiliated?: boolean;
               avatarUrl: null | string;
+              bot?: boolean;
               displayName: string;
             };
           },

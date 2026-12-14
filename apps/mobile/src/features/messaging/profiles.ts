@@ -22,6 +22,8 @@ const fallbacks = new Map<string, ShownProfile>();
 interface ShownProfile {
   readonly affiliated: boolean;
   readonly avatarUrl: string | null;
+  /** A program runs it (docs/bot-api.md): the app labels it "Bot". */
+  readonly bot: boolean;
   readonly displayName: string;
 }
 
@@ -31,6 +33,7 @@ function shownProfile(
     | {
         readonly affiliated?: boolean;
         readonly avatarUrl?: string | null;
+        readonly bot?: boolean;
         readonly displayName?: string;
       }
     | null
@@ -40,6 +43,7 @@ function shownProfile(
     const fallback = fallbacks.get(address) ?? {
       affiliated: false,
       avatarUrl: null,
+      bot: false,
       displayName: usernameOf(address),
     };
     fallbacks.set(address, fallback);
@@ -48,6 +52,7 @@ function shownProfile(
   const shown = shownProfiles.get(profile) ?? {
     affiliated: verified(address, profile.affiliated),
     avatarUrl: profile.avatarUrl ?? null,
+    bot: profile.bot === true,
     displayName: profile.displayName ?? usernameOf(address),
   };
   shownProfiles.set(profile, shown);
@@ -150,6 +155,7 @@ export function useProfile(address: string) {
   return {
     affiliated: verified(address, data?.affiliated),
     avatarUrl: data?.avatarUrl ?? null,
+    bot: data?.bot === true,
     displayName: data?.displayName ?? usernameOf(address),
     isLoading: data === undefined,
   };

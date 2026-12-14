@@ -2,6 +2,7 @@ import { Stack } from "expo-router";
 
 import { FieldList } from "~/components/field-list";
 import { NativeHost } from "~/components/native-host";
+import { BotsSection } from "~/features/settings/bots-section";
 import {
   DisplaySection,
   ExperimentalSection,
@@ -11,7 +12,10 @@ import {
   ThemesSection,
 } from "~/features/settings/themes-section";
 
-/** How the app looks on this device: appearance, message style, colors. */
+/**
+ * How the app looks on this device (appearance, message style, colors),
+ * and the bots you own.
+ */
 export default function SettingsScreen() {
   return (
     <>
@@ -23,6 +27,7 @@ export default function SettingsScreen() {
           <ThemesSection />
           <AppIconSection />
           <ExperimentalSection />
+          <BotsSection />
         </FieldList>
       </NativeHost>
     </>

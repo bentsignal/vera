@@ -152,8 +152,8 @@ export async function ensureBotAccount(ctx: ActionCtx, bot: BotAccount) {
 }
 
 /**
- * Gives a bot its name and verified check, once, and makes it an assistant
- * people can @mention anywhere (summons.ts).
+ * Gives a bot its name, verified check and Bot label, once, and makes it
+ * an assistant people can @mention anywhere (summons.ts).
  */
 export const ensureProfile = internalMutation({
   args: { bot: botName },
@@ -181,6 +181,12 @@ export const ensureProfile = internalMutation({
     await ctx.runMutation(components.accounts.affiliations.setAffiliated, {
       accountId,
       affiliated: true,
+    });
+    // Vera is a bot like the ones people make (ownedBots.ts): the app
+    // labels it.
+    await ctx.runMutation(components.accounts.affiliations.setBot, {
+      accountId,
+      bot: true,
     });
     await ctx.runMutation(components.messages.assistants.setAssistant, {
       accountId,
@@ -226,6 +232,9 @@ export async function welcomeAccount(
 ) {
   // Bots are accounts too, made through the same sign-up hook.
   if (isBotAddress(accountId)) return;
+  if (await ctx.runQuery(internal.ownedBots.isOwnedBot, { address: accountId })) {
+    return;
+  }
   const conversationId = await ctx.runMutation(internal.bots.openConversation, {
     accountId,
     bot: bot.username,

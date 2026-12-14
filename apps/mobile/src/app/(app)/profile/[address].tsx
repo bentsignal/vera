@@ -67,6 +67,7 @@ function Profile({ address }: { address: string }) {
             name={profile.displayName}
             subtitle={address}
             avatarUrl={profile.avatarUrl}
+            bot={profile.bot}
             onPressAffiliated={
               profile.affiliated
                 ? () =>

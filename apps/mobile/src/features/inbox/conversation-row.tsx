@@ -8,6 +8,7 @@ import { alertsIcon } from "~/features/messaging/alerts";
 import { usePrefetchConversation } from "~/features/messaging/prefetch";
 import { usernameOf } from "~/features/messaging/profiles";
 import { AffiliatedBadge } from "~/features/profile/affiliated-badge";
+import { BotLabel } from "~/features/profile/bot-label";
 import { formatInboxTimestamp } from "~/lib/format";
 
 const CHANNEL_GLYPH = { android: "tag", ios: "number" } as const;
@@ -34,6 +35,7 @@ function Title({ conversation }: { conversation: ConversationSummary }) {
         {conversation.title}
       </Text>
       {conversation.affiliated && <AffiliatedBadge size={15} />}
+      {conversation.bot && <BotLabel />}
       {conversation.spaceName !== null && (
         <Text numberOfLines={1} className="text-subhead text-muted shrink-[2]">
           {conversation.spaceName}

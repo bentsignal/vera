@@ -13,7 +13,7 @@ import { ConvexError } from "convex/values";
 import type { MutationCtx, QueryCtx } from "./_generated/server.js";
 import type { AccountProfile } from "./protocol.ts";
 import { mutation, query } from "./_generated/server.js";
-import { isAffiliated } from "./affiliations.ts";
+import { accountFlags } from "./affiliations.ts";
 import { accountsProtocol } from "./protocol.ts";
 
 export const profileHandlers = {
@@ -24,13 +24,13 @@ export const profileHandlers = {
         .query("profiles")
         .withIndex("by_account", (index) => index.eq("accountId", accountId))
         .unique();
-      const affiliated = await isAffiliated(ctx, accountId);
+      const flags = await accountFlags(ctx, accountId);
       if (args.createOnly === true && existing !== null) {
         return {
           accountId,
           avatarUrl: existing.avatarUrl,
           displayName: existing.displayName,
-          affiliated,
+          ...flags,
         };
       }
       const profile = editedProfile(accountId, existing, args);
@@ -42,7 +42,7 @@ export const profileHandlers = {
           displayName: profile.displayName,
         });
       }
-      return { ...profile, affiliated };
+      return { ...profile, ...flags };
     },
   },
   queries: {
@@ -116,7 +116,7 @@ async function findProfile(ctx: QueryCtx, accountId: string) {
     ? null
     : {
         accountId: profile.accountId,
-        affiliated: await isAffiliated(ctx, accountId),
+        ...(await accountFlags(ctx, accountId)),
         avatarUrl: profile.avatarUrl,
         displayName: profile.displayName,
       };

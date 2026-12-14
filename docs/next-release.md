@@ -13,3 +13,18 @@ the heading and intro so the file stays in place for the next release).
 
 Adding steps: any PR whose release needs something beyond `pnpm release`
 adds a section here in that PR (see AGENTS.md → Releases).
+
+## Give Vera, the assistant, the Bot label
+
+**When:** right after the production backend deploy that includes bot
+accounts (#PR for `bot-accounts`). Run from `services/backend`:
+
+```sh
+npx convex run vera:setup --prod
+```
+
+It's safe to run again: it only adds what's missing, now including the
+Bot label on `vera@vera.chat`'s profile (`bots.ts` → `ensureProfile`).
+
+**Verify:** in the store app, Vera's conversation shows "Bot" beside its
+name in the Inbox and the conversation header.

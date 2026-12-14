@@ -29,6 +29,7 @@ interface CardProps {
   subtitle: string;
   avatarUrl?: string | null;
   glyph?: AvatarGlyph;
+  bot?: boolean;
   onPressAffiliated?: () => void;
 }
 
@@ -186,6 +187,7 @@ function Info({ conversationId }: { conversationId: string }) {
       recent={recent}
       card={{
         avatarUrl: profile.avatarUrl,
+        bot: profile.bot,
         name: title,
         onPressAffiliated: profile.affiliated
           ? () =>

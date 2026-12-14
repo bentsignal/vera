@@ -6,6 +6,10 @@ export default defineSchema({
   affiliations: defineTable({
     accountId: v.string(),
   }).index("by_account", ["accountId"]),
+  /** Accounts a program runs (bots), which apps label. */
+  bots: defineTable({
+    accountId: v.string(),
+  }).index("by_account", ["accountId"]),
   profiles: defineTable({
     accountId: v.string(),
     avatarUrl: v.union(v.null(), v.string()),

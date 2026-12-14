@@ -178,6 +178,16 @@ between can still reach a private address. If you run the Convex backend
 yourself, also block its outgoing traffic to private networks (and to your
 cloud's metadata address, `169.254.169.254`) in your firewall.
 
+## Bot accounts
+
+People can make bot accounts for their own programs (Settings › Bots in the
+app): accounts that only send and receive direct messages, through an HTTP
+API with a revocable token, and show a Bot label. Who may message one is up
+to its owner. The contract, the access rules, and the operator commands are
+in [docs/bot-api.md](../../docs/bot-api.md). Vera, the assistant, has the
+Bot label too, but runs inside this backend rather than through the API: it
+answers @mentions in groups and keeps threads, which bot accounts don't.
+
 ## Vera, the assistant
 
 `vera@<account domain>` is a verified account that answers direct messages

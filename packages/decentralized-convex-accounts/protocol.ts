@@ -16,6 +16,12 @@ export const accountProfile = v.object({
    */
   affiliated: v.optional(v.boolean()),
   avatarUrl: v.union(v.null(), v.string()),
+  /**
+   * Whether a program runs the account (a bot), which apps label. A PDS
+   * sets this only for its own accounts. Missing from older PDSs and for
+   * people.
+   */
+  bot: v.optional(v.boolean()),
   displayName: v.string(),
 });
 
