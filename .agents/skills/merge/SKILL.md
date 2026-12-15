@@ -41,10 +41,6 @@ main's dev client back.
 
 ## 3. Merge
 
-If this worktree has an isolated backend and Shawn signed in to it on his
-phone, ask him to sign out of that throwaway account in Vera Dev first
-(More > the account > Sign Out), and wait for him.
-
 Squash and merge, with the PR's title as the subject (the release plan
 finds PRs by the `(#<number>)` at its end):
 
