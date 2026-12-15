@@ -106,14 +106,23 @@ compatible".
 - The app names them at send (and on saving an edit) from the `:name:`s
   in the text (`usedEmoji`), yours first when a space has the same name.
 - Ways in, to try: typing `:` and two letters offers matching emoji in a
-  row over the field (custom first, then Unicode); and a face button at
-  the field's left end (where it stays, whatever the field holds) opens
-  the emoji sheet to put one in at the cursor.
-- The field draws them too (`fieldEmoji`): the text stays `:name:`, and a
-  hidden `MessageListFieldEmoji` beside the field tells native which
-  names are custom. Android sets a `ReplacementSpan` on each; iOS makes
-  the letters clear, kerns them to the image's width, and lays the image
-  over them. Older binaries show the `:name:`.
+  row over the field (custom first, then Unicode); and a face button
+  opens the emoji sheet to put one in at the cursor. Where the button
+  sits is being tried: a Developer setting ("Emoji Button",
+  `features/dev/emoji-button-place.ts`) moves it in the real composer
+  (in the field left or left top, beside send, in send's place, its own
+  button either side, or none). Once Shawn picks one, the setting goes.
+- The field draws them too (`fieldEmoji`), each as one character, so the
+  cursor steps over it and delete takes it whole, like a Unicode emoji.
+  In the field a custom emoji is a private use character (U+E000 on),
+  given out per emoji for the app's session (`field-emoji-text.ts`):
+  typing a whole `:name:`, picking one, or opening a draft puts it in;
+  saving the draft, reporting the text, and sending write `:name:` back,
+  so nothing outside the field sees them. A hidden
+  `MessageListFieldEmoji` beside the field tells native each character's
+  image. Android sets a `ReplacementSpan` on it; iOS makes it clear,
+  kerns it to the image's width, and lays the image over it. Binaries
+  without `fieldEmoji` keep the `:name:` text.
 - Native: a text span can carry `imageUrl`, drawn in place of its
   `:name:` at about the text's size (iOS an `NSTextAttachment`, Android a
   `ReplacementSpan`), loading once and redrawing. Only custom emoji (up to

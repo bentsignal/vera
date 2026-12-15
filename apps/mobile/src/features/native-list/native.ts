@@ -81,7 +81,8 @@ export const MessageListFieldEmoji =
     ? requireNativeView<{
         /** The field's `nativeID`. */
         field: string;
-        emoji: readonly { name: string; url: string }[];
+        /** Each custom emoji's character in the field, and its image. */
+        emoji: readonly { character: string; url: string }[];
         style?: StyleProp<ViewStyle>;
       }>("MessageList", "MessageListFieldEmoji")
     : null;

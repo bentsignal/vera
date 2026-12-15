@@ -1,10 +1,13 @@
 import { Platform, useWindowDimensions } from "react-native";
 
+import type { EmojiPlace } from "~/features/dev/emoji-button-place";
 import { emptyFieldMaxHeight } from "./empty-field";
 
 // The composer's message field: how its text sits, and how tall it
 // measures (see `Composer`).
 
+/** Every control in the composer shares this height so they line up. */
+export const CONTROL = 40;
 /** The send button's size, which floats over the field's right padding. */
 export const SEND = 32;
 /** How far in from the field's left edge the emoji button sits. */
@@ -65,10 +68,24 @@ export function useFieldText(draft: string) {
   };
 }
 
-/** The field's style, with room on the left for the emoji button when it shows. */
+/** The text's padding on each side for where the emoji button sits. */
+function emojiPadding(place: EmojiPlace | undefined) {
+  if (place === "left" || place === "leftTop") {
+    return { paddingLeft: EMOJI_EDGE + SEND + 2, paddingRight: SEND + 12 };
+  }
+  if (place === "right") {
+    return { paddingLeft: 16, paddingRight: SEND * 2 + 10 };
+  }
+  return { paddingLeft: 16, paddingRight: SEND + 12 };
+}
+
+/**
+ * The field's style, with room for the emoji button where it sits in the
+ * field (`place`, undefined where it doesn't show).
+ */
 export function withEmojiButton<Style extends object>(
   style: Style,
-  shown: boolean,
+  place: EmojiPlace | undefined,
 ) {
-  return { ...style, paddingLeft: shown ? EMOJI_EDGE + SEND + 2 : 16 };
+  return { ...style, ...emojiPadding(place) };
 }

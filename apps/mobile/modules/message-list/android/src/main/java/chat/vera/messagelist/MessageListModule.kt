@@ -79,9 +79,9 @@ class MessageListModule : Module() {
       Prop("field") { view: FieldEmojiView, field: String? -> view.field = field ?: "" }
       Prop("emoji") { view: FieldEmojiView, emoji: List<Map<String, String>>? ->
         view.emoji = emoji.orEmpty().mapNotNull { each ->
-          val name = each["name"] ?: return@mapNotNull null
+          val character = each["character"]?.singleOrNull() ?: return@mapNotNull null
           val url = each["url"] ?: return@mapNotNull null
-          name to url
+          character to url
         }.toMap()
       }
       OnViewDidUpdateProps { view: FieldEmojiView -> view.update() }

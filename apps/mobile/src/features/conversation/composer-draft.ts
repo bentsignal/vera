@@ -1,9 +1,11 @@
+import type { CustomEmoji } from "@decentralized-convex/messages";
 import type { RefObject } from "react";
 import type { TextInput } from "react-native";
 import { useRef, useState } from "react";
 
 import type { MentionCandidate } from "./mention-text";
 import { readDraft, saveDraftText } from "./drafts";
+import { cursorAfter, intoField, outOfField } from "./field-emoji-text";
 import { useMentions } from "./use-mentions";
 
 /** How long after a send the keyboard may still apply an autocorrection. */
@@ -25,32 +27,43 @@ export function reportedChanges(
 /**
  * The text being typed and who it @mentions, emptied by `sent`, and kept as
  * a draft on this device (see `drafts.ts`). A new `draftKey` (an edit's,
- * or back from one) shows that draft instead.
+ * or back from one) shows that draft instead. Custom emoji (`offered`) are
+ * a character each while in the field (`field-emoji-text.ts`), including
+ * a `:name:` typed out in full; the draft keeps their names.
  */
 export function useDraft(
   draftKey: string,
   input: RefObject<TextInput | null>,
   onChangeText: ((text: string, sent: boolean) => void) | undefined,
-  mentionable: readonly MentionCandidate[] | undefined,
+  {
+    mentionable,
+    offered,
+  }: {
+    mentionable: readonly MentionCandidate[] | undefined;
+    offered: readonly CustomEmoji[];
+  },
 ) {
   const [written, setDraft] = useState(() => ({
-    text: readDraft(draftKey).text,
+    text: intoField(readDraft(draftKey).text, offered),
     clear: 0,
   }));
   const { text: draft, clear } = written;
   const [shownKey, setShownKey] = useState(draftKey);
   if (shownKey !== draftKey) {
     setShownKey(draftKey);
-    setDraft({ text: readDraft(draftKey).text, clear });
+    setDraft({ text: intoField(readDraft(draftKey).text, offered), clear });
   }
+  // Emoji that load after the draft showed (or were typed out in full).
+  const withEmoji = intoField(draft, offered);
+  if (withEmoji !== draft) setDraft({ text: withEmoji, clear });
   const mention = useMentions(draft, mentionable, draftKey, input);
   /** When the field was last emptied by sending, until something is typed. */
   const sentAt = useRef<number | null>(null);
 
   function show(text: string, sent = false) {
     setDraft((current) => ({ text, clear: current.clear + (sent ? 1 : 0) }));
-    saveDraftText(draftKey, text);
-    onChangeText?.(text, sent);
+    saveDraftText(draftKey, outOfField(text));
+    onChangeText?.(outOfField(text), sent);
   }
 
   function change(text: string, sent = false) {
@@ -68,7 +81,10 @@ export function useDraft(
       return;
     }
     if (text !== "") sentAt.current = null;
-    show(mention.edited(text), sent);
+    const converted = intoField(text, offered);
+    show(mention.edited(converted), sent);
+    // A `:name:` typed in full became its emoji's one character.
+    if (converted !== text) mention.place(cursorAfter(draft, text, converted));
   }
 
   return {

@@ -8,6 +8,8 @@ import { useEmojiSuggestions } from "~/features/emoji-picker/emoji-suggestions";
 import { useOpenEmojiPicker } from "~/features/emoji-picker/open-emoji-picker";
 import { useCustomScope } from "~/features/emoji-picker/use-custom-emoji";
 import { emojiQuery, insertEmoji, usedEmoji } from "./emoji-text";
+import { inFieldEmoji } from "./field-emoji-support";
+import { intoField } from "./field-emoji-text";
 
 /** The custom emoji a conversation's messages can use, and its space. */
 export interface ComposerEmoji {
@@ -32,6 +34,10 @@ export function useEmojiEntry(
 ) {
   const { put, input } = field;
   const openPicker = useOpenEmojiPicker();
+  /** A custom emoji's `:name:` as its character in the field. */
+  function inField(picked: string) {
+    return intoField(picked, inFieldEmoji(emoji?.offered));
+  }
   const query = emojiQuery(draft, cursor);
   const suggested = useEmojiSuggestions(
     query?.query ?? null,
@@ -45,7 +51,12 @@ export function useEmojiEntry(
     pick: (item: PickerItem) => {
       if (query === null) return;
       rememberEmoji(item.picked);
-      const next = insertEmoji(draft, query.start, cursor, item.picked.emoji);
+      const next = insertEmoji(
+        draft,
+        query.start,
+        cursor,
+        inField(item.picked.emoji),
+      );
       put(next.text, next.cursor);
     },
     /** Opens the emoji sheet; what's picked goes in at the cursor. */
@@ -53,7 +64,12 @@ export function useEmojiEntry(
       openPicker({
         chosen: [],
         onPick: (picked) => {
-          const next = insertEmoji(draft, cursor, cursor, picked.emoji);
+          const next = insertEmoji(
+            draft,
+            cursor,
+            cursor,
+            inField(picked.emoji),
+          );
           put(next.text, next.cursor);
           input.current?.focus();
         },

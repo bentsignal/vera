@@ -588,7 +588,7 @@ export interface NativeSupport {
    * - `inlineEmoji`: a text span's `imageUrl`, a custom emoji drawn in
    *   the text (and large, in a jumbo block).
    * - `fieldEmoji`: `MessageListFieldEmoji`, which draws the custom emoji
-   *   a message field holds as images rather than their `:name:`.
+   *   a message field holds (a private use character each) as images.
    */
   readonly features?: readonly string[];
 }

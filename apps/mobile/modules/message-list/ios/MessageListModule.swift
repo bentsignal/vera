@@ -109,7 +109,7 @@ public class MessageListModule: Module {
       Prop("emoji") { (view: FieldEmojiView, emoji: [[String: String]]?) in
         var urls: [String: URL] = [:]
         for each in emoji ?? [] {
-          if let name = each["name"], let url = each["url"].flatMap(URL.init(string:)) { urls[name] = url }
+          if let character = each["character"], let url = each["url"].flatMap(URL.init(string:)) { urls[character] = url }
         }
         view.emoji = urls
       }

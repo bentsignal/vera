@@ -8,8 +8,11 @@ import { messageEmojiIn } from "@decentralized-convex/messages";
 /** At least this many letters after the `:` before suggesting emoji. */
 const MIN_QUERY = 2;
 
-/** A `:name` written at the start or after a space, up to the cursor. */
-const TYPED = /(?:^|\s):([a-z0-9_+-]+)$/u;
+/**
+ * A `:name` written at the start, after a space, or after a custom emoji
+ * (a private use character in the field), up to the cursor.
+ */
+const TYPED = /(?:^|[\s\uE000-\uF8FF]):([a-z0-9_+-]+)$/u;
 
 /** A custom emoji's `:name:` anywhere in text. */
 const WRITTEN = /:([a-z0-9_]{2,32}):/gu;

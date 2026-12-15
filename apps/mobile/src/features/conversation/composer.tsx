@@ -13,6 +13,7 @@ import type { ComposerReport } from "./composer-height";
 import type { ComposerProps } from "./composer-props";
 import { GesturePressable } from "~/components/gesture-pressable";
 import { SymbolIcon } from "~/components/symbol-icon";
+import { useEmojiPlace } from "~/features/dev/emoji-button-place";
 import { useSendProbe } from "~/features/dev/send-timing";
 import { ComposerLayout } from "~/features/native-list/composer-layout";
 import { cn } from "~/lib/cn";
@@ -22,18 +23,17 @@ import { useComposerCommit } from "./composer-commit";
 import { reportedChanges, useDraft } from "./composer-draft";
 import { useComposerInput } from "./composer-input";
 import { composerSubmission } from "./composer-submission";
-import { EmojiButton } from "./emoji-button";
+import { EmojiButton, OutsideEmojiButton } from "./emoji-button";
 import { Suggestions } from "./emoji-suggestions";
 import { FieldEmoji } from "./field-emoji";
+import { inFieldEmoji } from "./field-emoji-support";
 import { GlassField, useFieldGlass } from "./field-glass";
-import { SEND, useFieldText, withEmojiButton } from "./field-text";
+import { CONTROL, SEND, useFieldText, withEmojiButton } from "./field-text";
 import { FieldTop } from "./field-top";
 import { canSendNow } from "./use-editing";
 import { useEmojiEntry } from "./use-emoji-entry";
 
 const StyledTextInput = withUniwind(TextInput);
-/** Every control in the composer shares this height so they line up. */
-const CONTROL = 40;
 /**
  * On iOS the controls sit this far from the screen's sides and, on phones
  * with a home indicator, its bottom, like Messages: low and inside the
@@ -201,7 +201,7 @@ export function Composer({
     editing === undefined || edit === undefined ? draftKey : edit.editDraftKey,
     input,
     reportedChanges(onChangeText, editing !== undefined),
-    mentionable,
+    { mentionable, offered: inFieldEmoji(emoji?.offered) },
   );
   const { glass, settle, focus } = useFieldGlass(report);
   const submission = useComposerCommit(
@@ -215,6 +215,7 @@ export function Composer({
   const saves = editing !== undefined;
   const hint = staged.length > 0 || saves ? "Add a message" : placeholder;
   const probe = useSendProbe(report, glass.field, input, { draft, hint });
+  const place = useEmojiPlace(emoji !== undefined);
 
   const send = composerSubmission(
     { canSend, edit, onSend },
@@ -233,6 +234,7 @@ export function Composer({
         <Bar bottomInset={bottomInset} report={probe.report}>
           {/* An edit changes only the text. */}
           {editing === undefined && <AttachMenu onPick={onPick} />}
+          <OutsideEmojiButton place={place} side="left" onPress={entry.open} />
           <GlassField {...glass} minHeight={CONTROL}>
             <FieldTop
               draftKey={draftKey}
@@ -243,33 +245,39 @@ export function Composer({
               onRemoveStaged={onRemoveStaged}
               send={submission.sequence}
             />
-            <StyledTextInput
-              ref={input}
-              nativeID={PASTE_IMAGES_NATIVE_ID}
-              {...focus}
-              multiline
-              value={draft}
-              onChangeText={change}
-              onSelectionChange={mention.onSelectionChange}
-              placeholder={hint}
-              accessibilityLabel="Message"
-              // A message field never needs AutoFill suggestions.
-              autoComplete="off"
-              textContentType="none"
-              className="text-body text-foreground"
-              {...fieldText}
-              style={withEmojiButton(fieldText.style, emoji !== undefined)}
-              placeholderTextColorClassName="accent-muted"
-              cursorColorClassName="accent-accent"
-            />
-            <FieldEmoji field={PASTE_IMAGES_NATIVE_ID} emoji={emoji?.offered} />
-            <EmojiButton
-              shown={emoji !== undefined}
-              control={CONTROL}
-              onPress={entry.open}
-            />
+            <View>
+              <StyledTextInput
+                ref={input}
+                nativeID={PASTE_IMAGES_NATIVE_ID}
+                {...focus}
+                multiline
+                value={draft}
+                onChangeText={change}
+                onSelectionChange={mention.onSelectionChange}
+                placeholder={hint}
+                accessibilityLabel="Message"
+                // A message field never needs AutoFill suggestions.
+                autoComplete="off"
+                textContentType="none"
+                className="text-body text-foreground"
+                {...fieldText}
+                style={withEmojiButton(fieldText.style, place)}
+                placeholderTextColorClassName="accent-muted"
+                cursorColorClassName="accent-accent"
+              />
+              <FieldEmoji
+                field={PASTE_IMAGES_NATIVE_ID}
+                emoji={emoji?.offered}
+              />
+              <EmojiButton
+                place={place}
+                sending={canSend}
+                onPress={entry.open}
+              />
+            </View>
             <SendButton visible={canSend} saves={saves} onPress={send} />
           </GlassField>
+          <OutsideEmojiButton place={place} side="right" onPress={entry.open} />
         </Bar>
       </ComposerLayout>
     </View>

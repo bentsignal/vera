@@ -14,12 +14,12 @@ final class FieldEmojiView: ExpoView {
   }
 }
 
-// Custom emoji in the message field. The text stays as written (`:name:`),
-// so sending, editing, and the cursor work as before; each one's letters
-// are made clear and squeezed to the image's width, and the image is laid
-// over them.
+// Custom emoji in the message field. Each is a private use character there
+// (JavaScript's `field-emoji-text.ts`), so the cursor and deleting take it
+// as one; the character is made clear and as wide as the image, and the
+// image is laid over it.
 //
-// The letters are styled while the text view processes each edit (its
+// The characters are styled while the text view processes each edit (its
 // text storage's delegate), before React Native copies the text to
 // measure the field, so the field is as tall as what it draws. The
 // images are placed once it's laid out. React Native doesn't say which
@@ -30,7 +30,6 @@ enum FieldEmoji {
   fileprivate static var field = ""
   fileprivate static var urls: [String: URL] = [:]
   private static let fields = NSHashTable<UITextView>.weakObjects()
-  private static let written = try! NSRegularExpression(pattern: ":([a-z0-9_]{2,32}):")
   private static var overlaysKey: UInt8 = 0
   private static var placing = false
 
@@ -129,9 +128,15 @@ enum FieldEmoji {
 
   /// The custom emoji the text writes, by where.
   private static func emojiIn(_ text: NSString) -> [(range: NSRange, url: URL)] {
-    written.matches(in: text as String, range: NSRange(location: 0, length: text.length)).compactMap { match in
-      urls[text.substring(with: match.range(at: 1))].map { (match.range, $0) }
+    if urls.isEmpty { return [] }
+    var found: [(range: NSRange, url: URL)] = []
+    for index in 0..<text.length {
+      let unit = text.character(at: index)
+      guard (0xE000...0xF8FF).contains(unit),
+            let url = urls[String(utf16CodeUnits: [unit], count: 1)] else { continue }
+      found.append((NSRange(location: index, length: 1), url))
     }
+    return found
   }
 
   private static func side(_ font: UIFont) -> CGFloat { (font.pointSize * InlineEmoji.scale).rounded() }

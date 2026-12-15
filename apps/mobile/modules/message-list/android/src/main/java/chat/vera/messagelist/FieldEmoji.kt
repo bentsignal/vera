@@ -19,7 +19,7 @@ import java.util.WeakHashMap
 @SuppressLint("ViewConstructor")
 class FieldEmojiView(context: Context, appContext: AppContext) : ExpoView(context, appContext) {
   internal var field = ""
-  internal var emoji: Map<String, String> = emptyMap()
+  internal var emoji: Map<Char, String> = emptyMap()
 
   internal fun update() = FieldEmoji.update(this)
 
@@ -30,13 +30,13 @@ class FieldEmojiView(context: Context, appContext: AppContext) : ExpoView(contex
 }
 
 /**
- * Custom emoji in the message field: each `:name:` it holds of one it
- * knows is drawn as its image (`InlineEmojiSpan`), while the text stays
- * as written, so sending, editing, and the cursor work as before.
+ * Custom emoji in the message field: each is a private use character
+ * there (JavaScript's `field-emoji-text.ts`), drawn as its image
+ * (`InlineEmojiSpan`), so the cursor and deleting take it as one.
  */
 internal object FieldEmoji {
-  private val written = Regex(":([a-z0-9_]{2,32}):")
-  private var urls: Map<String, String> = emptyMap()
+  /** Each emoji's image, by its character. */
+  private var urls: Map<Char, String> = emptyMap()
   private val watched = WeakHashMap<EditText, Unit>()
   private val listening = HashSet<String>()
 
@@ -68,10 +68,11 @@ internal object FieldEmoji {
   private fun decorate(view: EditText) {
     val text = view.text ?: return
     for (span in text.getSpans(0, text.length, InlineEmojiSpan::class.java)) text.removeSpan(span)
-    for (match in written.findAll(text)) {
-      val url = urls[match.groupValues[1]] ?: continue
+    if (urls.isEmpty()) return
+    for (index in text.indices) {
+      val url = urls[text[index]] ?: continue
       val span = InlineEmojiSpan(url).also { it.attach(view) }
-      text.setSpan(span, match.range.first, match.range.last + 1, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+      text.setSpan(span, index, index + 1, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
     }
   }
 }
