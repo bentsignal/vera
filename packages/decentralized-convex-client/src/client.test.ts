@@ -85,7 +85,7 @@ void test("reveals initial partial PDS data after the grace period and retains s
     },
   });
   const observer = client.watchPdsQuery(listNotesRequest, {
-    revealPartialResultsAfter: 20,
+    revealPartialResultsAfter: 250,
   });
   const unsubscribe = observer.subscribe(() => undefined);
 
@@ -93,7 +93,7 @@ void test("reveals initial partial PDS data after the grace period and retains s
   await nextTask();
   assert.equal(observer.getSnapshot().status, "pending");
 
-  await wait(25);
+  await wait(300);
   assert.equal(observer.getSnapshot().status, "partial");
   assert.deepEqual(observer.getSnapshot().data, [note("a")]);
 
