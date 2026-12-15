@@ -14,6 +14,11 @@ import android.view.ViewGroup
  * it reports a hold on its reaction.
  */
 class ChipView(context: Context, private val units: Units) : View(context) {
+  companion object {
+    /** A custom emoji's side, as the iOS chip draws it. */
+    const val IMAGE = 16f
+  }
+
   var reaction: Reaction? = null
     private set
   private var theme = Theme.DEFAULT
@@ -40,13 +45,22 @@ class ChipView(context: Context, private val units: Units) : View(context) {
     invalidate()
   }
 
+  /** A custom emoji's image, drawn this size, unless it couldn't load. */
+  private fun imageOf(r: Reaction): String? {
+    val url = r.imageUrl ?: return null
+    return if (EmojiImages.failed(url, units.px(IMAGE))) null else url
+  }
+
+  private fun glyphWidth(r: Reaction): Float =
+    if (imageOf(r) != null) units.pxf(IMAGE) else emoji.measureText(r.shown)
+
   override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
     val r = reaction
     if (r == null) {
       setMeasuredDimension(0, 0)
       return
     }
-    val width = units.pxf(8f) * 2 + emoji.measureText(r.shown) + units.pxf(4f) + count.measureText(r.count.toString())
+    val width = units.pxf(8f) * 2 + glyphWidth(r) + units.pxf(4f) + count.measureText(r.count.toString())
     setMeasuredDimension(Math.ceil(width.toDouble()).toInt(), units.px(26f))
   }
 
@@ -57,8 +71,16 @@ class ChipView(context: Context, private val units: Units) : View(context) {
     canvas.drawRoundRect(rect, height / 2f, height / 2f, pill)
     val baselineEmoji = height / 2f - (emoji.descent() + emoji.ascent()) / 2f
     var x = units.pxf(8f)
-    canvas.drawText(r.shown, x, baselineEmoji, emoji)
-    x += emoji.measureText(r.shown) + units.pxf(4f)
+    val url = imageOf(r)
+    if (url == null) {
+      canvas.drawText(r.shown, x, baselineEmoji, emoji)
+    } else {
+      val size = units.px(IMAGE)
+      EmojiImages.get(this, url, size)?.let {
+        EmojiImages.draw(canvas, it, x + size / 2f, height / 2f, size.toFloat())
+      }
+    }
+    x += glyphWidth(r) + units.pxf(4f)
     count.color = if (r.mine) theme.accent else theme.muted
     val baselineCount = height / 2f - (count.descent() + count.ascent()) / 2f
     canvas.drawText(r.count.toString(), x, baselineCount, count)

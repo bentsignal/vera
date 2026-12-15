@@ -1,5 +1,6 @@
 import type { Message } from "@decentralized-convex/messages";
-import { Pressable, Text, View } from "react-native";
+import { Fragment } from "react";
+import { Image, Pressable, Text, View } from "react-native";
 import Animated, { FadeOut } from "react-native-reanimated";
 import { useRouter } from "expo-router";
 import { MAX_ACTIVITY_MESSAGES } from "@decentralized-convex/messages";
@@ -7,6 +8,7 @@ import { MAX_ACTIVITY_MESSAGES } from "@decentralized-convex/messages";
 import type { ActivityEntry } from "./activity";
 import type { useProfileState } from "~/features/messaging/profiles";
 import { Avatar } from "~/components/avatar";
+import { customImage, emojiToken } from "~/features/emoji-picker/custom-emoji";
 import { usernameOf } from "~/features/messaging/profiles";
 import { formatInboxTimestamp } from "~/lib/format";
 import { actorsOf, markSeen } from "./activity";
@@ -16,6 +18,22 @@ type ProfileOf = ReturnType<typeof useProfileState>["profileOf"];
 
 /** The most different emoji a reactions row lists. */
 const MAX_EMOJI = 5;
+
+/** A custom emoji's image in a line of text: about a letter's height. */
+const INLINE_EMOJI = 18;
+
+/** An emoji in a line of text (`emojiToken`): itself, or its image. */
+function InlineEmoji({ token }: { token: string }) {
+  const url = customImage(token);
+  if (url === undefined) return token;
+  return (
+    <Image
+      source={{ uri: url }}
+      resizeMode="contain"
+      style={{ height: INLINE_EMOJI, width: INLINE_EMOJI }}
+    />
+  );
+}
 
 /** "Maya", "Maya and Leo", or "Maya and 3 others". */
 function names(actors: readonly string[], profileOf: ProfileOf) {
@@ -71,10 +89,16 @@ function Headline({
     );
   }
   if (item.kind === "reactions") {
-    const emoji = [...new Set(item.reactions.map(({ emoji }) => emoji))];
+    const emoji = [...new Set(item.reactions.map(emojiToken))];
     return (
       <>
-        <Bold>{who}</Bold> reacted {emoji.slice(0, MAX_EMOJI).join(" ")}
+        <Bold>{who}</Bold> reacted{" "}
+        {emoji.slice(0, MAX_EMOJI).map((token, index) => (
+          <Fragment key={token}>
+            {index > 0 && " "}
+            <InlineEmoji token={token} />
+          </Fragment>
+        ))}
       </>
     );
   }

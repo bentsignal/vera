@@ -23,6 +23,7 @@ import { mentionRanges } from "../conversation/mention-text.ts";
 import { linkPart } from "../conversation/message-parts.ts";
 import { linkCardsOf, visibleBody } from "../conversation/message-text.ts";
 import { quoteText } from "../conversation/reply-parts.ts";
+import { pickedOf } from "../emoji-picker/custom-emoji.ts";
 import { attachmentPart, parsePart } from "../messaging/reaction-part.ts";
 import { isJumbo } from "./jumbo.ts";
 
@@ -68,6 +69,17 @@ export function parseReactionKey(key: string) {
   };
 }
 
+/**
+ * What a reaction shows: its emoji, or a custom emoji's image, with its
+ * `:name:` for a build that draws only text.
+ */
+function reactionContent(token: string) {
+  const { custom, emoji } = pickedOf(token);
+  return (
+    custom === undefined ? { emoji } : { imageUrl: custom.url, label: emoji }
+  ) satisfies Reaction["content"];
+}
+
 /** The reactions on `parts` of a message, as the contract's. */
 export function reactionsFor(
   reactions: readonly ReactionSummary[] | undefined,
@@ -77,7 +89,7 @@ export function reactionsFor(
     .filter((reaction) => parts.has(partId(reaction.part)))
     .map(
       (reaction): Reaction => ({
-        content: { emoji: reaction.emoji },
+        content: reactionContent(reaction.emoji),
         count: reaction.count,
         key: reactionKey(partId(reaction.part), reaction.emoji),
         mine: reaction.mine,

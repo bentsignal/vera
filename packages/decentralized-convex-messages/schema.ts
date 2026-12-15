@@ -10,11 +10,11 @@ import {
   linkCard,
   linkPreview,
   mention,
-  quickReaction,
   quote,
   said,
   spaceRole,
 } from "./protocol.ts";
+import { emojiTables } from "./emojiTables.ts";
 
 export default defineSchema({
   // Accounts the host answers people with, which anyone can @mention into
@@ -378,21 +378,7 @@ export default defineSchema({
     // Pushes for messages that say the account's name: off until turned on.
     yourName: v.optional(v.boolean()),
   }).index("by_account", ["accountId"]),
-  // Custom emoji: an account's own, or a space's (`owner` is its ID).
-  customEmoji: defineTable({
-    addedBy: v.string(),
-    emojiId: v.string(),
-    name: v.string(),
-    owner: v.string(),
-    url: v.string(),
-  })
-    .index("by_emoji", ["emojiId"])
-    .index("by_owner_name", ["owner", "name"]),
-  // An account's quick reactions, in order, once it has changed them.
-  quickReactions: defineTable({
-    accountId: v.string(),
-    reactions: v.array(quickReaction),
-  }).index("by_account", ["accountId"]),
+  ...emojiTables,
   pushTokens: defineTable({
     accountId: v.string(),
     // The kinds of rows the device's Inbox lists, from apps whose Activity

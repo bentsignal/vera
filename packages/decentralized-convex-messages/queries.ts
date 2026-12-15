@@ -2,15 +2,14 @@ import { defineOperation } from "@decentralized-convex/plugin";
 import { v } from "convex/values";
 
 import { activityItem, compactActivity } from "./activityShapes.ts";
+import { customEmoji, quickReaction } from "./emojiShapes.ts";
 import { inboxPage } from "./inboxShapes.ts";
 import {
   conversation,
-  customEmoji,
   linkCard,
   memberEvent,
   messagePage,
   notificationSettings,
-  quickReaction,
   reaction,
   space,
   spaceChannelPage,

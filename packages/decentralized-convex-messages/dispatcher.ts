@@ -9,8 +9,8 @@ import * as activity from "./activity.ts";
 import * as alerts from "./alerts.ts";
 import { clearBadge } from "./badgeClear.ts";
 import * as conversations from "./conversations.ts";
-import * as customEmoji from "./customEmoji.ts";
 import * as editing from "./editing.ts";
+import { emojiMutations, emojiQueries } from "./emojiHandlers.ts";
 import * as inbox from "./inbox.ts";
 import * as inboxQueries from "./inboxQueries.ts";
 import {
@@ -27,7 +27,6 @@ import { isVisitor, requireAccountId } from "./model.ts";
 import { prefetch } from "./previews.ts";
 import { messagesProtocol } from "./protocol.ts";
 import * as push from "./pushTokens.ts";
-import * as quick from "./quickReactions.ts";
 import * as reactions from "./reactions.ts";
 import * as sending from "./sending.ts";
 import * as settings from "./settings.ts";
@@ -42,10 +41,9 @@ export const { dispatchMutation, dispatchQueries, dispatchQuery } =
   defineComponentDispatchers({
     handlers: {
       mutations: {
+        ...emojiMutations,
         acceptSpaceInvite: (ctx, { args, identity }) =>
           invites.acceptSpaceInvite(ctx, requireAccountId(identity), args),
-        addCustomEmoji: (ctx, { args, identity }) =>
-          customEmoji.addCustomEmoji(ctx, requireAccountId(identity), args),
         addGroupMembers: (ctx, { args, identity }) =>
           conversations.addGroupMembers(ctx, requireAccountId(identity), args),
         addSpaceMembers: (ctx, { args, identity }) =>
@@ -127,8 +125,6 @@ export const { dispatchMutation, dispatchQueries, dispatchQuery } =
           const fetchesLinks = !isVisitor(identity);
           return sending.send(ctx, self, authorName, args, { fetchesLinks });
         },
-        removeCustomEmoji: (ctx, { args, identity }) =>
-          customEmoji.removeCustomEmoji(ctx, requireAccountId(identity), args),
         setAlerts: (ctx, { args, identity }) =>
           alerts.setAlerts(ctx, requireAccountId(identity), args),
         setMuted: (ctx, { args, identity }) =>
@@ -139,8 +135,6 @@ export const { dispatchMutation, dispatchQueries, dispatchQuery } =
             requireAccountId(identity),
             args,
           ),
-        setQuickReactions: (ctx, { args, identity }) =>
-          quick.setQuickReactions(ctx, requireAccountId(identity), args),
         setSpaceAlerts: (ctx, { args, identity }) =>
           alerts.setSpaceAlerts(ctx, requireAccountId(identity), args),
         setSpaceMuted: (ctx, { args, identity }) =>
@@ -157,6 +151,7 @@ export const { dispatchMutation, dispatchQueries, dispatchQuery } =
           push.unregisterPushToken(ctx, requireAccountId(identity), args.token),
       },
       queries: {
+        ...emojiQueries,
         activity: async (ctx, { args, identity }) => {
           const items = await activity.activity(
             ctx,
@@ -222,10 +217,6 @@ export const { dispatchMutation, dispatchQueries, dispatchQuery } =
           requireAccountId(identity);
           return cachedCards(ctx, args.urls, Date.now());
         },
-        customEmoji: (ctx, { args, identity }) =>
-          customEmoji.customEmoji(ctx, requireAccountId(identity), args),
-        quickReactions: (ctx, { identity }) =>
-          quick.quickReactions(ctx, requireAccountId(identity)),
         reactions: async (ctx, { args, identity }) => {
           const found = await reactions.reactions(
             ctx,

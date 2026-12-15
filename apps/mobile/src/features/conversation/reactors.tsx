@@ -8,7 +8,8 @@ import Animated, {
 import type { TargetAlign } from "./glass-message-menu";
 import type { ReactionSummary } from "~/features/messaging/reactions";
 import { Avatar } from "~/components/avatar";
-import { Emoji } from "~/components/emoji";
+import { emojiLabel } from "~/features/emoji-picker/custom-emoji";
+import { ReactionEmoji } from "~/features/emoji-picker/reaction-emoji";
 import { GlassSurface } from "~/components/glass-surface";
 import { useAccount } from "~/features/messaging/account";
 import { useProfiles } from "~/features/messaging/profiles";
@@ -51,7 +52,7 @@ function Column({
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={`${reaction.emoji}: ${names}`}
+      accessibilityLabel={`${emojiLabel(reaction.emoji)}: ${names}`}
       accessibilityHint="Shows everyone who reacted"
       onPress={onPress}
       className="items-center active:opacity-70"
@@ -64,7 +65,7 @@ function Column({
         )}
         style={{ height: REACTOR_EMOJI, width: REACTOR_EMOJI }}
       >
-        <Emoji emoji={reaction.emoji} size={24} />
+        <ReactionEmoji token={reaction.emoji} size={24} />
       </View>
       <View className="flex-row items-center" style={{ height: REACTOR_FACES }}>
         {shown.map((account, index) => {

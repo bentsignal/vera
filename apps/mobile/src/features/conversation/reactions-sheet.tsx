@@ -12,6 +12,8 @@ import { pds } from "@vera/backend/pds";
 
 import type { ReactionPart } from "~/features/messaging/reactions";
 import { Avatar } from "~/components/avatar";
+import { emojiLabel, emojiToken } from "~/features/emoji-picker/custom-emoji";
+import { ReactionEmoji } from "~/features/emoji-picker/reaction-emoji";
 import { useAccount } from "~/features/messaging/account";
 import { loadedBatchWith } from "~/features/messaging/loaded-batch";
 import { useProfiles } from "~/features/messaging/profiles";
@@ -26,13 +28,20 @@ const ALL = "all";
 
 const IS_ANDROID = Platform.OS === "android";
 
-/** Everyone who reacted, earliest first, each with all their emoji in order. */
+/**
+ * Everyone who reacted, earliest first, each with all their emoji in
+ * order (`emojiToken`s).
+ */
 function byPerson(reactions: readonly Reaction[]) {
   const people = new Map<string, string[]>();
-  for (const { accountId, emoji } of [...reactions].sort(
+  for (const reaction of [...reactions].sort(
     (a, b) => a.reactedAt - b.reactedAt,
   )) {
-    people.set(accountId, [...(people.get(accountId) ?? []), emoji]);
+    const { accountId } = reaction;
+    people.set(accountId, [
+      ...(people.get(accountId) ?? []),
+      emojiToken(reaction),
+    ]);
   }
   return [...people].map(([address, emojis]) => ({ address, emojis }));
 }
@@ -66,7 +75,7 @@ function Tab({
   return (
     <Pressable
       accessibilityRole="tab"
-      accessibilityLabel={`${label}, ${count}`}
+      accessibilityLabel={`${emoji === undefined ? label : emojiLabel(emoji)}, ${count}`}
       accessibilityState={{ selected }}
       onPress={onPress}
       className={cn(
@@ -84,7 +93,7 @@ function Tab({
           {label}
         </Text>
       ) : (
-        <Text style={{ fontSize: 18 }}>{emoji}</Text>
+        <ReactionEmoji token={emoji} size={18} />
       )}
       <Text
         className={cn(
@@ -111,7 +120,7 @@ function Person({
   return (
     <View
       accessible
-      accessibilityLabel={`${displayName}, ${emojis.join(" ")}`}
+      accessibilityLabel={`${displayName}, ${emojis.map(emojiLabel).join(" ")}`}
       className="flex-row items-center gap-3 px-5 py-2.5"
     >
       <Avatar name={displayName} size="list" uri={avatarUrl} />
@@ -126,9 +135,11 @@ function Person({
           {address}
         </Text>
       </View>
-      <Text numberOfLines={1} style={{ fontSize: 24 }}>
-        {emojis.join("")}
-      </Text>
+      <View className="flex-row items-center">
+        {emojis.map((emoji) => (
+          <ReactionEmoji key={emoji} token={emoji} size={24} />
+        ))}
+      </View>
     </View>
   );
 }

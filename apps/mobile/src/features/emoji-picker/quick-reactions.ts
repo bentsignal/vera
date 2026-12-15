@@ -8,6 +8,7 @@ import { pdsMutation, pdsQuery } from "@decentralized-convex/tanstack-query";
 import { pds } from "@vera/backend/pds";
 
 import type { Picked } from "./emoji-catalog";
+import { emojiToken } from "./custom-emoji";
 import { QUICK_REACTIONS } from "~/features/messaging/reactions";
 import { pdsResultOr } from "~/features/messaging/results";
 import { selectionTick } from "~/lib/native-extras";
@@ -64,7 +65,11 @@ export function useQuickReactions(session: string) {
     /** Replaces them, showing the change right away. */
     set: (next: readonly Picked[], onFailed?: () => void) => {
       save.mutate(
-        { reactions: next.map(({ emoji }) => ({ emoji })) },
+        {
+          reactions: next.map(({ custom, emoji }) =>
+            custom === undefined ? { emoji } : { custom, emoji },
+          ),
+        },
         {
           onError: () => {
             onFailed?.();
@@ -88,8 +93,9 @@ export function toggleQuick(
   picked: Picked,
 ) {
   selectionTick();
-  if (quick.reactions.some(({ emoji }) => emoji === picked.emoji)) {
-    quick.set(quick.reactions.filter(({ emoji }) => emoji !== picked.emoji));
+  const key = emojiToken(picked);
+  if (quick.reactions.some((each) => emojiToken(each) === key)) {
+    quick.set(quick.reactions.filter((each) => emojiToken(each) !== key));
   } else if (quick.reactions.length >= MAX_QUICK_REACTIONS) {
     Alert.alert(
       "Quick Reactions Are Full",

@@ -11,8 +11,10 @@ import type { Line } from "./emoji-lines";
 import { Emoji } from "~/components/emoji";
 import { SymbolIcon } from "~/components/symbol-icon";
 import { cn } from "~/lib/cn";
+import { emojiToken } from "./custom-emoji";
 import { SKIN_TONES } from "./emoji-catalog";
 import { CELL, HEADER_HEIGHT, PADDING } from "./emoji-lines";
+import { ReactionEmoji } from "./reaction-emoji";
 
 const StyledTextInput = withUniwind(TextInput);
 
@@ -56,7 +58,7 @@ function Cell({
           style={{ height: HIGHLIGHT, width: HIGHLIGHT }}
         />
       )}
-      <Emoji emoji={item.picked.emoji} size={EMOJI_SIZE} />
+      <ReactionEmoji token={emojiToken(item.picked)} size={EMOJI_SIZE} />
     </Pressable>
   );
 }
@@ -98,7 +100,7 @@ export function GridLine({
         <Cell
           key={item.key}
           item={item}
-          chosen={chosen.has(item.picked.emoji)}
+          chosen={chosen.has(emojiToken(item.picked))}
           onPick={onPick}
         />
       ))}

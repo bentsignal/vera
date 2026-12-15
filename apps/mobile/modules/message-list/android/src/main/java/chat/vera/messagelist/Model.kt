@@ -26,14 +26,14 @@ data class Span(
 
 data class Reaction(
   val key: String,
-  /** Drawn as text; null for an image reaction (drawn by its label for now). */
+  /** Drawn as text; null for an image reaction (a custom emoji). */
   val emoji: String?,
   val imageUrl: String?,
   val label: String?,
   val count: Int,
   val mine: Boolean,
 ) {
-  /** What it shows: the emoji, or an image reaction's label until images are drawn. */
+  /** Its text: the emoji, or an image reaction's label, drawn when its image can't load. */
   val shown: String get() = emoji ?: label ?: "?"
 }
 

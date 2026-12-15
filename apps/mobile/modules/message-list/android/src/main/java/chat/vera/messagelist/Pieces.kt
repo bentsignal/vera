@@ -294,6 +294,8 @@ class TapbacksView(context: Context, private val units: Units) : View(context) {
   companion object {
     const val SIZE = 34f
     const val EMOJI = 18f
+    /** A custom emoji's side, about as big as an emoji drawn at `EMOJI`. */
+    const val IMAGE = 20f
     const val STACK_OFFSET = 14f
     const val MAX_SHOWN = 3
 
@@ -307,7 +309,7 @@ class TapbacksView(context: Context, private val units: Units) : View(context) {
     val SPACE = SIZE - OVERLAP
   }
 
-  private class Item(val key: String, var emoji: String, var mine: Boolean) {
+  private class Item(val key: String, var emoji: String, var imageUrl: String?, var mine: Boolean) {
     var scale = 1f
     var alpha = 1f
     var leaving = false
@@ -338,7 +340,7 @@ class TapbacksView(context: Context, private val units: Units) : View(context) {
       for (n in 0 until reaction.count.coerceIn(1, MAX_SHOWN)) {
         // Yours is the newest of its kind.
         val mine = reaction.mine && n == reaction.count.coerceIn(1, MAX_SHOWN) - 1
-        wanted.add(Item("${reaction.key}#$n", reaction.shown, mine))
+        wanted.add(Item("${reaction.key}#$n", reaction.shown, reaction.imageUrl, mine))
       }
     }
     val shown = wanted.takeLast(MAX_SHOWN)
@@ -354,6 +356,7 @@ class TapbacksView(context: Context, private val units: Units) : View(context) {
       val old = byKey[item.key]
       if (old != null && !old.leaving) {
         old.emoji = item.emoji
+        old.imageUrl = item.imageUrl
         old.mine = item.mine
         next.add(old)
       } else {
@@ -457,8 +460,17 @@ class TapbacksView(context: Context, private val units: Units) : View(context) {
     circle.alpha = (item.alpha * android.graphics.Color.alpha(circle.color)).toInt()
     canvas.drawCircle(cx, cy, radius - units.pxf(1f), circle)
     emojiPaint.alpha = alpha
-    val y = cy - (emojiPaint.descent() + emojiPaint.ascent()) / 2f
-    canvas.drawText(item.emoji, cx, y, emojiPaint)
+    val url = item.imageUrl
+    val side = units.px(IMAGE)
+    if (url != null && !EmojiImages.failed(url, side)) {
+      // A custom emoji: drawn once it's loaded (this view redraws then).
+      EmojiImages.get(this, url, side)?.let {
+        EmojiImages.draw(canvas, it, cx, cy, side.toFloat(), alpha)
+      }
+    } else {
+      val y = cy - (emojiPaint.descent() + emojiPaint.ascent()) / 2f
+      canvas.drawText(item.emoji, cx, y, emojiPaint)
+    }
     canvas.restore()
   }
 }

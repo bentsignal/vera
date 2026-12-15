@@ -50,6 +50,8 @@ export interface MessageListProps {
   ref?: Ref<MessageListHandle>;
   onJumpToLatest: () => void;
   onToggleReaction: ToggleReaction;
+  /** A channel's space, whose custom emoji are offered to react with. */
+  space?: { readonly id: string; readonly name: string };
   /** Opens the sheet of who reacted to a part, on one emoji if given. */
   onViewReactions: ViewReactions;
   /** A tap on a message opens its thread; absent in a thread. */

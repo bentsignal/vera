@@ -21,10 +21,17 @@ import {
   SectionBar,
   TonePicker,
 } from "./emoji-picker-parts";
+import {
+  customSection,
+  emojiToken,
+  offeredIn,
+  searchCustom,
+} from "./custom-emoji";
 import { setSkinTone, useEmojiMemory } from "./emoji-store";
 import { toggleQuick } from "./quick-reactions";
 import { QuickRowEditing, useEditedQuick } from "./quick-row-editor";
 import { recentSection } from "./recent-emoji";
+import { useCustomScope } from "./use-custom-emoji";
 
 type QuickReactions = ReturnType<typeof useQuickReactions>;
 type EditedQuick = ReturnType<typeof useEditedQuick>;
@@ -142,45 +149,78 @@ function useJumps() {
   };
 }
 
+/** A channel's space, whose custom emoji the picker offers. */
+interface PickerSpace {
+  readonly id: string;
+  readonly name: string;
+}
+
 /**
- * Every emoji, to react with: recently used first, then Unicode's groups,
- * with a search, a skin tone, and a bar to jump between sections. Custom
- * emoji (#167) join `sections` as sections of their own.
+ * The picker's sections: recently used, your custom emoji and the space's,
+ * then Unicode's groups. While searching, `shown` is the results instead.
+ */
+function usePickerSections(space: PickerSpace | undefined, query: string) {
+  const { recent, tone } = useEmojiMemory();
+  const custom = useCustomScope(space?.id);
+  const options = { maxVersion: MAX_VERSION, tone };
+  const sections = [
+    ...recentSection(DATA, recent, (picked) => offeredIn(picked, custom.scope)),
+    ...customSection("mine", "Your Emoji", custom.mine),
+    ...(space === undefined
+      ? []
+      : customSection(space.id, space.name, custom.space)),
+    ...unicodeSections(DATA, options),
+  ];
+  const searching = query.trim().length > 0;
+  const results = [
+    ...searchCustom([custom.mine, custom.space], query),
+    ...searchEmoji(DATA, query, options),
+  ];
+  return {
+    searching,
+    sections,
+    shown: searching ? [resultsSection(results)] : sections,
+    tone,
+  };
+}
+
+/**
+ * Every emoji, to react with: recently used first, then your custom emoji
+ * and a channel's space's, then Unicode's groups, with a search, a skin
+ * tone, and a bar to jump between sections.
  */
 export function EmojiPicker({
   chosen,
+  space,
   onPick,
   quick,
 }: {
-  /** The emoji already picked, shown selected. */
+  /** The emoji already picked (`emojiToken`s), shown selected. */
   chosen: readonly string[];
+  /** A channel's space, whose custom emoji are offered too. */
+  space?: PickerSpace;
   onPick: (picked: Picked) => void;
   /** Your quick reactions, which the picker can edit. */
   quick: QuickReactions;
 }) {
   const edited = useEditedQuick(quick);
   const [editing, setEditing] = useState(false);
-  const { recent, tone } = useEmojiMemory();
   const search = useSearchText();
+  const { searching, sections, shown, tone } = usePickerSections(
+    space,
+    search.query,
+  );
   const jumps = useJumps();
   const fades = useFadingEdgeLength({ start: FADE });
   const [width, setWidth] = useState(0);
   const [current, setCurrent] = useState<string>();
-  const options = { maxVersion: MAX_VERSION, tone };
-  const sections = [
-    ...recentSection(DATA, recent),
-    ...unicodeSections(DATA, options),
-  ];
   const { columns, inset } = gridOf(width);
-  const searching = search.query.trim().length > 0;
   const { lines, offsets, starts } = linesOf(
-    searching
-      ? [resultsSection(searchEmoji(DATA, search.query, options))]
-      : sections,
+    shown,
     columns,
   );
   const selected = new Set(
-    editing ? quick.reactions.map(({ emoji }) => emoji) : chosen,
+    editing ? quick.reactions.map(emojiToken) : chosen,
   );
 
   function jump(key: string) {

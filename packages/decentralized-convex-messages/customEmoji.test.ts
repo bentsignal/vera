@@ -98,8 +98,9 @@ void test("an account keeps its own emoji, by name", async () => {
 
 void test("adding checks the name, image, ID, and limit", async () => {
   const { ctx } = setup();
-  const add = (name: string, id = customEmojiId(ME, uuid(1)), url = URL) =>
-    addCustomEmoji(ctx, ME, { id, name, url });
+  function add(name: string, id = customEmojiId(ME, uuid(1)), url = URL) {
+    return addCustomEmoji(ctx, ME, { id, name, url });
+  }
   await assert.rejects(add("a"), /INVALID_CUSTOM_EMOJI/);
   await assert.rejects(add("Party"), /INVALID_CUSTOM_EMOJI/);
   await assert.rejects(add("party", undefined, "http://x.example/a.png"));

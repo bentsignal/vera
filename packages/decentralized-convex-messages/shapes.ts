@@ -1,6 +1,8 @@
 import type { Infer } from "convex/values";
 import { v } from "convex/values";
 
+import { customEmojiRef } from "./emojiShapes.ts";
+
 // The values the messages operations take and return.
 
 export const MESSAGE_PAGE_SIZE = 50;
@@ -346,26 +348,6 @@ export const MAX_INVITE_LINK_LIFETIME = 366 * 24 * 60 * 60 * 1000;
  * is to the message itself: its text, or its first attachment when it has
  * no text, or its first link preview when its text is only links.
  */
-/**
- * A custom emoji, as a reaction or quick reaction names it: its ID (see
- * `customEmojiId`) and image. The reaction's `emoji` is its `:name:`,
- * which apps that don't know custom emoji show instead.
- */
-export const customEmojiRef = v.object({ id: v.string(), url: v.string() });
-
-export type CustomEmojiRef = Infer<typeof customEmojiRef>;
-
-/** One emoji in an account's or a space's set. */
-export const customEmoji = v.object({
-  addedAt: v.number(),
-  addedBy: v.string(),
-  id: v.string(),
-  name: v.string(),
-  url: v.string(),
-});
-
-export type CustomEmoji = Infer<typeof customEmoji>;
-
 export const reaction = v.object({
   accountId: v.string(),
   attachment: v.optional(v.number()),
@@ -377,20 +359,6 @@ export const reaction = v.object({
 });
 
 export type Reaction = Infer<typeof reaction>;
-
-/**
- * One emoji in an account's quick reactions, the row offered first when
- * reacting. An object, so custom emoji can name their image here too.
- */
-export const quickReaction = v.object({
-  custom: v.optional(customEmojiRef),
-  emoji: v.string(),
-});
-
-export type QuickReaction = Infer<typeof quickReaction>;
-
-/** The most quick reactions an account keeps. */
-export const MAX_QUICK_REACTIONS = 40;
 
 /**
  * Someone joining or leaving a group, which apps show between its

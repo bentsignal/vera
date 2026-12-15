@@ -48,7 +48,7 @@ const HEADER_GAP = 8;
 
 type RowsProps = Omit<
   MessageListProps,
-  "editing" | "onReply" | "onViewReactions" | "ref"
+  "editing" | "onReply" | "onViewReactions" | "ref" | "space"
 > & {
   handle: MessageListProps["ref"];
   /** The menu has the keyboard held where it was (`useMenuKeyboardHold`). */
@@ -295,6 +295,7 @@ export function NativeMessageList({
   onViewReactions,
   onReply,
   editing,
+  space,
   ...props
 }: MessageListProps) {
   const keyboard = useMenuKeyboardHold();
@@ -306,6 +307,7 @@ export function NativeMessageList({
       onReply={onReply}
       editing={editing}
       menuKeyboard={keyboard.menuKeyboard}
+      space={space}
     >
       <NativeRows
         {...props}

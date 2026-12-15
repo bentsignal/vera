@@ -18,6 +18,7 @@ import type { MessageHandlers } from "./menu-actions";
 import type { MenuLayout, Rect } from "./menu-layout";
 import type { Message, MessageAttachment } from "./types";
 import type { ReactionPart } from "~/features/messaging/reactions";
+import { emojiToken } from "~/features/emoji-picker/custom-emoji";
 import { useOpenEmojiPicker } from "~/features/emoji-picker/open-emoji-picker";
 import { cn } from "~/lib/cn";
 import { selectionTick } from "~/lib/native-extras";
@@ -165,6 +166,7 @@ function useOpening(layout: MenuLayout, onLift: (layout: MenuLayout) => void) {
 export function GlassMessageMenu({
   target,
   quick,
+  space,
   onReact,
   onViewReactions,
   handlers,
@@ -172,8 +174,11 @@ export function GlassMessageMenu({
   onClosed,
 }: {
   target: MenuTarget;
-  /** Your quick reactions, offered first. */
+  /** Your quick reactions, offered first (`emojiToken`s). */
   quick: readonly string[];
+  /** A channel's space, whose custom emoji the picker offers too. */
+  space?: { readonly id: string; readonly name: string };
+  /** Reacts with an emoji, by its `emojiToken`. */
   onReact: (emoji: string) => void;
   /** Opens the sheet of who reacted with what, on one emoji if given. */
   onViewReactions: (emoji?: string) => void;
@@ -242,7 +247,11 @@ export function GlassMessageMenu({
             .filter((reaction) => reaction.mine)
             .map((reaction) => reaction.emoji);
           close(() =>
-            openEmojiPicker({ chosen, onPick: ({ emoji }) => onReact(emoji) }),
+            openEmojiPicker({
+              chosen,
+              onPick: (picked) => onReact(emojiToken(picked)),
+              space,
+            }),
           );
         }}
       />

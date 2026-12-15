@@ -6,21 +6,21 @@ import {
 import { v } from "convex/values";
 
 import { activitySighting } from "./activityShapes.ts";
+import { customEmojiRef, quickReaction } from "./emojiShapes.ts";
 import { decentralizedConvexPackage } from "./metadata.ts";
 import { queries } from "./queries.ts";
 import {
   alertLevel,
   attachment,
-  customEmojiRef,
   inboxKind,
   mention,
   message,
   notificationSettingsChange,
-  quickReaction,
   spaceInviteLink,
 } from "./shapes.ts";
 
 export * from "./activityShapes.ts";
+export * from "./emojiShapes.ts";
 export * from "./inboxShapes.ts";
 export * from "./shapes.ts";
 

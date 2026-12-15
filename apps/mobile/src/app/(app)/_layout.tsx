@@ -41,6 +41,8 @@ const TOOLBAR_SHEET =
       }
     : { presentation: "modal" as const };
 
+const NEW_EMOJI_OPTIONS = { ...TOOLBAR_SHEET, title: "New Emoji" };
+
 /** Keeps one signed-in account's profile and notifications set up. */
 function AccountUpkeep() {
   useEnsureProfile();
@@ -164,6 +166,7 @@ function AppStack() {
         name="new-channel"
         options={{ ...TOOLBAR_SHEET, title: "New Channel" }}
       />
+      <Stack.Screen name="new-emoji" options={NEW_EMOJI_OPTIONS} />
       <Stack.Screen
         name="add-people"
         options={addPeopleOptions}

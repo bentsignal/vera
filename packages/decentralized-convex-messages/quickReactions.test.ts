@@ -3,7 +3,7 @@ import test from "node:test";
 
 import { fakeCtx } from "./fakeCtx.ts";
 import { quickReactions, setQuickReactions } from "./quickReactions.ts";
-import { MAX_QUICK_REACTIONS } from "./shapes.ts";
+import { MAX_QUICK_REACTIONS } from "./emojiShapes.ts";
 
 const ME = "me@vera.chat";
 const YOU = "you@vera.chat";

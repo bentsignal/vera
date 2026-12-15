@@ -6,6 +6,7 @@ import { FieldGroup, Text } from "@expo/ui";
 
 import { FieldList } from "~/components/field-list";
 import { ListItem } from "~/components/list-item";
+import { NavigationRow } from "~/components/navigation-row";
 import { NativeHost } from "~/components/native-host";
 import { AccountScope, useAccount } from "~/features/messaging/account";
 import {
@@ -94,6 +95,22 @@ function Space({ name, spaceId }: { name?: string; spaceId: string }) {
             <AlertsSection space={space} />
             <MembersSection space={space} />
             <InviteLinksSection links={links.links} space={space} />
+            <FieldGroup.Section>
+              <NavigationRow
+                icon={{ android: "add_reaction", ios: "face.smiling.inverse" }}
+                label="Emoji"
+                onPress={() =>
+                  router.push({
+                    params: {
+                      account: address,
+                      manage: space.role === "owner" ? "1" : "0",
+                      spaceId,
+                    },
+                    pathname: "/custom-emoji",
+                  })
+                }
+              />
+            </FieldGroup.Section>
             {space.role !== "owner" && (
               <FieldGroup.Section>
                 {/* The whole row takes the tap, like Create Invite Link. */}

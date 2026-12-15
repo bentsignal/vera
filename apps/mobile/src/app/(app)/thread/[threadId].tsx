@@ -37,6 +37,7 @@ import { useTypingReporter, useTypists } from "~/features/messaging/typing";
 import { ConversationGestureArea } from "~/features/native-list/conversation-gesture-area";
 import { authorsShownIn } from "~/features/native-list/list-props";
 import { NativeMessageList } from "~/features/native-list/native-message-list";
+import { spaceOf } from "~/features/emoji-picker/use-custom-emoji";
 import { useActiveThread } from "~/features/notifications/push";
 import { useMessageLayout } from "~/features/preferences/store";
 import { useAccountPending } from "~/features/saved/offline-pill";
@@ -232,6 +233,7 @@ function Thread({
             layout={shown.layout}
             profileOf={profileOf}
             {...authorsShownIn(conversation)}
+            space={spaceOf(conversation)}
             hasNewer={thread.hasNewer}
             onLoadOlder={thread.loadOlder}
             onLoadNewer={thread.loadNewer}

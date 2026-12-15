@@ -88,6 +88,19 @@ async function storedMessage(ctx: QueryCtx, messageId: string) {
   return message;
 }
 
+/** Whether a stored reaction is the one `args` adds or takes back. */
+function sameReaction(row: Doc<"reactions">, args: Args<"react">) {
+  return (
+    row.emoji === args.emoji &&
+    row.attachment === args.attachment &&
+    row.link === args.link &&
+    // An app that doesn't know custom emoji takes one back by its
+    // `:name:` alone.
+    (row.custom?.id === args.custom?.id ||
+      (!args.on && args.custom === undefined))
+  );
+}
+
 export async function react(
   ctx: MutationCtx,
   self: string,
@@ -102,16 +115,7 @@ export async function react(
       index.eq("messageId", args.messageId).eq("accountId", self),
     )
     .collect();
-  const existing = mine.find(
-    (row) =>
-      row.emoji === args.emoji &&
-      row.attachment === args.attachment &&
-      row.link === args.link &&
-      // An app that doesn't know custom emoji takes one back by its
-      // `:name:` alone.
-      (row.custom?.id === args.custom?.id ||
-        (!args.on && args.custom === undefined)),
-  );
+  const existing = mine.find((row) => sameReaction(row, args));
   if (!args.on) {
     if (existing === undefined) return null;
     await ctx.db.delete(existing._id);
@@ -125,10 +129,7 @@ export async function react(
     accountId: self,
     attachment: args.attachment,
     conversationId: args.conversationId,
-    custom:
-      args.custom === undefined
-        ? undefined
-        : { id: args.custom.id, url: args.custom.url },
+    custom: args.custom,
     emoji: args.emoji,
     link: args.link,
     messageId: args.messageId,

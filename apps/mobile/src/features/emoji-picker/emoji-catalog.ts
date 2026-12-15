@@ -2,6 +2,7 @@
 // scripts/emoji-data.ts), in sections, and searching them. Only emoji this
 // device can draw are offered (see `emojiVersionFor`).
 
+import type { CustomEmojiRef } from "@decentralized-convex/messages";
 import type { SymbolViewProps } from "expo-symbols";
 
 /**
@@ -30,19 +31,17 @@ export type SkinTone = 0 | 1 | 2 | 3 | 4 | 5;
 export const SKIN_TONES = [0, 1, 2, 3, 4, 5] as const satisfies SkinTone[];
 
 /**
- * What was picked; two picks with the same `emoji` are the same. Unicode emoji for now; custom emoji (#167) widen it
- * with what names their image.
+ * What was picked: an emoji, or a custom emoji's `:name:` with its ID and
+ * image (`custom`). Two picks with the same `emojiToken` are the same.
  */
 export interface Picked {
   readonly emoji: string;
+  readonly custom?: CustomEmojiRef;
 }
 
-/**
- * One thing to pick in the picker. Sections of custom emoji (#167) add an
- * image kind beside this one.
- */
+/** One thing to pick in the picker: an emoji, or a custom emoji's image. */
 export interface PickerItem {
-  readonly kind: "unicode";
+  readonly kind: "custom" | "unicode";
   /** Unique across the picker; what recently used remembers it by. */
   readonly key: string;
   readonly label: string;
