@@ -1,6 +1,5 @@
 import type { CustomEmoji } from "@decentralized-convex/messages";
 import { Image } from "expo-image";
-import { Alert } from "react-native";
 import { customEmojiText } from "@decentralized-convex/messages";
 import { FieldGroup, Text } from "@expo/ui";
 
@@ -91,13 +90,5 @@ export function EmojiSetSection({
         </ListItem>
       ))}
     </FieldGroup.Section>
-  );
-}
-
-/** Says a set is full. */
-export function setFull(limit: number) {
-  Alert.alert(
-    "No Room for More Emoji",
-    `There's room for ${String(limit)}. Remove one to add another.`,
   );
 }

@@ -8,11 +8,13 @@ import {
 
 import { FieldList } from "~/components/field-list";
 import { NativeHost } from "~/components/native-host";
-import { pickEmojiImage } from "~/features/emoji-picker/add-custom-emoji";
+import {
+  pickEmojiImage,
+  setFull,
+} from "~/features/emoji-picker/add-custom-emoji";
 import {
   AddEmojiSection,
   EmojiSetSection,
-  setFull,
 } from "~/features/emoji-picker/emoji-set-section";
 import {
   useCustomEmoji,

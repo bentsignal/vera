@@ -71,8 +71,10 @@ async function fitEmoji(image: EmojiImage) {
 
 /** Uploads a custom emoji's image to your home PDS, returning its address. */
 async function uploadEmoji(session: AccountSession, image: EmojiImage) {
-  const file = await fitEmoji(image);
-  const convex = await session.convex();
+  const [file, convex] = await Promise.all([
+    fitEmoji(image),
+    session.convex(),
+  ]);
   const target = await convex
     .action(api.files.createUpload, {
       kind: "image",
@@ -85,6 +87,14 @@ async function uploadEmoji(session: AccountSession, image: EmojiImage) {
       throw attachmentError(error);
     });
   return sendUpload(convex, { file, kind: "image", target });
+}
+
+/** Says a set is full. */
+export function setFull(limit: number) {
+  Alert.alert(
+    "No Room for More Emoji",
+    `There's room for ${String(limit)}. Remove one to add another.`,
+  );
 }
 
 function failed(error: unknown) {

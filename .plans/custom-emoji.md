@@ -4,9 +4,10 @@ People add their own emoji (usable anywhere) and space owners add a
 space's emoji (usable in that space's channels). First for reactions;
 message text follows in its own PR.
 
-Status: design only. Building waits until #166 (the full emoji sheet and
-each person's editable quick row) merges; then this branch rebases onto
-main and plugs into both.
+Status: built on #166 (the emoji sheet and editable quick row) for
+reactions; message text is the follow-up below. Open questions sent to
+Shawn, built with the defaults until he says otherwise: message text in
+its own PR, and removed emoji stay in reactions already made.
 
 ## Where they live and how they federate
 
@@ -31,23 +32,31 @@ main and plugs into both.
 
 ## Who manages them
 
-- Your own: you add and remove them in Settings → Emoji.
-- A space's: its owner only (no admin roles yet, #168), in the space's
-  settings → Emoji. Members see the list.
+- Your own: you add and remove them in your account's screen (More →
+  your account → Emoji).
+- A space's: its owner only (no admin roles yet, #168), from the space's
+  screen → Emoji. Members see the list.
+- Adding: pick an image from the library, name it (suggested from the
+  file name), and the sheet closes; the emoji shows dimmed from the
+  device while it uploads, then from the set. Removing: tap it.
 
 ## Limits
 
 - Name: 2–32 characters, `a-z`, `0-9`, `_`; unique within its set.
 - 50 per account, 100 per space.
-- Image: PNG, GIF, WebP, or JPEG, at most 256 KB. The app crops it square
-  and shrinks it to 128 px as PNG, keeping transparency. A GIF shows its
-  first frame.
+- Image: PNG, GIF, WebP, or JPEG, at most 256 KB. The app shrinks it to
+  fit 128 px as PNG, keeping its shape and transparency (no crop; it's
+  drawn fitted in a square). A GIF shows its first frame.
 - Upload: `files.createUpload` takes `purpose: "emoji"`: images only, the
   256 KB limit enforced by the same after-upload check as #364, counted in
   the same daily allowance.
 
 ## Reactions
 
+- In the app, one string stands for any reaction emoji (`emojiToken` in
+  `apps/mobile/src/features/emoji-picker/custom-emoji.ts`): the emoji, or
+  a custom emoji's `:name:`, ID, and image, tab-separated. Reaction
+  summaries, pending toggles, the quick row, and recents key on it.
 - `messages.react` takes `custom: { id, url }` with `emoji: ":name:"`.
   Reactions come back with `custom`. New apps group by `custom.id` and
   draw the image; older apps see a `:name:` chip, and the push says
