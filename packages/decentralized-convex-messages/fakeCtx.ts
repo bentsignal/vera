@@ -59,6 +59,7 @@ const INDEXES: Record<string, Record<string, string[]>> = {
     by_thread_sent: ["threadId", "sentAt"],
   },
   notificationSettings: { by_account: ["accountId"] },
+  quickReactions: { by_account: ["accountId"] },
   pushBadges: { by_account: ["accountId"] },
   prefetchLimits: { by_account: ["accountId"] },
   pushTokens: { by_account: ["accountId"] },

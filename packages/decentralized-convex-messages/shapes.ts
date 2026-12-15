@@ -358,6 +358,17 @@ export const reaction = v.object({
 export type Reaction = Infer<typeof reaction>;
 
 /**
+ * One emoji in an account's quick reactions, the row offered first when
+ * reacting. An object, so custom emoji can name their image here too.
+ */
+export const quickReaction = v.object({ emoji: v.string() });
+
+export type QuickReaction = Infer<typeof quickReaction>;
+
+/** The most quick reactions an account keeps. */
+export const MAX_QUICK_REACTIONS = 40;
+
+/**
  * Someone joining or leaving a group, which apps show between its
  * messages. `by` is who added someone who joined.
  */

@@ -26,7 +26,8 @@ type Args<Operation extends keyof Operations> = OperationArgs<
 const MAX_REACTIONS_PER_ACCOUNT = 20;
 const MAX_EMOJI_LENGTH = 16;
 
-function validEmoji(emoji: string) {
+/** What a reaction may be: up to `MAX_EMOJI_LENGTH`, without whitespace. */
+export function validEmoji(emoji: string) {
   return (
     emoji.length > 0 && emoji.length <= MAX_EMOJI_LENGTH && !/\s/.test(emoji)
   );

@@ -22,6 +22,16 @@ jest.mock("~/features/native-list/native", () => ({
   nativeSupport: null,
 }));
 
+// The app's own quick reactions, without a server to load yours from.
+jest.mock("~/features/emoji-picker/quick-reactions", () => {
+  const quick = {
+    editable: false,
+    reactions: [{ emoji: "👍" }],
+    set: () => undefined,
+  };
+  return { useQuickReactions: () => quick };
+});
+
 // A fixed day: `useToday` re-arms a timer for each midnight, which
 // `runAllTimers` would chase forever.
 jest.mock("~/lib/use-today", () => {

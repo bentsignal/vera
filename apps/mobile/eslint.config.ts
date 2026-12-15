@@ -289,8 +289,9 @@ const noLayoutAnimation: Rule.RuleModule = {
 };
 
 export default defineConfig(
-  // Expo config plugins are build-time CommonJS scripts.
-  { ignores: ["plugins/**"] },
+  // Expo config plugins and the data generators in scripts/ are build-time
+  // Node scripts, outside the app's TypeScript project.
+  { ignores: ["plugins/**", "scripts/**"] },
   baseConfig,
   strictConfig,
   reactConfig,

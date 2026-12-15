@@ -56,6 +56,7 @@ import type * as pushBadges from "../pushBadges.js";
 import type * as pushParts from "../pushParts.js";
 import type * as pushTokens from "../pushTokens.js";
 import type * as queries from "../queries.js";
+import type * as quickReactions from "../quickReactions.js";
 import type * as reactionPush from "../reactionPush.js";
 import type * as reactions from "../reactions.js";
 import type * as readStates from "../readStates.js";
@@ -132,6 +133,7 @@ const fullApi: ApiFromModules<{
   pushParts: typeof pushParts;
   pushTokens: typeof pushTokens;
   queries: typeof queries;
+  quickReactions: typeof quickReactions;
   reactionPush: typeof reactionPush;
   reactions: typeof reactions;
   readStates: typeof readStates;
