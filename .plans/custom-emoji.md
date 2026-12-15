@@ -60,7 +60,8 @@ its own PR, and removed emoji stay in reactions already made.
 - `messages.react` takes `custom: { id, url }` with `emoji: ":name:"`.
   Reactions come back with `custom`. New apps group by `custom.id` and
   draw the image; older apps see a `:name:` chip, and the push says
-  "Reacted :name: to …". `MAX_EMOJI_LENGTH` grows to fit `:name:`.
+  "Reacted :name: to …". `MAX_EMOJI_LENGTH` stays 16: a reaction with
+  `custom` is checked as `:name:` instead.
 - Sheet (#166): "Your emoji" and, in a channel, the space's emoji, as
   their own sections, found by name in its search. Recently used can hold
   them too.
