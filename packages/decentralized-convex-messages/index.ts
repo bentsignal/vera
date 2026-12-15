@@ -17,7 +17,9 @@ export {
   customEmojiText,
   isSpaceOwner,
   MAX_ACCOUNT_EMOJI,
+  MAX_MESSAGE_EMOJI,
   MAX_SPACE_EMOJI,
+  messageEmojiIn,
 } from "./customEmojiNames.ts";
 export {
   channelName,
@@ -90,6 +92,7 @@ export type {
   Conversation,
   CustomEmoji,
   CustomEmojiRef,
+  MessageEmoji,
   InboxKind,
   InboxThread,
   LinkCard,

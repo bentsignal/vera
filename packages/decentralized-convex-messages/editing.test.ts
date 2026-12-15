@@ -210,3 +210,33 @@ void test("a reply to a reply shows its quote deleted when that reply goes", asy
     messageId: "first",
   });
 });
+
+const EMOJI_URL = "https://media.vera.chat/prod/shipit.png";
+const SHIPIT = {
+  id: `${ME}/00000000-0000-4000-8000-000000000001`,
+  name: "shipit",
+  url: EMOJI_URL,
+};
+
+void test("an edit keeps the custom emoji its new text writes, and drops the rest", async (t) => {
+  const { ctx, say } = setup(t);
+  await say(ME, "root");
+  const edited = await editMessage(ctx, ME, {
+    body: "ship :shipit: :gone:",
+    conversationId: GROUP,
+    emoji: [
+      SHIPIT,
+      { ...SHIPIT, name: "gone", url: "http://insecure.example/x.png" },
+      { ...SHIPIT, name: "unused" },
+    ],
+    messageId: "root",
+  });
+  assert.deepEqual(edited.emoji, [SHIPIT]);
+  const plain = await editMessage(ctx, ME, {
+    body: "no emoji now",
+    conversationId: GROUP,
+    emoji: [SHIPIT],
+    messageId: "root",
+  });
+  assert.equal(plain.emoji, undefined);
+});

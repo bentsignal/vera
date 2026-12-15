@@ -187,6 +187,12 @@ export interface Span {
   readonly url?: string;
   /** For mentions: the account. */
   readonly accountId?: string;
+  /**
+   * For a custom emoji: its image, drawn in place of `text` (its
+   * `:name:`), about as big as the text around it. Builds from before
+   * custom emoji show `text`.
+   */
+  readonly imageUrl?: string;
 }
 
 export interface MediaItem {
@@ -579,6 +585,8 @@ export interface NativeSupport {
    *   after a complete mount, retains freeze/pair/real-landing barriers,
    *   and falls back explicitly for an invalid/missing host. Full protocol:
    *   .plans/native-composer-growth.md revision3.
+   * - `inlineEmoji`: a text span's `imageUrl`, a custom emoji drawn in
+   *   the text (and large, in a jumbo block).
    */
   readonly features?: readonly string[];
 }

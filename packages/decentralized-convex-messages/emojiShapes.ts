@@ -10,6 +10,19 @@ export const customEmojiRef = v.object({ id: v.string(), url: v.string() });
 
 export type CustomEmojiRef = Infer<typeof customEmojiRef>;
 
+/**
+ * A custom emoji a message's text uses, written `:name:` in its body.
+ * Apps that know custom emoji draw its image there; others show the
+ * `:name:`.
+ */
+export const messageEmoji = v.object({
+  id: v.string(),
+  name: v.string(),
+  url: v.string(),
+});
+
+export type MessageEmoji = Infer<typeof messageEmoji>;
+
 /** One emoji in an account's or a space's set. */
 export const customEmoji = v.object({
   addedAt: v.number(),

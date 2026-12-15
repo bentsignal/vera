@@ -12,6 +12,11 @@ final class TextView: UIView {
     }
   }
 
+  /// A custom emoji in the text loaded: draw it in.
+  @objc private func emojiLoaded() {
+    if let text, InlineEmoji.fill(text) { setNeedsDisplay() }
+  }
+
   override var bounds: CGRect {
     didSet {
       if bounds.size != oldValue.size { setNeedsDisplay() }
@@ -28,6 +33,7 @@ final class TextView: UIView {
     isUserInteractionEnabled = false
     // Core Animation replays the drawing off the main thread.
     layer.drawsAsynchronously = true
+    NotificationCenter.default.addObserver(self, selector: #selector(emojiLoaded), name: InlineEmoji.loaded, object: nil)
   }
 
   required init?(coder: NSCoder) { fatalError() }

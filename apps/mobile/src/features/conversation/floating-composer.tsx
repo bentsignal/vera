@@ -36,6 +36,7 @@ import {
   saveDraftFiles,
 } from "./drafts";
 import { KeyboardSticky } from "./keyboard-sticky";
+import { useComposerEmoji } from "./use-emoji-entry";
 
 /** Calls `first` with each change to the text, then `then`. */
 function alsoTo(
@@ -117,6 +118,7 @@ export function FloatingComposer({
   onCancelReply,
   edit,
   placeholder,
+  space,
 }: {
   ref?: Ref<ComposerHandle>;
   /** Whose draft it keeps: the conversation's, or a thread's. */
@@ -134,12 +136,15 @@ export function FloatingComposer({
   /** Editing a message of yours (see `Composer`). */
   edit?: EditSession;
   placeholder?: string;
+  /** A channel's space, whose custom emoji its messages can use too. */
+  space?: { readonly id: string; readonly name: string };
 }) {
   const bottomInset = useComposerBottomInset();
   const { address } = useAccount();
   const key = draftKey(address, draftId);
   const links = useLinkPrefetch();
   const { staged, restage } = useStaged(key);
+  const custom = useComposerEmoji(space);
   // One picker at a time: a second tap on the menu while one is still
   // handing over files does nothing.
   const picking = useRef(false);
@@ -191,7 +196,8 @@ export function FloatingComposer({
         report={report}
         replyingTo={replyingTo}
         onCancelReply={onCancelReply}
-        edit={edit}
+        edit={custom.editing(edit)}
+        emoji={custom.emoji}
         placeholder={placeholder}
         onChangeText={alsoTo(links.onChangeText, onChangeText)}
         onPick={(source) => void pick(source)}
@@ -204,6 +210,7 @@ export function FloatingComposer({
         onSend={(body, mentions) => {
           const messageId = onSend({
             body,
+            emoji: custom.usedIn(body),
             files: staged,
             linkPreviews: links.cardsFor(body),
             mentions,

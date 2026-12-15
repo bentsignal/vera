@@ -19,6 +19,7 @@ import { markPhoto } from "~/features/dev/photo-timing";
 import { useOpenProfile } from "~/features/profile/use-open-profile";
 import { impact } from "~/lib/native-extras";
 import { openLink } from "~/lib/open-link";
+import { withEmojiAsOne } from "./emoji-spans";
 import { heldPart, mediaOf } from "./held-part";
 import { isJumbo } from "./jumbo";
 import { reactionAction, reactionMenuPlace } from "./reaction-events";
@@ -169,7 +170,9 @@ function menuTarget(
     // Text without a bubble (stacked, jumbo emoji) lifts on a card, as the
     // native list draws it; everything else as it is.
     shape:
-      text && (layout === "stacked" || isJumbo(visibleBody(message) ?? ""))
+      text &&
+      (layout === "stacked" ||
+        isJumbo(withEmojiAsOne(visibleBody(message) ?? "", message.emoji)))
         ? "card"
         : "plain",
   } satisfies MenuTarget;

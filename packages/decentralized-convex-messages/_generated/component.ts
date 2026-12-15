@@ -134,6 +134,7 @@ export type ComponentApi<Name extends string | undefined = string | undefined> =
                   }>;
                   body: string;
                   conversationId: string;
+                  emoji?: Array<{ id: string; name: string; url: string }>;
                   mentions?: Array<{ accountId: string; name: string }>;
                   messageId: string;
                   threadId?: string;
@@ -145,6 +146,7 @@ export type ComponentApi<Name extends string | undefined = string | undefined> =
                 args: {
                   body: string;
                   conversationId: string;
+                  emoji?: Array<{ id: string; name: string; url: string }>;
                   mentions?: Array<{ accountId: string; name: string }>;
                   messageId: string;
                 };
@@ -354,6 +356,7 @@ export type ComponentApi<Name extends string | undefined = string | undefined> =
               conversationId: string;
               deletedAt?: number;
               editedAt?: number;
+              emoji?: Array<{ id: string; name: string; url: string }>;
               linkPreview: null | {
                 description?: string;
                 imageUrl?: string;
@@ -428,6 +431,7 @@ export type ComponentApi<Name extends string | undefined = string | undefined> =
               conversationId: string;
               deletedAt?: number;
               editedAt?: number;
+              emoji?: Array<{ id: string; name: string; url: string }>;
               linkPreview: null | {
                 description?: string;
                 imageUrl?: string;
@@ -616,6 +620,7 @@ export type ComponentApi<Name extends string | undefined = string | undefined> =
                   conversationId: string;
                   deletedAt?: number;
                   editedAt?: number;
+                  emoji?: Array<{ id: string; name: string; url: string }>;
                   linkPreview: null | {
                     description?: string;
                     imageUrl?: string;
@@ -778,6 +783,11 @@ export type ComponentApi<Name extends string | undefined = string | undefined> =
                           conversationId: string;
                           deletedAt?: number;
                           editedAt?: number;
+                          emoji?: Array<{
+                            id: string;
+                            name: string;
+                            url: string;
+                          }>;
                           linkPreview: null | {
                             description?: string;
                             imageUrl?: string;
@@ -863,6 +873,11 @@ export type ComponentApi<Name extends string | undefined = string | undefined> =
                           conversationId: string;
                           deletedAt?: number;
                           editedAt?: number;
+                          emoji?: Array<{
+                            id: string;
+                            name: string;
+                            url: string;
+                          }>;
                           linkPreview: null | {
                             description?: string;
                             imageUrl?: string;
@@ -957,6 +972,11 @@ export type ComponentApi<Name extends string | undefined = string | undefined> =
                           conversationId: string;
                           deletedAt?: number;
                           editedAt?: number;
+                          emoji?: Array<{
+                            id: string;
+                            name: string;
+                            url: string;
+                          }>;
                           linkPreview: null | {
                             description?: string;
                             imageUrl?: string;
@@ -1045,6 +1065,11 @@ export type ComponentApi<Name extends string | undefined = string | undefined> =
                           conversationId: string;
                           deletedAt?: number;
                           editedAt?: number;
+                          emoji?: Array<{
+                            id: string;
+                            name: string;
+                            url: string;
+                          }>;
                           linkPreview: null | {
                             description?: string;
                             imageUrl?: string;
@@ -1132,6 +1157,11 @@ export type ComponentApi<Name extends string | undefined = string | undefined> =
                           conversationId: string;
                           deletedAt?: number;
                           editedAt?: number;
+                          emoji?: Array<{
+                            id: string;
+                            name: string;
+                            url: string;
+                          }>;
                           linkPreview: null | {
                             description?: string;
                             imageUrl?: string;
@@ -1202,6 +1232,11 @@ export type ComponentApi<Name extends string | undefined = string | undefined> =
                           conversationId: string;
                           deletedAt?: number;
                           editedAt?: number;
+                          emoji?: Array<{
+                            id: string;
+                            name: string;
+                            url: string;
+                          }>;
                           linkPreview: null | {
                             description?: string;
                             imageUrl?: string;
@@ -1294,6 +1329,11 @@ export type ComponentApi<Name extends string | undefined = string | undefined> =
                             conversationId: string;
                             deletedAt?: number;
                             editedAt?: number;
+                            emoji?: Array<{
+                              id: string;
+                              name: string;
+                              url: string;
+                            }>;
                             linkPreview: null | {
                               description?: string;
                               imageUrl?: string;
@@ -1375,6 +1415,11 @@ export type ComponentApi<Name extends string | undefined = string | undefined> =
                             conversationId: string;
                             deletedAt?: number;
                             editedAt?: number;
+                            emoji?: Array<{
+                              id: string;
+                              name: string;
+                              url: string;
+                            }>;
                             linkPreview: null | {
                               description?: string;
                               imageUrl?: string;
@@ -1465,6 +1510,11 @@ export type ComponentApi<Name extends string | undefined = string | undefined> =
                             conversationId: string;
                             deletedAt?: number;
                             editedAt?: number;
+                            emoji?: Array<{
+                              id: string;
+                              name: string;
+                              url: string;
+                            }>;
                             linkPreview: null | {
                               description?: string;
                               imageUrl?: string;
@@ -1549,6 +1599,11 @@ export type ComponentApi<Name extends string | undefined = string | undefined> =
                             conversationId: string;
                             deletedAt?: number;
                             editedAt?: number;
+                            emoji?: Array<{
+                              id: string;
+                              name: string;
+                              url: string;
+                            }>;
                             linkPreview: null | {
                               description?: string;
                               imageUrl?: string;
@@ -1632,6 +1687,11 @@ export type ComponentApi<Name extends string | undefined = string | undefined> =
                             conversationId: string;
                             deletedAt?: number;
                             editedAt?: number;
+                            emoji?: Array<{
+                              id: string;
+                              name: string;
+                              url: string;
+                            }>;
                             linkPreview: null | {
                               description?: string;
                               imageUrl?: string;
@@ -1705,6 +1765,11 @@ export type ComponentApi<Name extends string | undefined = string | undefined> =
                             conversationId: string;
                             deletedAt?: number;
                             editedAt?: number;
+                            emoji?: Array<{
+                              id: string;
+                              name: string;
+                              url: string;
+                            }>;
                             linkPreview: null | {
                               description?: string;
                               imageUrl?: string;
@@ -1843,6 +1908,7 @@ export type ComponentApi<Name extends string | undefined = string | undefined> =
                   conversationId: string;
                   deletedAt?: number;
                   editedAt?: number;
+                  emoji?: Array<{ id: string; name: string; url: string }>;
                   linkPreview: null | {
                     description?: string;
                     imageUrl?: string;
@@ -1946,6 +2012,7 @@ export type ComponentApi<Name extends string | undefined = string | undefined> =
                   conversationId: string;
                   deletedAt?: number;
                   editedAt?: number;
+                  emoji?: Array<{ id: string; name: string; url: string }>;
                   linkPreview: null | {
                     description?: string;
                     imageUrl?: string;
@@ -2177,6 +2244,7 @@ export type ComponentApi<Name extends string | undefined = string | undefined> =
                   conversationId: string;
                   deletedAt?: number;
                   editedAt?: number;
+                  emoji?: Array<{ id: string; name: string; url: string }>;
                   linkPreview: null | {
                     description?: string;
                     imageUrl?: string;
@@ -2247,6 +2315,7 @@ export type ComponentApi<Name extends string | undefined = string | undefined> =
                   conversationId: string;
                   deletedAt?: number;
                   editedAt?: number;
+                  emoji?: Array<{ id: string; name: string; url: string }>;
                   linkPreview: null | {
                     description?: string;
                     imageUrl?: string;
@@ -2373,6 +2442,7 @@ export type ComponentApi<Name extends string | undefined = string | undefined> =
                     conversationId: string;
                     deletedAt?: number;
                     editedAt?: number;
+                    emoji?: Array<{ id: string; name: string; url: string }>;
                     linkPreview: null | {
                       description?: string;
                       imageUrl?: string;
@@ -2480,6 +2550,7 @@ export type ComponentApi<Name extends string | undefined = string | undefined> =
                   conversationId: string;
                   deletedAt?: number;
                   editedAt?: number;
+                  emoji?: Array<{ id: string; name: string; url: string }>;
                   linkPreview: null | {
                     description?: string;
                     imageUrl?: string;
@@ -2552,6 +2623,7 @@ export type ComponentApi<Name extends string | undefined = string | undefined> =
                   conversationId: string;
                   deletedAt?: number;
                   editedAt?: number;
+                  emoji?: Array<{ id: string; name: string; url: string }>;
                   linkPreview: null | {
                     description?: string;
                     imageUrl?: string;
@@ -3038,6 +3110,7 @@ export type ComponentApi<Name extends string | undefined = string | undefined> =
                 conversationId: string;
                 deletedAt?: number;
                 editedAt?: number;
+                emoji?: Array<{ id: string; name: string; url: string }>;
                 linkPreview: null | {
                   description?: string;
                   imageUrl?: string;
@@ -3200,6 +3273,11 @@ export type ComponentApi<Name extends string | undefined = string | undefined> =
                         conversationId: string;
                         deletedAt?: number;
                         editedAt?: number;
+                        emoji?: Array<{
+                          id: string;
+                          name: string;
+                          url: string;
+                        }>;
                         linkPreview: null | {
                           description?: string;
                           imageUrl?: string;
@@ -3285,6 +3363,11 @@ export type ComponentApi<Name extends string | undefined = string | undefined> =
                         conversationId: string;
                         deletedAt?: number;
                         editedAt?: number;
+                        emoji?: Array<{
+                          id: string;
+                          name: string;
+                          url: string;
+                        }>;
                         linkPreview: null | {
                           description?: string;
                           imageUrl?: string;
@@ -3379,6 +3462,11 @@ export type ComponentApi<Name extends string | undefined = string | undefined> =
                         conversationId: string;
                         deletedAt?: number;
                         editedAt?: number;
+                        emoji?: Array<{
+                          id: string;
+                          name: string;
+                          url: string;
+                        }>;
                         linkPreview: null | {
                           description?: string;
                           imageUrl?: string;
@@ -3467,6 +3555,11 @@ export type ComponentApi<Name extends string | undefined = string | undefined> =
                         conversationId: string;
                         deletedAt?: number;
                         editedAt?: number;
+                        emoji?: Array<{
+                          id: string;
+                          name: string;
+                          url: string;
+                        }>;
                         linkPreview: null | {
                           description?: string;
                           imageUrl?: string;
@@ -3554,6 +3647,11 @@ export type ComponentApi<Name extends string | undefined = string | undefined> =
                         conversationId: string;
                         deletedAt?: number;
                         editedAt?: number;
+                        emoji?: Array<{
+                          id: string;
+                          name: string;
+                          url: string;
+                        }>;
                         linkPreview: null | {
                           description?: string;
                           imageUrl?: string;
@@ -3624,6 +3722,11 @@ export type ComponentApi<Name extends string | undefined = string | undefined> =
                         conversationId: string;
                         deletedAt?: number;
                         editedAt?: number;
+                        emoji?: Array<{
+                          id: string;
+                          name: string;
+                          url: string;
+                        }>;
                         linkPreview: null | {
                           description?: string;
                           imageUrl?: string;
@@ -3716,6 +3819,11 @@ export type ComponentApi<Name extends string | undefined = string | undefined> =
                           conversationId: string;
                           deletedAt?: number;
                           editedAt?: number;
+                          emoji?: Array<{
+                            id: string;
+                            name: string;
+                            url: string;
+                          }>;
                           linkPreview: null | {
                             description?: string;
                             imageUrl?: string;
@@ -3794,6 +3902,11 @@ export type ComponentApi<Name extends string | undefined = string | undefined> =
                           conversationId: string;
                           deletedAt?: number;
                           editedAt?: number;
+                          emoji?: Array<{
+                            id: string;
+                            name: string;
+                            url: string;
+                          }>;
                           linkPreview: null | {
                             description?: string;
                             imageUrl?: string;
@@ -3881,6 +3994,11 @@ export type ComponentApi<Name extends string | undefined = string | undefined> =
                           conversationId: string;
                           deletedAt?: number;
                           editedAt?: number;
+                          emoji?: Array<{
+                            id: string;
+                            name: string;
+                            url: string;
+                          }>;
                           linkPreview: null | {
                             description?: string;
                             imageUrl?: string;
@@ -3962,6 +4080,11 @@ export type ComponentApi<Name extends string | undefined = string | undefined> =
                           conversationId: string;
                           deletedAt?: number;
                           editedAt?: number;
+                          emoji?: Array<{
+                            id: string;
+                            name: string;
+                            url: string;
+                          }>;
                           linkPreview: null | {
                             description?: string;
                             imageUrl?: string;
@@ -4042,6 +4165,11 @@ export type ComponentApi<Name extends string | undefined = string | undefined> =
                           conversationId: string;
                           deletedAt?: number;
                           editedAt?: number;
+                          emoji?: Array<{
+                            id: string;
+                            name: string;
+                            url: string;
+                          }>;
                           linkPreview: null | {
                             description?: string;
                             imageUrl?: string;
@@ -4112,6 +4240,11 @@ export type ComponentApi<Name extends string | undefined = string | undefined> =
                           conversationId: string;
                           deletedAt?: number;
                           editedAt?: number;
+                          emoji?: Array<{
+                            id: string;
+                            name: string;
+                            url: string;
+                          }>;
                           linkPreview: null | {
                             description?: string;
                             imageUrl?: string;
@@ -4247,6 +4380,7 @@ export type ComponentApi<Name extends string | undefined = string | undefined> =
                 conversationId: string;
                 deletedAt?: number;
                 editedAt?: number;
+                emoji?: Array<{ id: string; name: string; url: string }>;
                 linkPreview: null | {
                   description?: string;
                   imageUrl?: string;
@@ -4350,6 +4484,7 @@ export type ComponentApi<Name extends string | undefined = string | undefined> =
                 conversationId: string;
                 deletedAt?: number;
                 editedAt?: number;
+                emoji?: Array<{ id: string; name: string; url: string }>;
                 linkPreview: null | {
                   description?: string;
                   imageUrl?: string;
@@ -4581,6 +4716,7 @@ export type ComponentApi<Name extends string | undefined = string | undefined> =
                 conversationId: string;
                 deletedAt?: number;
                 editedAt?: number;
+                emoji?: Array<{ id: string; name: string; url: string }>;
                 linkPreview: null | {
                   description?: string;
                   imageUrl?: string;
@@ -4651,6 +4787,7 @@ export type ComponentApi<Name extends string | undefined = string | undefined> =
                 conversationId: string;
                 deletedAt?: number;
                 editedAt?: number;
+                emoji?: Array<{ id: string; name: string; url: string }>;
                 linkPreview: null | {
                   description?: string;
                   imageUrl?: string;
@@ -4777,6 +4914,7 @@ export type ComponentApi<Name extends string | undefined = string | undefined> =
                   conversationId: string;
                   deletedAt?: number;
                   editedAt?: number;
+                  emoji?: Array<{ id: string; name: string; url: string }>;
                   linkPreview: null | {
                     description?: string;
                     imageUrl?: string;
@@ -4884,6 +5022,7 @@ export type ComponentApi<Name extends string | undefined = string | undefined> =
                 conversationId: string;
                 deletedAt?: number;
                 editedAt?: number;
+                emoji?: Array<{ id: string; name: string; url: string }>;
                 linkPreview: null | {
                   description?: string;
                   imageUrl?: string;
@@ -4956,6 +5095,7 @@ export type ComponentApi<Name extends string | undefined = string | undefined> =
                 conversationId: string;
                 deletedAt?: number;
                 editedAt?: number;
+                emoji?: Array<{ id: string; name: string; url: string }>;
                 linkPreview: null | {
                   description?: string;
                   imageUrl?: string;

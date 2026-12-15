@@ -6,7 +6,7 @@ import {
 import { v } from "convex/values";
 
 import { activitySighting } from "./activityShapes.ts";
-import { customEmojiRef, quickReaction } from "./emojiShapes.ts";
+import { customEmojiRef, messageEmoji, quickReaction } from "./emojiShapes.ts";
 import { decentralizedConvexPackage } from "./metadata.ts";
 import { queries } from "./queries.ts";
 import {
@@ -66,12 +66,15 @@ export const messagesProtocol = definePluginProtocol({
      * the thread come back with `threadOnly`.
      * `mentions` names who the body @mentions by the name after each `@`;
      * any not in the group or channel, or not in the body, is left out.
+     * `emoji` names the custom emoji the body writes as `:name:`; any not
+     * in the body, or past `MAX_MESSAGE_EMOJI`, is left out.
      */
     send: defineOperation({
       args: v.object({
         attachments: v.array(attachment),
         body: v.string(),
         conversationId: v.string(),
+        emoji: v.optional(v.array(messageEmoji)),
         mentions: v.optional(v.array(mention)),
         messageId: v.string(),
         threadId: v.optional(v.string()),
@@ -88,6 +91,7 @@ export const messagesProtocol = definePluginProtocol({
       args: v.object({
         body: v.string(),
         conversationId: v.string(),
+        emoji: v.optional(v.array(messageEmoji)),
         mentions: v.optional(v.array(mention)),
         messageId: v.string(),
       }),

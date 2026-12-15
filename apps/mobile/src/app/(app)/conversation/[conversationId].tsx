@@ -274,6 +274,7 @@ function Conversation({
         ref={composer}
         draftId={conversationId}
         mentionable={mentionableIn(conversation, address, profileOf)}
+        space={spaceOf(conversation)}
         report={report}
         onChangeText={typing.report}
         replyingTo={replies.replyingTo}

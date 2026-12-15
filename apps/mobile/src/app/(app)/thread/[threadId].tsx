@@ -261,6 +261,7 @@ function Thread({
           placeholder="Reply"
           edit={editing}
           mentionable={mentionableIn(conversation, address, profileOf)}
+          space={spaceOf(conversation)}
           report={report}
           onChangeText={typing.report}
           onSend={(draft) => {

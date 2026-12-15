@@ -58,12 +58,15 @@ struct Span: Equatable {
   let style: Style?
   let url: String?
   let accountId: String?
+  /// A custom emoji's image, drawn in place of `text` (its `:name:`).
+  let imageUrl: URL?
 
   init(_ json: JSON) {
     text = json.str("text")
     style = json.string("style").flatMap(Style.init(rawValue:))
     url = json.string("url")
     accountId = json.string("accountId")
+    imageUrl = json.string("imageUrl").flatMap(URL.init(string:))
   }
 
   init(text: String) {
@@ -71,6 +74,7 @@ struct Span: Equatable {
     style = nil
     url = nil
     accountId = nil
+    imageUrl = nil
   }
 }
 

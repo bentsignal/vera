@@ -8,7 +8,7 @@ package chat.vera.messagelist
 const val CONTRACT_VERSION = 1
 val ROW_KINDS = listOf("message", "header", "notice", "typing", "custom")
 val BLOCK_TYPES = listOf("text", "media", "file", "linkCard", "quote", "deleted")
-val FEATURES = listOf("benchFling", "lift", "liftHandoff", "composerLayout", "uploadPie")
+val FEATURES = listOf("benchFling", "lift", "liftHandoff", "composerLayout", "uploadPie", "inlineEmoji")
 
 data class Person(
   val id: String,
@@ -22,6 +22,8 @@ data class Span(
   val style: String?,
   val url: String?,
   val accountId: String?,
+  /** A custom emoji's image, drawn in place of `text` (its `:name:`). */
+  val imageUrl: String? = null,
 )
 
 data class Reaction(

@@ -1,13 +1,12 @@
 # Custom emoji (#167)
 
 People add their own emoji (usable anywhere) and space owners add a
-space's emoji (usable in that space's channels). First for reactions;
-message text follows in its own PR.
+space's emoji (usable in that space's channels), in reactions and in
+message text.
 
-Status: built on #166 (the emoji sheet and editable quick row) for
-reactions; message text is the follow-up below. Open questions sent to
-Shawn, built with the defaults until he says otherwise: message text in
-its own PR, and removed emoji stay in reactions already made.
+Status: built on #166 (the emoji sheet and editable quick row). Shawn
+asked for message text in this PR after trying reactions, with ways in
+to try out (below). Removed emoji stay in reactions already made.
 
 ## Where they live and how they federate
 
@@ -93,9 +92,24 @@ a binary without it takes an image only if it's already within 256 KB),
 and Android chips draw image reactions. Both compatible: "yes,
 compatible".
 
-## Message text (follow-up PR)
+## Message text
 
-Body keeps `:name:`; the message carries `emoji: [{ name, id, url }]`,
-kept by the PDS only for names in the body, the way `mentions` work.
-Older apps show `:name:`. Needs inline images in native text on iOS and
-Android and `:` suggestions in the composer, so it's a PR of its own.
+- The body keeps `:name:`; `send` and `editMessage` take
+  `emoji: [{ id, name, url }]`, which the PDS keeps only for names the
+  body writes, once each, at most `MAX_MESSAGE_EMOJI` (30), with a valid
+  ID and https image (`messageEmojiIn`). Messages come back with `emoji`.
+  Like reactions, any custom emoji may be named: the app offers only
+  yours and, in a channel, its space's.
+- The app names them at send (and on saving an edit) from the `:name:`s
+  in the text (`usedEmoji`), yours first when a space has the same name.
+- Ways in, to try: typing `:` and two letters offers matching emoji in a
+  row over the field (custom first, then Unicode); and a face button in
+  the field, left of send, opens the emoji sheet to put one in at the
+  cursor. The field shows `:name:`; the image shows once sent.
+- Native: a text span can carry `imageUrl`, drawn in place of its
+  `:name:` at about the text's size (iOS an `NSTextAttachment`, Android a
+  `ReplacementSpan`), loading once and redrawing. Only custom emoji (up to
+  three, with or without Unicode ones) are drawn large, like jumbo emoji.
+  Binaries report `inlineEmoji`; on older ones the `:name:` shows and the
+  message isn't drawn large.
+- Previews, pushes, and quotes show `:name:`.

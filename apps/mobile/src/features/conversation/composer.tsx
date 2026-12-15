@@ -1,5 +1,4 @@
-import type { ReactNode, RefObject } from "react";
-import { useRef, useState } from "react";
+import type { ReactNode } from "react";
 import { Platform, StyleSheet, TextInput, View } from "react-native";
 import { useReanimatedKeyboardAnimation } from "react-native-keyboard-controller";
 import Animated, {
@@ -12,7 +11,6 @@ import { withUniwind } from "uniwind";
 
 import type { ComposerReport } from "./composer-height";
 import type { ComposerProps } from "./composer-props";
-import type { MentionCandidate } from "./mention-text";
 import { GesturePressable } from "~/components/gesture-pressable";
 import { SymbolIcon } from "~/components/symbol-icon";
 import { useSendProbe } from "~/features/dev/send-timing";
@@ -21,21 +19,20 @@ import { cn } from "~/lib/cn";
 import { PASTE_IMAGES_NATIVE_ID } from "~/lib/paste-images";
 import { AttachMenu } from "./attach-menu";
 import { useComposerCommit } from "./composer-commit";
+import { reportedChanges, useDraft } from "./composer-draft";
 import { useComposerInput } from "./composer-input";
 import { composerSubmission } from "./composer-submission";
-import { readDraft, saveDraftText } from "./drafts";
+import { EmojiButton, withEmojiButton } from "./emoji-button";
+import { Suggestions } from "./emoji-suggestions";
 import { GlassField, useFieldGlass } from "./field-glass";
 import { SEND, useFieldText } from "./field-text";
 import { FieldTop } from "./field-top";
-import { MentionPicker } from "./mention-picker";
 import { canSendNow } from "./use-editing";
-import { useMentions } from "./use-mentions";
+import { useEmojiEntry } from "./use-emoji-entry";
 
 const StyledTextInput = withUniwind(TextInput);
 /** Every control in the composer shares this height so they line up. */
 const CONTROL = 40;
-/** How long after a send the keyboard may still apply an autocorrection. */
-const AUTOCORRECT_WINDOW_MS = 1000;
 /**
  * On iOS the controls sit this far from the screen's sides and, on phones
  * with a home indicator, its bottom, like Messages: low and inside the
@@ -124,92 +121,6 @@ function useSides() {
   }));
 }
 
-/**
- * What the composer reports of the field's changes. While editing, every
- * change reports an empty field: an edit isn't a new message on its way,
- * so it never shows as typing, and it stops any typing the draft started.
- */
-function reportedChanges(
-  onChangeText: ((text: string, sent: boolean) => void) | undefined,
-  editing: boolean,
-) {
-  if (!editing || onChangeText === undefined) return onChangeText;
-  return (_text: string, sent: boolean) => onChangeText("", sent);
-}
-
-/**
- * The text being typed and who it @mentions, emptied by `sent`, and kept as
- * a draft on this device (see `drafts.ts`). A new `draftKey` (an edit's,
- * or back from one) shows that draft instead.
- */
-function useDraft(
-  draftKey: string,
-  input: RefObject<TextInput | null>,
-  onChangeText: ((text: string, sent: boolean) => void) | undefined,
-  mentionable: readonly MentionCandidate[] | undefined,
-) {
-  const [written, setDraft] = useState(() => ({
-    text: readDraft(draftKey).text,
-    clear: 0,
-  }));
-  const { text: draft, clear } = written;
-  const [shownKey, setShownKey] = useState(draftKey);
-  if (shownKey !== draftKey) {
-    setShownKey(draftKey);
-    setDraft({ text: readDraft(draftKey).text, clear });
-  }
-  const mention = useMentions(draft, mentionable, draftKey, input);
-  /** When the field was last emptied by sending, until something is typed. */
-  const sentAt = useRef<number | null>(null);
-
-  function show(text: string, sent = false) {
-    setDraft((current) => ({ text, clear: current.clear + (sent ? 1 : 0) }));
-    saveDraftText(draftKey, text);
-    onChangeText?.(text, sent);
-  }
-
-  function change(text: string, sent = false) {
-    // Sending while iOS still offers an autocorrection for the last word
-    // (tapping send rather than space) lets the keyboard apply it after the
-    // field has cleared, putting that word back. Typing adds a letter at a
-    // time, so a whole word landing in the empty field just after a send
-    // is the keyboard's, and the field stays empty.
-    if (
-      sentAt.current !== null &&
-      text.length > 1 &&
-      Date.now() - sentAt.current < AUTOCORRECT_WINDOW_MS
-    ) {
-      input.current?.clear();
-      return;
-    }
-    if (text !== "") sentAt.current = null;
-    show(mention.edited(text), sent);
-  }
-
-  return {
-    clear,
-    change,
-    draft,
-    mention,
-    pick: (person: MentionCandidate) => {
-      const text = mention.pick(person);
-      if (text !== null) show(text);
-    },
-    /** Empties the field, returning who the sent text mentions. */
-    sent: (text: string) => {
-      const mentions = mention.take(text);
-      change("", true);
-      sentAt.current = Date.now();
-      return mentions;
-    },
-    /**
-     * Who the saved edit mentions. The field then goes back to the draft
-     * (a new `draftKey`), so it isn't emptied.
-     */
-    saved: (text: string) => mention.take(text),
-  };
-}
-
 /** What the composer can be asked to do. */
 export interface ComposerHandle {
   /** Puts the cursor in the field, bringing the keyboard up. */
@@ -280,11 +191,12 @@ export function Composer({
   replyingTo,
   onCancelReply,
   edit,
+  emoji,
   placeholder = "Message",
 }: ComposerProps) {
   const input = useComposerInput(ref, onPaste);
   const editing = edit?.editing;
-  const { draft, clear, change, mention, pick, sent, saved } = useDraft(
+  const { draft, clear, change, mention, pick, put, sent, saved } = useDraft(
     editing === undefined || edit === undefined ? draftKey : edit.editDraftKey,
     input,
     reportedChanges(onChangeText, editing !== undefined),
@@ -297,6 +209,7 @@ export function Composer({
     staged.map((file) => file.id),
   );
   const fieldText = useFieldText(draft);
+  const entry = useEmojiEntry(draft, mention.cursor, emoji, { input, put });
   const canSend = canSendNow(draft, staged, editing);
   const saves = editing !== undefined;
   const hint = staged.length > 0 || saves ? "Add a message" : placeholder;
@@ -311,13 +224,7 @@ export function Composer({
 
   return (
     <View>
-      {mention.people.length > 0 && (
-        <MentionPicker
-          people={mention.people}
-          inset={Platform.OS === "ios" ? IOS_TYPING_EDGE : ANDROID_EDGE}
-          onPick={pick}
-        />
-      )}
+      <Suggestions people={mention.people} onMention={pick} entry={entry} />
       <ComposerLayout
         owner={report.sendCommit.owner}
         sequence={submission.sequence}
@@ -350,8 +257,15 @@ export function Composer({
               textContentType="none"
               className="text-body text-foreground pl-4"
               {...fieldText}
+              style={withEmojiButton(fieldText.style, emoji !== undefined)}
               placeholderTextColorClassName="accent-muted"
               cursorColorClassName="accent-accent"
+            />
+            <EmojiButton
+              shown={emoji !== undefined}
+              control={CONTROL}
+              beside={canSend}
+              onPress={entry.open}
             />
             <SendButton visible={canSend} saves={saves} onPress={send} />
           </GlassField>

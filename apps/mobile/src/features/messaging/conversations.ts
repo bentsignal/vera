@@ -35,6 +35,7 @@ export function toMessage(
     linkPreview: message.linkPreview ?? undefined,
     linkPreviews: message.linkPreviews,
     mentions: message.mentions,
+    emoji: message.emoji,
     // A deleted message's reactions went with it (others' PDSs may still
     // have some).
     reactions:

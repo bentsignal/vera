@@ -9,7 +9,7 @@ public class MessageListModule: Module {
   static let blockTypes = ["text", "media", "file", "linkCard", "quote", "deleted"]
   /// What this binary does beyond version 1's basics (contract.ts,
   /// `NativeSupport.features`).
-  static let features = ["lift", "customRows", "benchFling", "uploadPie"]
+  static let features = ["lift", "customRows", "benchFling", "uploadPie", "inlineEmoji"]
 
   public func definition() -> ModuleDefinition {
     let composerReady = ComposerMounts.prepare(context: appContext)

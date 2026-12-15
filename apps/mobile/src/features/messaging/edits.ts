@@ -1,5 +1,6 @@
 import type {
   Mention,
+  MessageEmoji,
   Message as PdsMessage,
   Quote,
 } from "@decentralized-convex/messages";
@@ -126,6 +127,7 @@ interface EditArgs {
   body: string;
   conversationId: string;
   mentions?: Mention[];
+  emoji?: MessageEmoji[];
   messageId: string;
 }
 
@@ -144,6 +146,7 @@ function showEdit(store: Store, args: EditArgs) {
         linkPreview: linkPreviews?.[0]?.preview ?? null,
         linkPreviews,
         mentions: args.mentions?.length === 0 ? undefined : args.mentions,
+        emoji: args.emoji,
       };
     },
     messageId: args.messageId,
@@ -280,9 +283,20 @@ export function useMessageEdits(conversationId: string) {
     }),
   );
   return {
-    edit: (messageId: string, body: string, mentions: readonly Mention[]) => {
+    edit: (
+      messageId: string,
+      body: string,
+      mentions: readonly Mention[],
+      emoji: readonly MessageEmoji[] | undefined,
+    ) => {
       edit.mutate(
-        { body, conversationId, mentions: [...mentions], messageId },
+        {
+          body,
+          conversationId,
+          emoji: emoji === undefined ? undefined : [...emoji],
+          mentions: [...mentions],
+          messageId,
+        },
         {
           onError: () =>
             Alert.alert("Couldn't Edit Message", "Try again in a moment."),

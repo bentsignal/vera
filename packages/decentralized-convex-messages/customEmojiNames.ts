@@ -55,6 +55,31 @@ export function validEmojiUrl(url: string) {
   }
 }
 
+/** The most custom emoji one message's text names. */
+export const MAX_MESSAGE_EMOJI = 30;
+
+/**
+ * The custom emoji a message keeps: properly named ones its body writes
+ * as `:name:`, once each, and none past `MAX_MESSAGE_EMOJI`. Undefined
+ * when none are left. Like a reaction's, any custom emoji may be used: the
+ * app offers only the ones that belong.
+ */
+export function messageEmojiIn<
+  Emoji extends { id: string; name: string; url: string },
+>(body: string, emoji: readonly Emoji[] | undefined) {
+  if (emoji === undefined) return undefined;
+  const seen = new Set<string>();
+  const kept = emoji.filter((each) => {
+    if (seen.has(each.name) || !CUSTOM_EMOJI_NAME.test(each.name)) {
+      return false;
+    }
+    seen.add(each.name);
+    return body.includes(customEmojiText(each.name)) && validCustomRef(each);
+  });
+  const capped = kept.slice(0, MAX_MESSAGE_EMOJI);
+  return capped.length > 0 ? capped : undefined;
+}
+
 /** Whether a reaction's `custom` names a custom emoji properly. */
 export function validCustomRef(custom: { id: string; url: string }) {
   const owner = customEmojiOwner(custom.id);

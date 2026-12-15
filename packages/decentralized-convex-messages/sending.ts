@@ -4,6 +4,7 @@ import type { Doc } from "./_generated/dataModel.js";
 import type { MutationCtx } from "./_generated/server.js";
 import type { messagesProtocol } from "./protocol.ts";
 import { internal } from "./_generated/api.js";
+import { messageEmojiIn } from "./customEmojiNames.ts";
 import { scheduleBump } from "./inboxOrder.ts";
 import { cardsForMessage, GIVE_UP_AFTER_MS } from "./linkCache.ts";
 import { previewedUrls } from "./links.ts";
@@ -79,6 +80,7 @@ export async function send(
       authorName,
       body,
       conversationId: args.conversationId,
+      emoji: messageEmojiIn(body, args.emoji),
       mentions: await validMentions(ctx, access, self, body, args.mentions),
       messageId: args.messageId,
       reply,
@@ -113,6 +115,7 @@ export async function storeMessage(
     | "authorName"
     | "body"
     | "conversationId"
+    | "emoji"
     | "mentions"
     | "messageId"
   > & { readonly reply: Awaited<ReturnType<typeof replyTo>> | undefined },

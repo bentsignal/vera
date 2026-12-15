@@ -1,7 +1,7 @@
 import type { Infer } from "convex/values";
 import { v } from "convex/values";
 
-import { customEmojiRef } from "./emojiShapes.ts";
+import { customEmojiRef, messageEmoji } from "./emojiShapes.ts";
 
 // The values the messages operations take and return.
 
@@ -151,6 +151,11 @@ export const message = v.object({
    * link through `linkPreview`).
    */
   linkPreviews: v.optional(v.array(linkCard)),
+  /**
+   * The custom emoji its body writes as `:name:` (absent when none, and
+   * from older PDSs).
+   */
+  emoji: v.optional(v.array(messageEmoji)),
   /** Who it @mentions (absent when nobody, and from older PDSs). */
   mentions: v.optional(v.array(mention)),
   messageId: v.string(),

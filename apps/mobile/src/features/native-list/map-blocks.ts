@@ -25,6 +25,7 @@ import { linkCardsOf, visibleBody } from "../conversation/message-text.ts";
 import { quoteText } from "../conversation/reply-parts.ts";
 import { pickedOf } from "../emoji-picker/custom-emoji.ts";
 import { attachmentPart, parsePart } from "../messaging/reaction-part.ts";
+import { emojiPieces, withEmojiAsOne } from "./emoji-spans.ts";
 import { isJumbo } from "./jumbo.ts";
 
 // A message's parts as the native list's blocks (see contract.ts), in the
@@ -97,16 +98,21 @@ export function reactionsFor(
     );
 }
 
-/** Text with its @mentions and links as spans. */
-export function spansOf(text: string, mentions: Message["mentions"]) {
+/**
+ * Text with its @mentions, links, and custom emoji as spans. A custom
+ * emoji's span keeps its `:name:`, which a build that can't draw its
+ * image shows instead.
+ */
+export function spansOf(
+  text: string,
+  mentions: Message["mentions"],
+  emoji?: Message["emoji"],
+) {
   const spans = new Array<Span>();
   function plain(from: number, to: number) {
     for (const part of textParts(text.slice(from, to))) {
-      spans.push(
-        part.url === undefined
-          ? { text: part.text }
-          : { style: "link", text: part.text, url: part.url },
-      );
+      if (part.url === undefined) spans.push(...emojiPieces(part.text, emoji));
+      else spans.push({ style: "link", text: part.text, url: part.url });
     }
   }
   let at = 0;
@@ -245,9 +251,9 @@ function textBlocks(message: Message) {
   if (body === undefined) return [];
   return [
     {
-      jumbo: isJumbo(body) ? true : undefined,
+      jumbo: isJumbo(withEmojiAsOne(body, message.emoji)) ? true : undefined,
       part: "message",
-      spans: spansOf(body, message.mentions),
+      spans: spansOf(body, message.mentions, message.emoji),
       type: "text",
     },
   ] satisfies Block[];

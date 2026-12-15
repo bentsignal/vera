@@ -1,6 +1,7 @@
 import { defineSchema, defineTable } from "convex/server";
 import { v } from "convex/values";
 
+import { messageEmoji } from "./emojiShapes.ts";
 import { emojiTables } from "./emojiTables.ts";
 import {
   alertLevel,
@@ -143,6 +144,8 @@ export default defineSchema({
     linkPreview: v.optional(linkPreview),
     linkPreviews: v.optional(v.array(linkCard)),
     mentions: v.optional(v.array(mention)),
+    // The custom emoji its body writes as `:name:` (see `message`).
+    emoji: v.optional(v.array(messageEmoji)),
     messageId: v.string(),
     // Who it counts as @mentioning because it says their name or a keyword
     // (see `noteWords`), set once its push works that out. Only for this

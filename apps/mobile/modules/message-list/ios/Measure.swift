@@ -382,6 +382,11 @@ struct Measurer {
         attributes[.spanIndex] = index
       case nil: break
       }
+      if let url = span.imageUrl, let font = attributes[.font] as? UIFont {
+        attributes[.attachment] = InlineEmojiAttachment(url: url, font: font)
+        result.append(NSAttributedString(string: "\u{FFFC}", attributes: attributes))
+        continue
+      }
       result.append(NSAttributedString(string: span.text, attributes: attributes))
     }
     return result
