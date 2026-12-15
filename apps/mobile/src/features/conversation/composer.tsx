@@ -265,10 +265,7 @@ export function Composer({
                 placeholderTextColorClassName="accent-muted"
                 cursorColorClassName="accent-accent"
               />
-              <FieldEmoji
-                field={PASTE_IMAGES_NATIVE_ID}
-                emoji={emoji?.offered}
-              />
+              <FieldEmoji emoji={emoji?.offered} />
               <EmojiButton
                 place={place}
                 sending={canSend}
