@@ -1,0 +1,67 @@
+// Custom emoji: names, IDs, and limits, as plain functions apps share
+// with the PDS (see customEmoji.ts).
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+
+/** A custom emoji's name: lowercase letters, digits, and `_`. */
+export const CUSTOM_EMOJI_NAME = /^[a-z0-9_]{2,32}$/;
+
+/** The most custom emoji one account keeps. */
+export const MAX_ACCOUNT_EMOJI = 50;
+/** The most custom emoji one space keeps. */
+export const MAX_SPACE_EMOJI = 100;
+/** The longest image address a custom emoji takes. */
+export const MAX_EMOJI_URL_LENGTH = 2048;
+
+/**
+ * The ID of a custom emoji: whose it is (an account's address or a
+ * space's ID), then a random UUID, so apps can make one before the PDS
+ * answers and anyone can tell whose set it's from.
+ */
+export function customEmojiId(owner: string, uuid: string) {
+  return `${owner}/${uuid}`;
+}
+
+/** Whose a custom emoji is: an account's address or a space's ID. */
+export function customEmojiOwner(id: string) {
+  const slash = id.lastIndexOf("/");
+  const owner = id.slice(0, slash);
+  return slash > 0 && UUID.test(id.slice(slash + 1)) ? owner : null;
+}
+
+/** Whether a custom emoji's owner is a space (or else an account). */
+export function isSpaceOwner(owner: string) {
+  return owner.startsWith("space:");
+}
+
+/** How a custom emoji is written in text: `:name:`. */
+export function customEmojiText(name: string) {
+  return `:${name}:`;
+}
+
+/** The name in `:name:`, or null. */
+export function customEmojiName(text: string) {
+  const name = /^:(.*):$/.exec(text)?.[1];
+  return name !== undefined && CUSTOM_EMOJI_NAME.test(name) ? name : null;
+}
+
+/** An https address without whitespace, as a custom emoji's image. */
+export function validEmojiUrl(url: string) {
+  if (url.length > MAX_EMOJI_URL_LENGTH || /\s/.test(url)) return false;
+  try {
+    return new URL(url).protocol === "https:";
+  } catch {
+    return false;
+  }
+}
+
+/** Whether a reaction's `custom` names a custom emoji properly. */
+export function validCustomRef(custom: { id: string; url: string }) {
+  const owner = customEmojiOwner(custom.id);
+  return (
+    owner !== null &&
+    owner.length <= 320 &&
+    !/\s/.test(owner) &&
+    validEmojiUrl(custom.url)
+  );
+}

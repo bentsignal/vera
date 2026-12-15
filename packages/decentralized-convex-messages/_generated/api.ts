@@ -21,6 +21,8 @@ import type * as badges from "../badges.js";
 import type * as changes from "../changes.js";
 import type * as chatMessages from "../chatMessages.js";
 import type * as conversations from "../conversations.js";
+import type * as customEmoji from "../customEmoji.js";
+import type * as customEmojiNames from "../customEmojiNames.js";
 import type * as delivery from "../delivery.js";
 import type * as dispatcher from "../dispatcher.js";
 import type * as editing from "../editing.js";
@@ -98,6 +100,8 @@ const fullApi: ApiFromModules<{
   changes: typeof changes;
   chatMessages: typeof chatMessages;
   conversations: typeof conversations;
+  customEmoji: typeof customEmoji;
+  customEmojiNames: typeof customEmojiNames;
   delivery: typeof delivery;
   dispatcher: typeof dispatcher;
   editing: typeof editing;

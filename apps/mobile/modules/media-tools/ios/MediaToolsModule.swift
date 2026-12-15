@@ -80,6 +80,10 @@ public class MediaToolsModule: Module {
       try shrinkImage(options)
     }
 
+    AsyncFunction("shrinkEmojiAsync") { (options: ImageOptions) -> [String: Any] in
+      try shrinkEmoji(options)
+    }
+
     AsyncFunction("previewFileAsync") { (uri: String, promise: Promise) in
       guard let presenter = self.appContext?.utilities?.currentViewController() else {
         promise.resolve(false)

@@ -5,6 +5,7 @@ import type { MutationCtx, QueryCtx } from "./_generated/server.js";
 import type { messagesProtocol } from "./protocol.ts";
 import { internal } from "./_generated/api.js";
 import { markChanged } from "./changes.ts";
+import { customEmojiName, validCustomRef } from "./customEmojiNames.ts";
 import { MAX_LINK_PREVIEWS } from "./links.ts";
 import { fail, memberAddresses, requireAccess } from "./model.ts";
 import {
@@ -33,6 +34,21 @@ export function validEmoji(emoji: string) {
   );
 }
 
+/**
+ * A reaction's emoji: any emoji, or with `custom`, a custom emoji's
+ * `:name:`. The PDS checks its shape, not whose emoji it is or where it
+ * may be used: it speaks for the reacting account, as it does for any
+ * emoji, and apps offer custom emoji only where they belong.
+ */
+export function validReactionEmoji(
+  emoji: string,
+  custom: { id: string; url: string } | undefined,
+) {
+  return custom === undefined
+    ? validEmoji(emoji)
+    : customEmojiName(emoji) !== null && validCustomRef(custom);
+}
+
 /** An index under `max`: an attachment's, or a link preview's. */
 function validIndex(index: number | undefined, max: number) {
   return (
@@ -42,9 +58,14 @@ function validIndex(index: number | undefined, max: number) {
 }
 
 /** A reaction names one part at most (see `reaction`). */
-function requireValidReaction({ attachment, emoji, link }: Args<"react">) {
+function requireValidReaction({
+  attachment,
+  custom,
+  emoji,
+  link,
+}: Args<"react">) {
   if (
-    !validEmoji(emoji) ||
+    !validReactionEmoji(emoji, custom) ||
     !validIndex(attachment, MAX_ATTACHMENTS) ||
     !validIndex(link, MAX_LINK_PREVIEWS) ||
     (attachment !== undefined && link !== undefined)
@@ -85,7 +106,11 @@ export async function react(
     (row) =>
       row.emoji === args.emoji &&
       row.attachment === args.attachment &&
-      row.link === args.link,
+      row.link === args.link &&
+      // An app that doesn't know custom emoji takes one back by its
+      // `:name:` alone.
+      (row.custom?.id === args.custom?.id ||
+        (!args.on && args.custom === undefined)),
   );
   if (!args.on) {
     if (existing === undefined) return null;
@@ -100,6 +125,10 @@ export async function react(
     accountId: self,
     attachment: args.attachment,
     conversationId: args.conversationId,
+    custom:
+      args.custom === undefined
+        ? undefined
+        : { id: args.custom.id, url: args.custom.url },
     emoji: args.emoji,
     link: args.link,
     messageId: args.messageId,
@@ -134,12 +163,13 @@ export async function react(
 function shownReaction({
   accountId,
   attachment,
+  custom,
   emoji,
   link,
   messageId,
   reactedAt,
 }: Doc<"reactions">) {
-  return { accountId, attachment, emoji, link, messageId, reactedAt };
+  return { accountId, attachment, custom, emoji, link, messageId, reactedAt };
 }
 
 /** Reactions stored here to the given messages. */

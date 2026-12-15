@@ -8,13 +8,16 @@ import {
   uploadSettlement,
 } from "../upload-check";
 import {
+  emojiContentType,
   localAccountId,
   MAX_UPLOAD_BYTES,
+  maxUploadBytes,
   UPLOAD_WINDOW_MS,
   uploadContentType,
   uploadExtension,
   uploadOversize,
   uploadRefusal,
+  uploadTooBig,
 } from "../upload-limits";
 import { internal } from "./_generated/api";
 import {
@@ -38,6 +41,8 @@ import { requireEnvironment } from "./lib";
 // bigger than the limit.
 
 const kind = v.union(v.literal("image"), v.literal("video"), v.literal("file"));
+/** A custom emoji's image, held to its own limit (upload-limits.ts). */
+const purpose = v.optional(v.literal("emoji"));
 
 async function requireLocalAccount(ctx: ActionCtx | MutationCtx) {
   const identity = await ctx.auth.getUserIdentity();
@@ -55,18 +60,24 @@ async function requireLocalAccount(ctx: ActionCtx | MutationCtx) {
 }
 
 /**
- * Where and how the app should upload one attachment. `size` is the file's
- * length in bytes, or 0 when the app doesn't know it.
+ * Where and how the app should upload one attachment, or with `purpose:
+ * "emoji"`, a custom emoji's image (an image, at most `MAX_EMOJI_BYTES`).
+ * `size` is the file's length in bytes, or 0 when the app doesn't know it.
  */
 export const createUpload = action({
   args: {
     kind,
     mimeType: v.string(),
     name: v.string(),
+    purpose,
     size: v.number(),
   },
   handler: async (ctx, args) => {
     const accountId = await requireLocalAccount(ctx);
+    const contentType = uploadContentType(args.mimeType);
+    if (args.purpose === "emoji" && !emojiContentType(contentType)) {
+      throw new ConvexError({ code: "UPLOAD_NOT_IMAGE" });
+    }
     const storage = bunnyStorageConfig();
     const path =
       storage === null
@@ -75,6 +86,7 @@ export const createUpload = action({
     await ctx.runMutation(internal.files.reserve, {
       accountId,
       kind: args.kind,
+      maxBytes: maxUploadBytes(args.purpose),
       path,
       size: args.size,
     });
@@ -89,7 +101,7 @@ export const createUpload = action({
       ...(await presignStorageUpload(
         storage,
         path,
-        uploadContentType(args.mimeType),
+        contentType,
         args.size,
       )),
     };
@@ -101,10 +113,11 @@ export const reserve = internalMutation({
   args: {
     accountId: v.string(),
     kind,
+    maxBytes: v.optional(v.number()),
     path: v.optional(v.string()),
     size: v.number(),
   },
-  handler: async (ctx, { accountId, kind, path, size }) => {
+  handler: async (ctx, { accountId, kind, maxBytes, path, size }) => {
     const now = Date.now();
     const recent = await ctx.db
       .query("uploads")
@@ -118,14 +131,17 @@ export const reserve = internalMutation({
       recent.map((upload) => ({ ...upload, createdAt: upload._creationTime })),
       size,
       now,
+      maxBytes,
     );
     if (refusal !== null) throw new ConvexError({ code: refusal });
     const uploadId = await ctx.db.insert("uploads", {
       accountId,
       // Keep the declaration for an unfinished Convex storage upload.
-      bytes: path === undefined && size > 0 ? size : MAX_UPLOAD_BYTES,
+      bytes:
+        path === undefined && size > 0 ? size : (maxBytes ?? MAX_UPLOAD_BYTES),
       checked: false,
       kind,
+      maxBytes,
       path,
     });
     await ctx.scheduler.runAfter(FIRST_CHECK_MS, internal.files.check, {
@@ -186,6 +202,7 @@ export const check = internalAction({
       attempt,
       retry,
       checked: upload.checked,
+      maxBytes: upload.maxBytes,
       settle: recordSize,
       schedule: async (delay, next) => {
         await ctx.scheduler.runAfter(delay, internal.files.check, {
@@ -224,6 +241,7 @@ export const completeUpload = mutation({
       )
       .first();
     const oversize = uploadOversize(file.size);
+    const tooBig = uploadTooBig(file.size, pending?.maxBytes);
     if (pending !== null) {
       await ctx.db.patch(pending._id, {
         bytes: file.size,
@@ -231,10 +249,10 @@ export const completeUpload = mutation({
         ...(oversize && { oversize }),
       });
     }
-    if (oversize || pending === null) {
+    if (tooBig || pending === null) {
       await ctx.storage.delete(storageId);
       throw new ConvexError({
-        code: oversize ? "UPLOAD_TOO_LARGE" : "UPLOAD_NOT_FOUND",
+        code: tooBig ? "UPLOAD_TOO_LARGE" : "UPLOAD_NOT_FOUND",
       });
     }
     const url = await ctx.storage.getUrl(storageId);

@@ -3,7 +3,9 @@ import { test } from "node:test";
 
 import type { UploadRecord } from "./upload-limits.ts";
 import {
+  emojiContentType,
   localAccountId,
+  MAX_EMOJI_BYTES,
   MAX_UNCHECKED_UPLOADS,
   MAX_UPLOAD_BYTES,
   UPLOAD_WINDOW_BYTES,
@@ -13,6 +15,7 @@ import {
   uploadOversize,
   uploadRefusal,
   uploadSizeAllowed,
+  uploadTooBig,
 } from "./upload-limits.ts";
 
 const NOW = 1_800_000_000_000;
@@ -184,4 +187,30 @@ void test("the stored extension comes from the name, or bin", () => {
   assert.equal(uploadExtension("noextension"), "bin");
   assert.equal(uploadExtension("../../evil/.."), "bin");
   assert.equal(uploadExtension("a.b/c"), "bin");
+});
+
+void test("a custom emoji is an image of at most 256 KB", () => {
+  assert.equal(uploadRefusal([], MAX_EMOJI_BYTES, NOW, MAX_EMOJI_BYTES), null);
+  assert.equal(
+    uploadRefusal([], MAX_EMOJI_BYTES + 1, NOW, MAX_EMOJI_BYTES),
+    "UPLOAD_TOO_LARGE",
+  );
+  assert.equal(uploadTooBig(MAX_EMOJI_BYTES + 1, MAX_EMOJI_BYTES), true);
+  assert.equal(uploadTooBig(MAX_EMOJI_BYTES + 1), false);
+  // Too big for an emoji isn't over the day's limit for any upload.
+  assert.equal(uploadOversize(MAX_EMOJI_BYTES + 1), false);
+  assert.equal(emojiContentType("image/png"), true);
+  assert.equal(emojiContentType("image/svg+xml"), false);
+  assert.equal(emojiContentType("text/html"), false);
+});
+
+void test("a pending emoji reserves only its own limit", () => {
+  const pending: UploadRecord = {
+    bytes: MAX_EMOJI_BYTES,
+    checked: false,
+    createdAt: NOW - 1000,
+    maxBytes: MAX_EMOJI_BYTES,
+  };
+  const nearlyFull = checked(UPLOAD_WINDOW_BYTES - MAX_UPLOAD_BYTES - 2 * MAX_EMOJI_BYTES);
+  assert.equal(uploadRefusal([nearlyFull, pending], 1, NOW), null);
 });

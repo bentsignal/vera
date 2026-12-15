@@ -5,6 +5,7 @@ import {
   alertLevel,
   attachment,
   conversationKind,
+  customEmojiRef,
   inboxKind,
   linkCard,
   linkPreview,
@@ -263,6 +264,8 @@ export default defineSchema({
     // message itself (see `reaction` in the protocol).
     attachment: v.optional(v.number()),
     conversationId: v.string(),
+    // A custom emoji's ID and image; `emoji` is then its `:name:`.
+    custom: v.optional(customEmojiRef),
     emoji: v.string(),
     link: v.optional(v.number()),
     messageId: v.string(),
@@ -375,6 +378,16 @@ export default defineSchema({
     // Pushes for messages that say the account's name: off until turned on.
     yourName: v.optional(v.boolean()),
   }).index("by_account", ["accountId"]),
+  // Custom emoji: an account's own, or a space's (`owner` is its ID).
+  customEmoji: defineTable({
+    addedBy: v.string(),
+    emojiId: v.string(),
+    name: v.string(),
+    owner: v.string(),
+    url: v.string(),
+  })
+    .index("by_emoji", ["emojiId"])
+    .index("by_owner_name", ["owner", "name"]),
   // An account's quick reactions, in order, once it has changed them.
   quickReactions: defineTable({
     accountId: v.string(),
