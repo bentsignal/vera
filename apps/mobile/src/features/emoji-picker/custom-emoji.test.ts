@@ -64,8 +64,12 @@ void test("a set is a picker section, and its emoji are found by name", () => {
       url: URL,
     },
   ];
-  assert.deepEqual(customSection("mine", "Your Emoji", []), []);
-  const [section] = customSection("mine", "Your Emoji", set);
+  assert.deepEqual(customSection("mine", "Your Emojis", []), []);
+  assert.equal(
+    customSection("mine", "Your Emojis", [], true)[0]?.addable,
+    true,
+  );
+  const [section] = customSection("mine", "Your Emojis", set);
   assert.deepEqual(
     section?.items.map((item) => [item.kind, item.label]),
     [

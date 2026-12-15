@@ -1,21 +1,14 @@
 import { Alert } from "react-native";
 import Animated, { FadeIn } from "react-native-reanimated";
-import { Stack, useLocalSearchParams, useRouter } from "expo-router";
-import {
-  MAX_ACCOUNT_EMOJI,
-  MAX_SPACE_EMOJI,
-} from "@decentralized-convex/messages";
+import { Stack, useLocalSearchParams } from "expo-router";
 
 import { FieldList } from "~/components/field-list";
 import { NativeHost } from "~/components/native-host";
 import {
-  pickEmojiImage,
-  setFull,
-} from "~/features/emoji-picker/add-custom-emoji";
-import {
   AddEmojiSection,
   EmojiSetSection,
 } from "~/features/emoji-picker/emoji-set-section";
+import { useAddEmoji } from "~/features/emoji-picker/use-add-emoji";
 import {
   useCustomEmoji,
   useCustomEmojiActions,
@@ -35,35 +28,12 @@ function EmojiSet({
   canManage: boolean;
   spaceId?: string;
 }) {
-  const router = useRouter();
   const { address } = useAccount();
   const emoji = useCustomEmoji(spaceId);
   const pending = usePendingEmoji(spaceId ?? address);
   const { remove } = useCustomEmojiActions(spaceId);
+  const add = useAddEmoji(spaceId);
   if (emoji === undefined) return null;
-  const limit = spaceId === undefined ? MAX_ACCOUNT_EMOJI : MAX_SPACE_EMOJI;
-
-  async function add() {
-    if (emoji !== undefined && emoji.length + pending.length >= limit) {
-      setFull(limit);
-      return;
-    }
-    const picked = await pickEmojiImage().catch(() => null);
-    if (picked === null) return;
-    const { image, original } = picked;
-    router.push({
-      params: {
-        account: address,
-        mimeType: image.mimeType,
-        name: image.name,
-        original: original.uri,
-        size: String(image.size),
-        uri: image.uri,
-        ...(spaceId === undefined ? {} : { spaceId }),
-      },
-      pathname: "/new-emoji",
-    });
-  }
 
   return (
     <Animated.View entering={FadeIn.duration(220)} style={{ flex: 1 }}>
@@ -106,7 +76,7 @@ export default function CustomEmojiScreen() {
   return (
     <AccountScope address={account}>
       <Stack.Screen options={{ headerLargeTitleEnabled: false }} />
-      <Stack.Title>Emoji</Stack.Title>
+      <Stack.Title>Emojis</Stack.Title>
       <EmojiSet
         canManage={spaceId === undefined || manage === "1"}
         spaceId={spaceId}

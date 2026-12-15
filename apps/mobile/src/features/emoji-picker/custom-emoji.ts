@@ -91,19 +91,23 @@ function itemOf(emoji: CustomEmoji) {
   } satisfies PickerItem;
 }
 
-/** A set of custom emoji as a section of the picker, or none if empty. */
+/**
+ * A set of custom emoji as a section of the picker, or none if it's empty
+ * and nothing can be added to it here (`addable`).
+ */
 export function customSection(
   key: string,
   title: string,
   emoji: readonly CustomEmoji[],
+  addable = false,
 ) {
-  if (emoji.length === 0) return [];
+  if (emoji.length === 0 && !addable) return [];
   return [
     {
       icon: isSpaceOwner(key)
         ? { android: "workspaces", ios: "square.grid.2x2" }
-        : { android: "star", ios: "star" },
-      image: emoji[0]?.url,
+        : { android: "account_circle", ios: "person.crop.circle" },
+      ...(addable ? { addable } : {}),
       items: emoji.map(itemOf),
       key,
       title,

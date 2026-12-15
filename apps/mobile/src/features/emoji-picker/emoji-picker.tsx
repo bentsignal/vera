@@ -159,12 +159,16 @@ interface PickerSpace {
  * The picker's sections: your custom emoji and the space's, recently
  * used, then Unicode's groups. While searching, `shown` is the results instead.
  */
-function usePickerSections(space: PickerSpace | undefined, query: string) {
+function usePickerSections(
+  space: PickerSpace | undefined,
+  query: string,
+  addable: boolean,
+) {
   const { recent, tone } = useEmojiMemory();
   const custom = useCustomScope(space?.id);
   const options = { maxVersion: MAX_VERSION, tone };
   const sections = [
-    ...customSection("mine", "Your Emoji", custom.mine),
+    ...customSection("mine", "Your Emojis", custom.mine, addable),
     ...(space === undefined
       ? []
       : customSection(space.id, space.name, custom.space)),
@@ -193,6 +197,7 @@ export function EmojiPicker({
   chosen,
   space,
   onPick,
+  onAdd,
   quick,
 }: {
   /** The emoji already picked (`emojiToken`s), shown selected. */
@@ -200,6 +205,8 @@ export function EmojiPicker({
   /** A channel's space, whose custom emoji are offered too. */
   space?: PickerSpace;
   onPick: (picked: Picked) => void;
+  /** Adds one of your custom emoji, from a cell at the end of them. */
+  onAdd?: () => void;
   /** Your quick reactions, which the picker can edit. */
   quick: QuickReactions;
 }) {
@@ -209,6 +216,7 @@ export function EmojiPicker({
   const { searching, sections, shown, tone } = usePickerSections(
     space,
     search.query,
+    onAdd !== undefined,
   );
   const jumps = useJumps();
   const fades = useFadingEdgeLength({ start: FADE });
@@ -273,6 +281,7 @@ export function EmojiPicker({
                 onPick={
                   editing ? (picked) => toggleQuick(edited, picked) : onPick
                 }
+                onAdd={editing ? undefined : onAdd}
               />
             )}
             ListEmptyComponent={NO_RESULTS}

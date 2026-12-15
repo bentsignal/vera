@@ -1,45 +1,32 @@
-import Animated, {
-  useAnimatedStyle,
-  withTiming,
-} from "react-native-reanimated";
+import { View } from "react-native";
 
 import { GesturePressable } from "~/components/gesture-pressable";
 import { SymbolIcon } from "~/components/symbol-icon";
-import { EMOJI_EDGE as EDGE, SEND } from "./field-text";
+import { EMOJI_EDGE, SEND } from "./field-text";
 
 /**
  * The face in the message field that opens the emoji sheet, at the
- * field's right end, moving left to make room while the send button
- * shows.
+ * field's left end, where it stays whatever the field holds.
  */
 export function EmojiButton({
   shown,
   control,
-  beside,
   onPress,
 }: {
   /** Left out where messages can't use custom emoji. */
   shown: boolean;
-  /** The composer's controls' height, to center it. */
+  /** The composer's controls' height, to center it on the last line. */
   control: number;
-  /** The send button shows, to its right. */
-  beside: boolean;
   onPress: () => void;
 }) {
-  const style = useAnimatedStyle(() => ({
-    transform: [
-      {
-        translateX: withTiming(beside ? -(SEND + EDGE) : 0, { duration: 140 }),
-      },
-    ],
-  }));
   if (!shown) return null;
   return (
-    <Animated.View
-      style={[
-        { bottom: (control - SEND) / 2, position: "absolute", right: EDGE },
-        style,
-      ]}
+    <View
+      style={{
+        bottom: (control - SEND) / 2,
+        left: EMOJI_EDGE,
+        position: "absolute",
+      }}
     >
       <GesturePressable
         accessibilityRole="button"
@@ -55,6 +42,6 @@ export function EmojiButton({
           tintColorClassName="accent-muted"
         />
       </GesturePressable>
-    </Animated.View>
+    </View>
   );
 }

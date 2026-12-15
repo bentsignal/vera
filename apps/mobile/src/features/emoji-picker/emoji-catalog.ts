@@ -53,8 +53,8 @@ export interface PickerSection {
   readonly key: string;
   readonly title: string;
   readonly icon: SymbolViewProps["name"];
-  /** An image the section bar shows in place of `icon` (custom emoji). */
-  readonly image?: string;
+  /** Ends with a cell that adds a custom emoji, and shows even when empty. */
+  readonly addable?: boolean;
   readonly items: readonly PickerItem[];
 }
 

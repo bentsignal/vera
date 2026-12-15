@@ -124,7 +124,7 @@ function EmojiSection({ owner, spaceId }: { owner: boolean; spaceId: string }) {
     <FieldGroup.Section>
       <NavigationRow
         icon={{ android: "add_reaction", ios: "face.smiling.inverse" }}
-        label="Emoji"
+        label="Emojis"
         onPress={() =>
           router.push({
             params: { account: address, manage: owner ? "1" : "0", spaceId },

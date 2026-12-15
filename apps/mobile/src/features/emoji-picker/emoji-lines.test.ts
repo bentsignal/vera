@@ -56,6 +56,21 @@ void test("an untitled section has rows only", () => {
   );
 });
 
+void test("an addable section ends with the add cell, on a row of its own when the last is full", () => {
+  function rows(count: number) {
+    const { lines } = linesOf([{ ...section("a", count), addable: true }], 4);
+    return lines.flatMap((line) =>
+      line.kind === "row" ? [[line.items.length, line.adds]] : [],
+    );
+  }
+  assert.deepEqual(rows(0), [[0, true]]);
+  assert.deepEqual(rows(3), [[3, true]]);
+  assert.deepEqual(rows(4), [
+    [4, false],
+    [0, true],
+  ]);
+});
+
 void test("every line knows its section", () => {
   const { lines } = linesOf([section("a", 9), section("b", 9)], 8);
   assert.deepEqual(

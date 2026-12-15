@@ -7,6 +7,7 @@ import { EmojiPicker } from "~/features/emoji-picker/emoji-picker";
 import { rememberEmoji } from "~/features/emoji-picker/emoji-store";
 import { emojiPickerRequest } from "~/features/emoji-picker/open-emoji-picker";
 import { useQuickReactions } from "~/features/emoji-picker/quick-reactions";
+import { useAddEmoji } from "~/features/emoji-picker/use-add-emoji";
 import { AccountScope, useAccount } from "~/features/messaging/account";
 import { selectionTick } from "~/lib/native-extras";
 
@@ -14,12 +15,14 @@ function Picker({ request }: { request: EmojiPickerRequest }) {
   const router = useRouter();
   const { address } = useAccount();
   const quick = useQuickReactions(address);
+  const add = useAddEmoji();
   const picked = useRef(false);
   return (
     <EmojiPicker
       chosen={request.chosen}
       space={request.space}
       quick={quick}
+      onAdd={() => void add()}
       onPick={(choice) => {
         // A second tap while the sheet closes would toggle it straight back.
         if (picked.current) return;

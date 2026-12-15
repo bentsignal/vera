@@ -24,6 +24,7 @@ import { useComposerInput } from "./composer-input";
 import { composerSubmission } from "./composer-submission";
 import { EmojiButton } from "./emoji-button";
 import { Suggestions } from "./emoji-suggestions";
+import { FieldEmoji } from "./field-emoji";
 import { GlassField, useFieldGlass } from "./field-glass";
 import { SEND, useFieldText, withEmojiButton } from "./field-text";
 import { FieldTop } from "./field-top";
@@ -255,16 +256,16 @@ export function Composer({
               // A message field never needs AutoFill suggestions.
               autoComplete="off"
               textContentType="none"
-              className="text-body text-foreground pl-4"
+              className="text-body text-foreground"
               {...fieldText}
               style={withEmojiButton(fieldText.style, emoji !== undefined)}
               placeholderTextColorClassName="accent-muted"
               cursorColorClassName="accent-accent"
             />
+            <FieldEmoji field={PASTE_IMAGES_NATIVE_ID} emoji={emoji?.offered} />
             <EmojiButton
               shown={emoji !== undefined}
               control={CONTROL}
-              beside={canSend}
               onPress={entry.open}
             />
             <SendButton visible={canSend} saves={saves} onPress={send} />

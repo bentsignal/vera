@@ -31,10 +31,10 @@ to try out (below). Removed emoji stay in reactions already made.
 
 ## Who manages them
 
-- Your own: you add and remove them from More → Emoji (with two or more
-  accounts, it asks whose).
+- Your own: you add and remove them from More → your account → Emojis,
+  or add one from the emoji sheet's + cell at the end of Your Emojis.
 - A space's: its owner only (no admin roles yet, #168), from the space's
-  screen → Emoji. Members see the list.
+  screen → Emojis. Members see the list.
 - Adding: pick an image from the library and crop it square (iOS's crop
   screen after the picker, Android's picker editor), name it (suggested
   from the file name), and the sheet closes; the emoji shows dimmed from
@@ -65,10 +65,13 @@ to try out (below). Removed emoji stay in reactions already made.
   draw the image; older apps see a `:name:` chip, and the push says
   "Reacted :name: to …". `MAX_EMOJI_LENGTH` stays 16: a reaction with
   `custom` is checked as `:name:` instead.
-- Sheet (#166): "Your emoji" and, in a channel, the space's emoji, as
-  their own sections, first in the sheet (before Recently Used), their
-  section bar tabs showing the set's first emoji; found by name in its
-  search. Recently used can hold them too.
+- Sheet (#166): "Your Emojis" and, in a channel, the space's emoji, as
+  their own sections, first in the sheet (before Recently Used), with a
+  person and a grid icon on the section bar; found by name in its
+  search. Recently used can hold them too. Your Emojis always shows, and
+  ends with a + cell that adds one (pick, crop, name), returning to the
+  sheet with it there. Kept apart from the pencil, which edits the quick
+  row.
 - Quick row (#166): a custom emoji can be added to it like any other. A
   space's emoji in the row shows only in that space's channels; one that
   was deleted drops out of the row.
@@ -103,9 +106,14 @@ compatible".
 - The app names them at send (and on saving an edit) from the `:name:`s
   in the text (`usedEmoji`), yours first when a space has the same name.
 - Ways in, to try: typing `:` and two letters offers matching emoji in a
-  row over the field (custom first, then Unicode); and a face button in
-  the field, left of send, opens the emoji sheet to put one in at the
-  cursor. The field shows `:name:`; the image shows once sent.
+  row over the field (custom first, then Unicode); and a face button at
+  the field's left end (where it stays, whatever the field holds) opens
+  the emoji sheet to put one in at the cursor.
+- The field draws them too (`fieldEmoji`): the text stays `:name:`, and a
+  hidden `MessageListFieldEmoji` beside the field tells native which
+  names are custom. Android sets a `ReplacementSpan` on each; iOS makes
+  the letters clear, kerns them to the image's width, and lays the image
+  over them. Older binaries show the `:name:`.
 - Native: a text span can carry `imageUrl`, drawn in place of its
   `:name:` at about the text's size (iOS an `NSTextAttachment`, Android a
   `ReplacementSpan`), loading once and redrawing. Only custom emoji (up to

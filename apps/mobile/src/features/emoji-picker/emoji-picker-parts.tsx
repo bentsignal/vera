@@ -1,5 +1,4 @@
 import { Pressable, Text, TextInput, View } from "react-native";
-import { Image } from "expo-image";
 import { withUniwind } from "uniwind";
 
 import type {
@@ -64,18 +63,49 @@ function Cell({
   );
 }
 
+/** The cell at the end of your custom emoji that adds one. */
+function AddCell({ onAdd }: { onAdd: () => void }) {
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel="Add Emoji"
+      onPress={onAdd}
+      className="items-center justify-center"
+      style={({ pressed }) => ({
+        height: CELL,
+        opacity: pressed ? 0.6 : 1,
+        width: CELL,
+      })}
+    >
+      <View
+        className="bg-fill items-center justify-center rounded-full"
+        style={{ height: HIGHLIGHT - 4, width: HIGHLIGHT - 4 }}
+      >
+        <SymbolIcon
+          name={{ android: "add", ios: "plus" }}
+          size={18}
+          tintColorClassName="accent-muted"
+        />
+      </View>
+    </Pressable>
+  );
+}
+
 /** One line of the grid: a section's title, or a row of emoji. */
 export function GridLine({
   line,
   inset,
   chosen,
   onPick,
+  onAdd,
 }: {
   line: Line;
   /** The space beside the rows (see `gridOf`). */
   inset: number;
   chosen: ReadonlySet<string>;
   onPick: (picked: Picked) => void;
+  /** Adds a custom emoji; no add cell without it. */
+  onAdd?: () => void;
 }) {
   if (line.kind === "header") {
     return (
@@ -105,6 +135,7 @@ export function GridLine({
           onPick={onPick}
         />
       ))}
+      {line.adds && onAdd !== undefined && <AddCell onAdd={onAdd} />}
     </View>
   );
 }
@@ -220,15 +251,6 @@ function SectionIcon({
   section: PickerSection;
   current: boolean;
 }) {
-  if (section.image !== undefined) {
-    return (
-      <Image
-        source={{ uri: section.image }}
-        contentFit="contain"
-        style={{ height: 20, opacity: current ? 1 : 0.6, width: 20 }}
-      />
-    );
-  }
   return (
     <SymbolIcon
       name={section.icon}

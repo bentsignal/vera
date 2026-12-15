@@ -24,6 +24,8 @@ export type Line =
       readonly key: string;
       readonly section: string;
       readonly items: readonly PickerItem[];
+      /** Ends with the cell that adds a custom emoji (`addable`). */
+      readonly adds: boolean;
     };
 
 export function heightOf(line: Line) {
@@ -61,8 +63,10 @@ export function linesOf(sections: readonly PickerSection[], columns: number) {
         title: section.title,
       });
     }
-    for (let index = 0; index < section.items.length; index += columns) {
+    const cells = section.items.length + (section.addable ? 1 : 0);
+    for (let index = 0; index < cells; index += columns) {
       add({
+        adds: section.addable === true && index + columns >= cells,
         items: section.items.slice(index, index + columns),
         key: `${section.key}-${String(index)}`,
         kind: "row",
