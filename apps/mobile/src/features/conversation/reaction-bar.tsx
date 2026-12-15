@@ -4,7 +4,7 @@ import Animated from "react-native-reanimated";
 
 import type { MenuTarget } from "./glass-message-menu";
 import { Emoji } from "~/components/emoji";
-import { FadingEdges } from "~/components/fading-edges";
+import { FadingEdges, useFadingEdgeLength } from "~/components/fading-edges";
 import { GlassSurface } from "~/components/glass-surface";
 import { SymbolIcon } from "~/components/symbol-icon";
 import { usePopStyle } from "./glass-menu-parts";
@@ -114,6 +114,11 @@ export function ReactionBar({
   const { content, frame } = usePopStyle(progress, "top", target.align);
   const screen = useWindowDimensions();
   const reactions = targetReactions(target);
+  const fades = useFadingEdgeLength({
+    end: FADE,
+    horizontal: true,
+    start: FADE,
+  });
   return (
     <Animated.View
       className="absolute"
@@ -143,7 +148,7 @@ export function ReactionBar({
               data={quick}
               keyExtractor={(emoji) => emoji}
               showsHorizontalScrollIndicator={false}
-              fadingEdgeLength={{ end: FADE, start: FADE }}
+              {...fades}
               className="flex-1"
               contentContainerClassName="items-center"
               contentContainerStyle={{ paddingLeft: BAR_PADDING }}

@@ -1,5 +1,12 @@
 import type { ReactNode } from "react";
-import type { StyleProp, ViewStyle } from "react-native";
+import type {
+  LayoutChangeEvent,
+  NativeScrollEvent,
+  NativeSyntheticEvent,
+  StyleProp,
+  ViewStyle,
+} from "react-native";
+import { useRef, useState } from "react";
 import { Platform, View } from "react-native";
 import { requireNativeView, requireOptionalNativeModule } from "expo";
 
@@ -23,8 +30,8 @@ const NativeEdgeFade =
  * Fades the list inside out at its edges, with a gradient to clear,
  * where there's more to scroll to: a mask, so it works over any
  * background, glass included. `start` and `end` are the fades' lengths
- * (0 for none). On Android the list fades itself: give it
- * `fadingEdgeLength={{ start, end }}` too.
+ * (0 for none). On Android the list fades itself: spread
+ * `useFadingEdgeLength` on it too.
  */
 export function FadingEdges({
   horizontal = false,
@@ -50,4 +57,66 @@ export function FadingEdges({
       {children}
     </NativeEdgeFade>
   );
+}
+
+/**
+ * Android's half of `FadingEdges`, to spread on the list. React Native
+ * fades an edge at full strength wherever the list is scrolled, over the
+ * first row at the top too, so this sizes each fade by how far there is
+ * to scroll that way: none at the very start, the whole `start` once the
+ * list has scrolled that far.
+ */
+export function useFadingEdgeLength({
+  horizontal = false,
+  start,
+  end = 0,
+}: {
+  horizontal?: boolean;
+  start: number;
+  end?: number;
+}) {
+  const [edges, setEdges] = useState({ end: 0, start: 0 });
+  const metrics = useRef({ content: 0, offset: 0, viewport: 0 });
+
+  function update(next: Partial<typeof metrics.current>) {
+    Object.assign(metrics.current, next);
+    const { content, offset, viewport } = metrics.current;
+    const fades = {
+      end: Math.round(clamp(content - viewport - offset, end)),
+      start: Math.round(clamp(offset, start)),
+    };
+    setEdges((now) =>
+      now.start === fades.start && now.end === fades.end ? now : fades,
+    );
+  }
+
+  if (Platform.OS !== "android") return {};
+  return {
+    fadingEdgeLength: edges,
+    scrollEventThrottle: 16,
+    onScroll: ({
+      nativeEvent: { contentOffset, contentSize, layoutMeasurement },
+    }: NativeSyntheticEvent<NativeScrollEvent>) =>
+      update(
+        horizontal
+          ? {
+              content: contentSize.width,
+              offset: contentOffset.x,
+              viewport: layoutMeasurement.width,
+            }
+          : {
+              content: contentSize.height,
+              offset: contentOffset.y,
+              viewport: layoutMeasurement.height,
+            },
+      ),
+    onContentSizeChange: (width: number, height: number) =>
+      update({ content: horizontal ? width : height }),
+    onLayout: ({ nativeEvent: { layout } }: LayoutChangeEvent) =>
+      update({ viewport: horizontal ? layout.width : layout.height }),
+  };
+}
+
+function clamp(value: number, most: number) {
+  return Math.min(Math.max(value, 0), most);
 }

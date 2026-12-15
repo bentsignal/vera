@@ -3,7 +3,7 @@ import { FlatList, Platform, Text, View } from "react-native";
 
 import type { Picked, PickerSection, SkinTone } from "./emoji-catalog";
 import type { useQuickReactions } from "./quick-reactions";
-import { FadingEdges } from "~/components/fading-edges";
+import { FadingEdges, useFadingEdgeLength } from "~/components/fading-edges";
 import { useSearchText } from "~/features/search/use-search-query";
 import { cn } from "~/lib/cn";
 import { selectionTick } from "~/lib/native-extras";
@@ -163,6 +163,7 @@ export function EmojiPicker({
   const { recent, tone } = useEmojiMemory();
   const search = useSearchText();
   const jumps = useJumps();
+  const fades = useFadingEdgeLength({ start: FADE });
   const [width, setWidth] = useState(0);
   const [current, setCurrent] = useState<string>();
   const options = { maxVersion: MAX_VERSION, tone };
@@ -223,7 +224,7 @@ export function EmojiPicker({
             data={lines}
             keyExtractor={(line) => line.key}
             {...WINDOW}
-            fadingEdgeLength={{ end: 0, start: FADE }}
+            {...fades}
             getItemLayout={(data, index) => lineLayout(data, index, offsets)}
             onViewableItemsChanged={({ viewableItems }) => {
               const first = viewableItems[0]?.item;
