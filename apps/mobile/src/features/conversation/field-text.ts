@@ -7,6 +7,8 @@ import { emptyFieldMaxHeight } from "./empty-field";
 
 /** The send button's size, which floats over the field's right padding. */
 export const SEND = 32;
+/** How far in from the field's right edge the emoji button sits. */
+export const EMOJI_EDGE = 4;
 /**
  * The field's padding around its text. On iOS, UIKit lays a line out
  * taller than React Native measures it (21pt against 20.33), so a field
@@ -61,4 +63,12 @@ export function useFieldText(draft: string) {
       ? { ...FIELD_TEXT, maxHeight: emptyFieldMaxHeight(fontScale) }
       : FIELD_TEXT,
   };
+}
+
+/** The field's style, padded for the emoji button too when it shows. */
+export function withEmojiButton<Style extends object>(
+  style: Style,
+  shown: boolean,
+) {
+  return shown ? { ...style, paddingRight: SEND * 2 + EMOJI_EDGE + 12 } : style;
 }

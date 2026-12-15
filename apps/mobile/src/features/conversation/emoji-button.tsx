@@ -5,10 +5,7 @@ import Animated, {
 
 import { GesturePressable } from "~/components/gesture-pressable";
 import { SymbolIcon } from "~/components/symbol-icon";
-import { SEND } from "./field-text";
-
-/** How far right of the field's edge it sits, and the send button's gap. */
-const EDGE = 4;
+import { EMOJI_EDGE as EDGE, SEND } from "./field-text";
 
 /**
  * The face in the message field that opens the emoji sheet, at the
@@ -60,12 +57,4 @@ export function EmojiButton({
       </GesturePressable>
     </Animated.View>
   );
-}
-
-/** The field's style, padded for the emoji button too when it shows. */
-export function withEmojiButton<Style extends object>(
-  style: Style,
-  shown: boolean,
-) {
-  return shown ? { ...style, paddingRight: SEND * 2 + EDGE + 12 } : style;
 }
