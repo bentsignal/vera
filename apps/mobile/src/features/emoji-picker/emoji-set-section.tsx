@@ -10,6 +10,14 @@ import { SymbolIcon } from "~/components/symbol-icon";
 
 const ROW_EMOJI = 30;
 
+const MORE = (
+  <SymbolIcon
+    name={{ android: "more_horiz", ios: "ellipsis.circle" }}
+    size={20}
+    tintColorClassName="accent-accent"
+  />
+);
+
 function EmojiImage({
   uri,
   dimmed = false,
@@ -49,8 +57,8 @@ export function AddEmojiSection({ onAdd }: { onAdd: () => void }) {
 
 /**
  * A set's emoji, each with its image and `:name:`; ones still uploading
- * show dimmed from the device. Someone who can change the set removes one
- * by tapping it.
+ * show dimmed from the device. For someone who can change the set, each
+ * has an ellipsis, and tapping it offers to remove it.
  */
 export function EmojiSetSection({
   emoji,
@@ -90,6 +98,7 @@ export function EmojiSetSection({
         <ListItem
           key={each.id}
           leading={<EmojiImage uri={each.url} />}
+          trailing={onRemove === undefined ? undefined : MORE}
           onPress={
             onRemove === undefined ? undefined : () => confirmRemove(each)
           }

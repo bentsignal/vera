@@ -103,6 +103,7 @@ export function customSection(
       icon: isSpaceOwner(key)
         ? { android: "workspaces", ios: "square.grid.2x2" }
         : { android: "star", ios: "star" },
+      image: emoji[0]?.url,
       items: emoji.map(itemOf),
       key,
       title,

@@ -38,24 +38,39 @@ function cancelled(error: unknown) {
 }
 
 /**
- * The part of `asset` the person keeps from the crop screen, as a JPEG,
- * or nothing when they cancel. Without the crop screen, `asset` itself.
+ * The square part of the image at `uri` the person keeps, or nothing when
+ * they cancel. Null without the crop screen.
  */
-export async function cropPhoto(asset: ImagePickerAsset) {
-  if (cropTool === null) return asset;
-  const result = await cropTool
+export async function cropSquare(
+  uri: string,
+  options: { format: "jpeg" | "png"; shape: "circle" | "rectangle" },
+) {
+  if (cropTool === null) return null;
+  return cropTool
     .openCropperAsync({
       aspectRatio: 1,
-      compressImageQuality: 0.7,
-      format: "jpeg",
-      imageUri: asset.uri,
+      compressImageQuality: options.format === "jpeg" ? 0.7 : 1,
+      format: options.format,
+      imageUri: uri,
       rotationControlEnabled: false,
-      shape: "circle",
+      shape: options.shape,
     })
     .catch((error: unknown) => {
       if (cancelled(error)) return undefined;
       throw error;
     });
+}
+
+/**
+ * The part of `asset` the person keeps from the crop screen, as a JPEG,
+ * or nothing when they cancel. Without the crop screen, `asset` itself.
+ */
+export async function cropPhoto(asset: ImagePickerAsset) {
+  const result = await cropSquare(asset.uri, {
+    format: "jpeg",
+    shape: "circle",
+  });
+  if (result === null) return asset;
   if (result === undefined) return undefined;
   return {
     ...asset,

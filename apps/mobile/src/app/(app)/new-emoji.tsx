@@ -8,38 +8,71 @@ import {
 } from "@decentralized-convex/messages";
 import { FieldGroup, Text } from "@expo/ui";
 
+import type { EmojiImage } from "~/features/emoji-picker/add-custom-emoji";
 import { ListItem } from "~/components/list-item";
 import { NativeHost } from "~/components/native-host";
+import { SymbolIcon } from "~/components/symbol-icon";
 import { TextInput } from "~/components/text-input";
 import { sheetIcons } from "~/features/compose/sheet";
-import { useAddCustomEmoji } from "~/features/emoji-picker/add-custom-emoji";
+import {
+  cropEmoji,
+  pickEmojiImage,
+  useAddCustomEmoji,
+} from "~/features/emoji-picker/add-custom-emoji";
 import { suggestedName, typedName } from "~/features/emoji-picker/custom-emoji";
 import {
   useCustomEmoji,
   usePendingEmoji,
 } from "~/features/emoji-picker/use-custom-emoji";
 import { AccountScope, useAccount } from "~/features/messaging/account";
+import { cropsAfterPicking } from "~/features/messaging/crop-photo";
 
 const PREVIEW = 40;
 
-interface Picked {
-  readonly mimeType: string;
-  readonly name: string;
-  readonly size: number;
-  readonly uri: string;
+/**
+ * The image to add, cropped, and a way to crop it again: from the picked
+ * image on the crop screen, or where the picker crops (Android), by
+ * picking again.
+ */
+function useCroppedImage(picked: { image: EmojiImage; original: EmojiImage }) {
+  const [current, setCurrent] = useState(picked);
+  async function recrop() {
+    if (!cropsAfterPicking) {
+      const next = await pickEmojiImage();
+      if (next !== null) setCurrent(next);
+      return;
+    }
+    const image = await cropEmoji(current.original);
+    if (image !== undefined) setCurrent({ ...current, image });
+  }
+  return {
+    image: current.image,
+    recrop: () => {
+      recrop().catch(() =>
+        Alert.alert("Couldn't Crop Image", "Try another image."),
+      );
+    },
+  };
 }
 
 /**
  * Names a picked image and adds it to your custom emoji, or a space's.
  * The sheet closes as it adds; the emoji shows at once.
  */
-function NewEmoji({ image, spaceId }: { image: Picked; spaceId?: string }) {
+function NewEmoji({
+  picked,
+  spaceId,
+}: {
+  picked: { image: EmojiImage; original: EmojiImage };
+  spaceId?: string;
+}) {
   const router = useRouter();
+  const { image, recrop } = useCroppedImage(picked);
   const { address } = useAccount();
   const set = useCustomEmoji(spaceId);
   const pending = usePendingEmoji(spaceId ?? address);
   const addEmoji = useAddCustomEmoji(spaceId);
-  const [typed, setTyped] = useState(() => suggestedName(image.name));
+  const [typed, setTyped] = useState(() => suggestedName(picked.image.name));
   const name = typedName(typed);
   const valid = CUSTOM_EMOJI_NAME.test(name);
   // The sheet closes as it adds; a second tap must not add another.
@@ -81,6 +114,14 @@ function NewEmoji({ image, spaceId }: { image: Picked; spaceId?: string }) {
                   style={{ height: PREVIEW, width: PREVIEW }}
                 />
               }
+              trailing={
+                <SymbolIcon
+                  name={{ android: "crop", ios: "crop" }}
+                  size={20}
+                  tintColorClassName="accent-accent"
+                />
+              }
+              onPress={recrop}
             >
               <Text>{customEmojiText(valid ? name : "name")}</Text>
             </ListItem>
@@ -104,18 +145,22 @@ function NewEmoji({ image, spaceId }: { image: Picked; spaceId?: string }) {
 }
 
 export default function NewEmojiScreen() {
-  const { account, mimeType, name, size, spaceId, uri } = useLocalSearchParams<{
-    account?: string;
-    mimeType: string;
-    name: string;
-    size: string;
-    spaceId?: string;
-    uri: string;
-  }>();
+  const { account, mimeType, name, original, size, spaceId, uri } =
+    useLocalSearchParams<{
+      account?: string;
+      mimeType: string;
+      name: string;
+      /** The image as picked, to crop again from. */
+      original: string;
+      size: string;
+      spaceId?: string;
+      uri: string;
+    }>();
+  const image = { mimeType, name, size: Number(size), uri };
   return (
     <AccountScope address={account}>
       <NewEmoji
-        image={{ mimeType, name, size: Number(size), uri }}
+        picked={{ image, original: { ...image, uri: original } }}
         spaceId={spaceId}
       />
     </AccountScope>

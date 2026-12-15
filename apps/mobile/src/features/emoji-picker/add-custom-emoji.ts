@@ -7,6 +7,7 @@ import { emojiContentType, MAX_EMOJI_BYTES } from "@vera/backend/upload-limits";
 
 import type { AccountSession } from "~/features/session/account-session";
 import { useAccount } from "~/features/messaging/account";
+import { cropsInPicker, cropSquare } from "~/features/messaging/crop-photo";
 import { shrinkEmoji } from "~/features/messaging/media-tools";
 import { attachmentError } from "~/features/messaging/upload-errors";
 import { sendUpload } from "~/features/messaging/upload-transports";
@@ -16,7 +17,7 @@ import {
   useCustomEmojiActions,
 } from "./use-custom-emoji";
 
-// Adding a custom emoji: pick an image, make it small (a 128 pixel PNG),
+// Adding a custom emoji: pick an image and crop it square, make it small (a 128 pixel PNG),
 // upload it to your home PDS's storage, and add it to the set. The sheet
 // closes as soon as it's named; the emoji shows from the device while it
 // uploads.
@@ -32,9 +33,34 @@ export interface EmojiImage {
 /** Why an image can't be a custom emoji, in words for the person. */
 class EmojiImageError extends Error {}
 
-/** Picks an image from the library, or null when cancelled. */
+/**
+ * `image` cropped square on the crop screen, as a PNG; `image` itself
+ * where there's no crop screen (Android crops in the picker); undefined
+ * when cancelled.
+ */
+export async function cropEmoji(image: EmojiImage) {
+  const result = await cropSquare(image.uri, {
+    format: "png",
+    shape: "rectangle",
+  });
+  if (result === null) return image;
+  if (result === undefined) return undefined;
+  return {
+    mimeType: result.mimeType,
+    name: image.name,
+    size: result.size,
+    uri: result.path,
+  } satisfies EmojiImage;
+}
+
+/**
+ * Picks an image from the library and crops it square: the cropped image,
+ * and the one picked to crop it again from. Null when cancelled.
+ */
 export async function pickEmojiImage() {
   const result = await ImagePicker.launchImageLibraryAsync({
+    allowsEditing: cropsInPicker("library"),
+    aspect: [1, 1],
     mediaTypes: ["images"],
     // The library's own file: shrinking makes it small anyway.
     preferredAssetRepresentationMode:
@@ -43,12 +69,14 @@ export async function pickEmojiImage() {
   });
   const asset = result.canceled ? undefined : result.assets[0];
   if (asset === undefined) return null;
-  return {
+  const original = {
     mimeType: asset.mimeType ?? "image/jpeg",
     name: asset.fileName ?? "emoji",
     size: asset.fileSize ?? 0,
     uri: asset.uri,
   } satisfies EmojiImage;
+  const image = await cropEmoji(original);
+  return image === undefined ? null : { image, original };
 }
 
 /**

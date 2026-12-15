@@ -1,11 +1,10 @@
 import { useState } from "react";
-import { Stack, useLocalSearchParams, useRouter } from "expo-router";
+import { Stack, useLocalSearchParams } from "expo-router";
 import { FieldGroup } from "@expo/ui";
 
 import { showActionSheet } from "~/components/action-sheet";
 import { FieldList } from "~/components/field-list";
 import { NativeHost } from "~/components/native-host";
-import { NavigationRow } from "~/components/navigation-row";
 import { TextInput } from "~/components/text-input";
 import { DeveloperSection } from "~/features/dev/developer-section";
 import {
@@ -19,7 +18,6 @@ import { useProfileEditor } from "~/features/settings/use-profile-editor";
 import { dismissKeyboardOnScroll } from "~/lib/ui-modifiers";
 
 function AccountSettings() {
-  const router = useRouter();
   const { address } = useAccount();
   const profile = useProfileEditor();
   const photoActions = [
@@ -57,18 +55,6 @@ function AccountSettings() {
               placeholder="Your name"
               autoComplete="name"
               onChangeText={profile.changeName}
-            />
-          </FieldGroup.Section>
-          <FieldGroup.Section>
-            <NavigationRow
-              icon={{ android: "add_reaction", ios: "face.smiling.inverse" }}
-              label="Emoji"
-              onPress={() =>
-                router.push({
-                  params: { account: address },
-                  pathname: "/custom-emoji",
-                })
-              }
             />
           </FieldGroup.Section>
           <DeveloperSection />

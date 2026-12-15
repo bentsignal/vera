@@ -48,13 +48,15 @@ function EmojiSet({
       setFull(limit);
       return;
     }
-    const image = await pickEmojiImage().catch(() => null);
-    if (image === null) return;
+    const picked = await pickEmojiImage().catch(() => null);
+    if (picked === null) return;
+    const { image, original } = picked;
     router.push({
       params: {
         account: address,
         mimeType: image.mimeType,
         name: image.name,
+        original: original.uri,
         size: String(image.size),
         uri: image.uri,
         ...(spaceId === undefined ? {} : { spaceId }),

@@ -53,6 +53,8 @@ export interface PickerSection {
   readonly key: string;
   readonly title: string;
   readonly icon: SymbolViewProps["name"];
+  /** An image the section bar shows in place of `icon` (custom emoji). */
+  readonly image?: string;
   readonly items: readonly PickerItem[];
 }
 

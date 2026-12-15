@@ -156,19 +156,19 @@ interface PickerSpace {
 }
 
 /**
- * The picker's sections: recently used, your custom emoji and the space's,
- * then Unicode's groups. While searching, `shown` is the results instead.
+ * The picker's sections: your custom emoji and the space's, recently
+ * used, then Unicode's groups. While searching, `shown` is the results instead.
  */
 function usePickerSections(space: PickerSpace | undefined, query: string) {
   const { recent, tone } = useEmojiMemory();
   const custom = useCustomScope(space?.id);
   const options = { maxVersion: MAX_VERSION, tone };
   const sections = [
-    ...recentSection(DATA, recent, (picked) => offeredIn(picked, custom.scope)),
     ...customSection("mine", "Your Emoji", custom.mine),
     ...(space === undefined
       ? []
       : customSection(space.id, space.name, custom.space)),
+    ...recentSection(DATA, recent, (picked) => offeredIn(picked, custom.scope)),
     ...unicodeSections(DATA, options),
   ];
   const searching = query.trim().length > 0;
@@ -185,8 +185,8 @@ function usePickerSections(space: PickerSpace | undefined, query: string) {
 }
 
 /**
- * Every emoji, to react with: recently used first, then your custom emoji
- * and a channel's space's, then Unicode's groups, with a search, a skin
+ * Every emoji, to react with: your custom emoji and a channel's space's
+ * first, then recently used and Unicode's groups, with a search, a skin
  * tone, and a bar to jump between sections.
  */
 export function EmojiPicker({

@@ -1,4 +1,5 @@
 import { Pressable, Text, TextInput, View } from "react-native";
+import { Image } from "expo-image";
 import { withUniwind } from "uniwind";
 
 import type {
@@ -211,6 +212,32 @@ export function TonePicker({
 }
 
 /** A button per section that scrolls to it, the one in view highlighted. */
+/** A section's icon in the bar: its symbol, or a custom set's first emoji. */
+function SectionIcon({
+  section,
+  current,
+}: {
+  section: PickerSection;
+  current: boolean;
+}) {
+  if (section.image !== undefined) {
+    return (
+      <Image
+        source={{ uri: section.image }}
+        contentFit="contain"
+        style={{ height: 20, opacity: current ? 1 : 0.6, width: 20 }}
+      />
+    );
+  }
+  return (
+    <SymbolIcon
+      name={section.icon}
+      size={17}
+      tintColorClassName={current ? "accent-accent" : "accent-muted"}
+    />
+  );
+}
+
 export function SectionBar({
   sections,
   current,
@@ -237,13 +264,7 @@ export function SectionBar({
             section.key === current && "bg-accent/15",
           )}
         >
-          <SymbolIcon
-            name={section.icon}
-            size={17}
-            tintColorClassName={
-              section.key === current ? "accent-accent" : "accent-muted"
-            }
-          />
+          <SectionIcon section={section} current={section.key === current} />
         </Pressable>
       ))}
     </View>

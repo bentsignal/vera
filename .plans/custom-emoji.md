@@ -32,21 +32,25 @@ its own PR, and removed emoji stay in reactions already made.
 
 ## Who manages them
 
-- Your own: you add and remove them in your account's screen (More →
-  your account → Emoji).
+- Your own: you add and remove them from More → Emoji (with two or more
+  accounts, it asks whose).
 - A space's: its owner only (no admin roles yet, #168), from the space's
   screen → Emoji. Members see the list.
-- Adding: pick an image from the library, name it (suggested from the
-  file name), and the sheet closes; the emoji shows dimmed from the
-  device while it uploads, then from the set. Removing: tap it.
+- Adding: pick an image from the library and crop it square (iOS's crop
+  screen after the picker, Android's picker editor), name it (suggested
+  from the file name), and the sheet closes; the emoji shows dimmed from
+  the device while it uploads, then from the set. Before adding, tapping
+  the preview crops it again (iOS from the picked image; Android picks
+  again). Removing: each row has an ellipsis; tapping the row offers
+  Remove.
 
 ## Limits
 
 - Name: 2–32 characters, `a-z`, `0-9`, `_`; unique within its set.
 - 50 per account, 100 per space.
 - Image: PNG, GIF, WebP, or JPEG, at most 256 KB. The app shrinks it to
-  fit 128 px as PNG, keeping its shape and transparency (no crop; it's
-  drawn fitted in a square). A GIF shows its first frame.
+  fit 128 px as PNG, keeping transparency. It's cropped square when
+  added, and drawn fitted in a square. A GIF shows its first frame.
 - Upload: `files.createUpload` takes `purpose: "emoji"`: images only, the
   256 KB limit enforced by the same after-upload check as #364, counted in
   the same daily allowance.
@@ -63,8 +67,9 @@ its own PR, and removed emoji stay in reactions already made.
   "Reacted :name: to …". `MAX_EMOJI_LENGTH` stays 16: a reaction with
   `custom` is checked as `:name:` instead.
 - Sheet (#166): "Your emoji" and, in a channel, the space's emoji, as
-  their own sections, found by name in its search. Recently used can hold
-  them too.
+  their own sections, first in the sheet (before Recently Used), their
+  section bar tabs showing the set's first emoji; found by name in its
+  search. Recently used can hold them too.
 - Quick row (#166): a custom emoji can be added to it like any other. A
   space's emoji in the row shows only in that space's channels; one that
   was deleted drops out of the row.
