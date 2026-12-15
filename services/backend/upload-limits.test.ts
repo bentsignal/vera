@@ -211,6 +211,8 @@ void test("a pending emoji reserves only its own limit", () => {
     createdAt: NOW - 1000,
     maxBytes: MAX_EMOJI_BYTES,
   };
-  const nearlyFull = checked(UPLOAD_WINDOW_BYTES - MAX_UPLOAD_BYTES - 2 * MAX_EMOJI_BYTES);
+  const nearlyFull = checked(
+    UPLOAD_WINDOW_BYTES - MAX_UPLOAD_BYTES - 2 * MAX_EMOJI_BYTES,
+  );
   assert.equal(uploadRefusal([nearlyFull, pending], 1, NOW), null);
 });

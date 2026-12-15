@@ -124,7 +124,12 @@ void test("only a space's owner changes its emoji; members read them", async () 
     addCustomEmoji(ctx, MAYA, { id, name: "books", spaceId: SPACE, url: URL }),
     /SPACE_OWNER_REQUIRED/,
   );
-  await addCustomEmoji(ctx, ME, { id, name: "books", spaceId: SPACE, url: URL });
+  await addCustomEmoji(ctx, ME, {
+    id,
+    name: "books",
+    spaceId: SPACE,
+    url: URL,
+  });
   const read = await customEmoji(ctx, MAYA, { spaceId: SPACE });
   assert.deepEqual(
     read.emoji.map(({ name }) => name),

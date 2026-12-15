@@ -98,12 +98,7 @@ export const createUpload = action({
     }
     return {
       protocol: "put" as const,
-      ...(await presignStorageUpload(
-        storage,
-        path,
-        contentType,
-        args.size,
-      )),
+      ...(await presignStorageUpload(storage, path, contentType, args.size)),
     };
   },
 });

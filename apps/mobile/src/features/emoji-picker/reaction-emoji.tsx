@@ -11,7 +11,13 @@ const IMAGE_SHARE = 1.05;
  * custom emoji's image, about as big as the emoji beside it. The image
  * fades in rather than popping.
  */
-export function ReactionEmoji({ token, size }: { token: string; size: number }) {
+export function ReactionEmoji({
+  token,
+  size,
+}: {
+  token: string;
+  size: number;
+}) {
   const url = customImage(token);
   if (url === undefined) return <Emoji emoji={token} size={size} />;
   const side = Math.round(size * IMAGE_SHARE);

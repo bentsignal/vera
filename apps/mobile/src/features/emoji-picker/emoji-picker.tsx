@@ -8,6 +8,12 @@ import { useSearchText } from "~/features/search/use-search-query";
 import { cn } from "~/lib/cn";
 import { selectionTick } from "~/lib/native-extras";
 import {
+  customSection,
+  emojiToken,
+  offeredIn,
+  searchCustom,
+} from "./custom-emoji";
+import {
   emojiDataFrom,
   emojiVersionFor,
   searchEmoji,
@@ -21,12 +27,6 @@ import {
   SectionBar,
   TonePicker,
 } from "./emoji-picker-parts";
-import {
-  customSection,
-  emojiToken,
-  offeredIn,
-  searchCustom,
-} from "./custom-emoji";
 import { setSkinTone, useEmojiMemory } from "./emoji-store";
 import { toggleQuick } from "./quick-reactions";
 import { QuickRowEditing, useEditedQuick } from "./quick-row-editor";
@@ -215,13 +215,8 @@ export function EmojiPicker({
   const [width, setWidth] = useState(0);
   const [current, setCurrent] = useState<string>();
   const { columns, inset } = gridOf(width);
-  const { lines, offsets, starts } = linesOf(
-    shown,
-    columns,
-  );
-  const selected = new Set(
-    editing ? quick.reactions.map(emojiToken) : chosen,
-  );
+  const { lines, offsets, starts } = linesOf(shown, columns);
+  const selected = new Set(editing ? quick.reactions.map(emojiToken) : chosen);
 
   function jump(key: string) {
     const start = starts.find((each) => each.key === key);

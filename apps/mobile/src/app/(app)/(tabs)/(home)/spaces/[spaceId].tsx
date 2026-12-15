@@ -6,8 +6,9 @@ import { FieldGroup, Text } from "@expo/ui";
 
 import { FieldList } from "~/components/field-list";
 import { ListItem } from "~/components/list-item";
-import { NavigationRow } from "~/components/navigation-row";
 import { NativeHost } from "~/components/native-host";
+import { NavigationRow } from "~/components/navigation-row";
+import { useCustomEmoji } from "~/features/emoji-picker/use-custom-emoji";
 import { AccountScope, useAccount } from "~/features/messaging/account";
 import {
   useSpace,
@@ -95,22 +96,7 @@ function Space({ name, spaceId }: { name?: string; spaceId: string }) {
             <AlertsSection space={space} />
             <MembersSection space={space} />
             <InviteLinksSection links={links.links} space={space} />
-            <FieldGroup.Section>
-              <NavigationRow
-                icon={{ android: "add_reaction", ios: "face.smiling.inverse" }}
-                label="Emoji"
-                onPress={() =>
-                  router.push({
-                    params: {
-                      account: address,
-                      manage: space.role === "owner" ? "1" : "0",
-                      spaceId,
-                    },
-                    pathname: "/custom-emoji",
-                  })
-                }
-              />
-            </FieldGroup.Section>
+            <EmojiSection owner={space.role === "owner"} spaceId={spaceId} />
             {space.role !== "owner" && (
               <FieldGroup.Section>
                 {/* The whole row takes the tap, like Create Invite Link. */}
@@ -125,5 +111,27 @@ function Space({ name, spaceId }: { name?: string; spaceId: string }) {
         </NativeHost>
       </Animated.View>
     </>
+  );
+}
+
+/** The space's emoji: the owner manages them; members see them once there are some. */
+function EmojiSection({ owner, spaceId }: { owner: boolean; spaceId: string }) {
+  const router = useRouter();
+  const { address } = useAccount();
+  const emoji = useCustomEmoji(spaceId);
+  if (!owner && !emoji?.length) return null;
+  return (
+    <FieldGroup.Section>
+      <NavigationRow
+        icon={{ android: "add_reaction", ios: "face.smiling.inverse" }}
+        label="Emoji"
+        onPress={() =>
+          router.push({
+            params: { account: address, manage: owner ? "1" : "0", spaceId },
+            pathname: "/custom-emoji",
+          })
+        }
+      />
+    </FieldGroup.Section>
   );
 }

@@ -26,7 +26,8 @@ function showSet(
 ) {
   const request = pds.messages.customEmoji(setArgs(spaceId));
   const shown = store.getQuery(request);
-  if (shown !== undefined) store.setQuery(request, { emoji: change(shown.emoji) });
+  if (shown !== undefined)
+    store.setQuery(request, { emoji: change(shown.emoji) });
 }
 
 /**
@@ -94,7 +95,9 @@ export function useCustomEmojiActions(spaceId?: string) {
     pdsMutation({
       mutation: pds.messages.removeCustomEmoji,
       optimisticUpdate: (store, { id }) =>
-        showSet(store, spaceId, (emoji) => emoji.filter((each) => each.id !== id)),
+        showSet(store, spaceId, (emoji) =>
+          emoji.filter((each) => each.id !== id),
+        ),
       session,
     }),
   );
@@ -129,10 +132,13 @@ export function dropPending(id: string) {
 
 /** The emoji still uploading into a set. */
 export function usePendingEmoji(owner: string) {
-  const all = useSyncExternalStore((listener) => {
-    listeners.add(listener);
-    return () => listeners.delete(listener);
-  }, () => pending);
+  const all = useSyncExternalStore(
+    (listener) => {
+      listeners.add(listener);
+      return () => listeners.delete(listener);
+    },
+    () => pending,
+  );
   return all.filter((each) => each.owner === owner);
 }
 

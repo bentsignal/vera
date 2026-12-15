@@ -135,7 +135,7 @@ function Person({
           {address}
         </Text>
       </View>
-      <View className="flex-row items-center">
+      <View className="flex-row items-center gap-1">
         {emojis.map((emoji) => (
           <ReactionEmoji key={emoji} token={emoji} size={24} />
         ))}

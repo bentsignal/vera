@@ -1,6 +1,7 @@
 import { defineSchema, defineTable } from "convex/server";
 import { v } from "convex/values";
 
+import { emojiTables } from "./emojiTables.ts";
 import {
   alertLevel,
   attachment,
@@ -14,7 +15,6 @@ import {
   said,
   spaceRole,
 } from "./protocol.ts";
-import { emojiTables } from "./emojiTables.ts";
 
 export default defineSchema({
   // Accounts the host answers people with, which anyone can @mention into

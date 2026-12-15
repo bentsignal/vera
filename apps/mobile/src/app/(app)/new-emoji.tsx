@@ -1,8 +1,11 @@
-import { Image } from "expo-image";
 import { useRef, useState } from "react";
 import { Alert } from "react-native";
+import { Image } from "expo-image";
 import { Stack, useLocalSearchParams, useRouter } from "expo-router";
-import { CUSTOM_EMOJI_NAME, customEmojiText } from "@decentralized-convex/messages";
+import {
+  CUSTOM_EMOJI_NAME,
+  customEmojiText,
+} from "@decentralized-convex/messages";
 import { FieldGroup, Text } from "@expo/ui";
 
 import { ListItem } from "~/components/list-item";
@@ -101,15 +104,14 @@ function NewEmoji({ image, spaceId }: { image: Picked; spaceId?: string }) {
 }
 
 export default function NewEmojiScreen() {
-  const { account, mimeType, name, size, spaceId, uri } =
-    useLocalSearchParams<{
-      account?: string;
-      mimeType: string;
-      name: string;
-      size: string;
-      spaceId?: string;
-      uri: string;
-    }>();
+  const { account, mimeType, name, size, spaceId, uri } = useLocalSearchParams<{
+    account?: string;
+    mimeType: string;
+    name: string;
+    size: string;
+    spaceId?: string;
+    uri: string;
+  }>();
   return (
     <AccountScope address={account}>
       <NewEmoji

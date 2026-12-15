@@ -10,7 +10,13 @@ import { SymbolIcon } from "~/components/symbol-icon";
 
 const ROW_EMOJI = 30;
 
-function EmojiImage({ uri, dimmed = false }: { uri: string; dimmed?: boolean }) {
+function EmojiImage({
+  uri,
+  dimmed = false,
+}: {
+  uri: string;
+  dimmed?: boolean;
+}) {
   return (
     <Image
       source={{ uri }}
@@ -84,7 +90,9 @@ export function EmojiSetSection({
         <ListItem
           key={each.id}
           leading={<EmojiImage uri={each.url} />}
-          onPress={onRemove === undefined ? undefined : () => confirmRemove(each)}
+          onPress={
+            onRemove === undefined ? undefined : () => confirmRemove(each)
+          }
         >
           <Text>{customEmojiText(each.name)}</Text>
         </ListItem>

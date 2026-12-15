@@ -7,8 +7,8 @@ import { pdsMutation, pdsQuery } from "@decentralized-convex/tanstack-query";
 import { pds } from "@vera/backend/pds";
 
 import type { ReactionPart } from "./reaction-part";
-import { emojiToken, pickedOf } from "~/features/emoji-picker/custom-emoji";
 import type { Pending } from "./reaction-toggles";
+import { emojiToken, pickedOf } from "~/features/emoji-picker/custom-emoji";
 import { reactionPart } from "./reaction-part";
 import {
   overrideKey,

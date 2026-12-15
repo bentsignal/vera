@@ -1,19 +1,20 @@
+import { Alert } from "react-native";
 import * as Crypto from "expo-crypto";
 import * as ImagePicker from "expo-image-picker";
-import { Alert } from "react-native";
 import { customEmojiId } from "@decentralized-convex/messages";
 import { api } from "@vera/backend/api";
-import {
-  emojiContentType,
-  MAX_EMOJI_BYTES,
-} from "@vera/backend/upload-limits";
+import { emojiContentType, MAX_EMOJI_BYTES } from "@vera/backend/upload-limits";
 
 import type { AccountSession } from "~/features/session/account-session";
 import { useAccount } from "~/features/messaging/account";
 import { shrinkEmoji } from "~/features/messaging/media-tools";
 import { attachmentError } from "~/features/messaging/upload-errors";
 import { sendUpload } from "~/features/messaging/upload-transports";
-import { addPending, dropPending, useCustomEmojiActions } from "./use-custom-emoji";
+import {
+  addPending,
+  dropPending,
+  useCustomEmojiActions,
+} from "./use-custom-emoji";
 
 // Adding a custom emoji: pick an image, make it small (a 128 pixel PNG),
 // upload it to your home PDS's storage, and add it to the set. The sheet
@@ -59,7 +60,12 @@ async function fitEmoji(image: EmojiImage) {
     throw new EmojiImageError("That image couldn't be read.");
   });
   if (shrunk !== null) {
-    return { mimeType: "image/png", name: "emoji.png", size: shrunk.size, uri: shrunk.uri };
+    return {
+      mimeType: "image/png",
+      name: "emoji.png",
+      size: shrunk.size,
+      uri: shrunk.uri,
+    };
   }
   if (!emojiContentType(image.mimeType) || image.size > MAX_EMOJI_BYTES) {
     throw new EmojiImageError(
@@ -71,10 +77,7 @@ async function fitEmoji(image: EmojiImage) {
 
 /** Uploads a custom emoji's image to your home PDS, returning its address. */
 async function uploadEmoji(session: AccountSession, image: EmojiImage) {
-  const [file, convex] = await Promise.all([
-    fitEmoji(image),
-    session.convex(),
-  ]);
+  const [file, convex] = await Promise.all([fitEmoji(image), session.convex()]);
   const target = await convex
     .action(api.files.createUpload, {
       kind: "image",

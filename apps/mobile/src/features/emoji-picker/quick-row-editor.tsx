@@ -16,11 +16,11 @@ import { scheduleOnRN } from "react-native-worklets";
 
 import type { Picked } from "./emoji-catalog";
 import type { useQuickReactions } from "./quick-reactions";
-import { emojiLabel, emojiToken, pickedOf } from "./custom-emoji";
-import { ReactionEmoji } from "./reaction-emoji";
 import { GesturePressable } from "~/components/gesture-pressable";
 import { SymbolIcon } from "~/components/symbol-icon";
 import { lightImpact, selectionTick } from "~/lib/native-extras";
+import { emojiLabel, emojiToken, pickedOf } from "./custom-emoji";
+import { ReactionEmoji } from "./reaction-emoji";
 import { moved, slotAt, slotPosition } from "./reorder";
 
 // Your quick reactions while editing them: hold one and drag it to move
@@ -242,9 +242,7 @@ function QuickRowEditor({
             keys={keys}
             columns={columns}
             drag={quick.drag}
-            onMove={(order) =>
-              quick.set(order.map(pickedOf))
-            }
+            onMove={(order) => quick.set(order.map(pickedOf))}
             onRemove={() => {
               selectionTick();
               quick.set(quick.reactions.filter((each) => each.emoji !== emoji));

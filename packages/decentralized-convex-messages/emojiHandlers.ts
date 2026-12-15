@@ -17,8 +17,10 @@ type Request<Operation extends keyof Operations> = OperationHandlerContext<
 >;
 
 export const emojiMutations = {
-  addCustomEmoji: (ctx: MutationCtx, { args, identity }: Request<"addCustomEmoji">) =>
-    customEmoji.addCustomEmoji(ctx, requireAccountId(identity), args),
+  addCustomEmoji: (
+    ctx: MutationCtx,
+    { args, identity }: Request<"addCustomEmoji">,
+  ) => customEmoji.addCustomEmoji(ctx, requireAccountId(identity), args),
   removeCustomEmoji: (
     ctx: MutationCtx,
     { args, identity }: Request<"removeCustomEmoji">,

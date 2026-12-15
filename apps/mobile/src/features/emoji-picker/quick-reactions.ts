@@ -8,10 +8,10 @@ import { pdsMutation, pdsQuery } from "@decentralized-convex/tanstack-query";
 import { pds } from "@vera/backend/pds";
 
 import type { Picked } from "./emoji-catalog";
-import { emojiToken } from "./custom-emoji";
 import { QUICK_REACTIONS } from "~/features/messaging/reactions";
 import { pdsResultOr } from "~/features/messaging/results";
 import { selectionTick } from "~/lib/native-extras";
+import { emojiToken } from "./custom-emoji";
 
 // Your quick reactions: the row offered first when reacting. They're kept
 // on your home PDS (`quickReactions`), so every device shows the same

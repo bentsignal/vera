@@ -15,7 +15,13 @@ import { fail, requireSpaceRole } from "./model.ts";
 // addresses the owner's PDS stored them at; reactions carry the address
 // they were made with, so drawing one never asks the set.
 
-function shown({ _creationTime, addedBy, emojiId, name, url }: Doc<"customEmoji">) {
+function shown({
+  _creationTime,
+  addedBy,
+  emojiId,
+  name,
+  url,
+}: Doc<"customEmoji">) {
   return { addedAt: _creationTime, addedBy, id: emojiId, name, url };
 }
 
@@ -77,7 +83,8 @@ export async function addCustomEmoji(
   }
   const rows = await rowsOf(ctx, owner);
   if (rows.some((row) => row.name === args.name)) fail("EMOJI_NAME_TAKEN");
-  const limit = args.spaceId === undefined ? MAX_ACCOUNT_EMOJI : MAX_SPACE_EMOJI;
+  const limit =
+    args.spaceId === undefined ? MAX_ACCOUNT_EMOJI : MAX_SPACE_EMOJI;
   if (rows.length >= limit) fail("TOO_MANY_EMOJI");
   await ctx.db.insert("customEmoji", {
     addedBy: self,

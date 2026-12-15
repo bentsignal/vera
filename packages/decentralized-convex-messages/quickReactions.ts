@@ -1,8 +1,8 @@
 import type { MutationCtx, QueryCtx } from "./_generated/server.js";
 import type { QuickReaction } from "./emojiShapes.ts";
+import { MAX_QUICK_REACTIONS } from "./emojiShapes.ts";
 import { fail } from "./model.ts";
 import { validReactionEmoji } from "./reactions.ts";
-import { MAX_QUICK_REACTIONS } from "./emojiShapes.ts";
 
 function row(ctx: QueryCtx, accountId: string) {
   return ctx.db
@@ -27,7 +27,9 @@ export async function setQuickReactions(
   const keys = reactions.map(({ custom, emoji }) => custom?.id ?? emoji);
   if (
     reactions.length > MAX_QUICK_REACTIONS ||
-    !reactions.every(({ custom, emoji }) => validReactionEmoji(emoji, custom)) ||
+    !reactions.every(({ custom, emoji }) =>
+      validReactionEmoji(emoji, custom),
+    ) ||
     new Set(keys).size < keys.length
   ) {
     fail("INVALID_QUICK_REACTIONS");
