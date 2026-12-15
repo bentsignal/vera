@@ -1,13 +1,12 @@
 import type { SharedValue } from "react-native-reanimated";
-import { Pressable, useWindowDimensions, View } from "react-native";
+import { FlatList, Pressable, useWindowDimensions, View } from "react-native";
 import Animated from "react-native-reanimated";
 
 import type { MenuTarget } from "./glass-message-menu";
-import type { ScrollEdges } from "~/lib/edge-fade";
 import { Emoji } from "~/components/emoji";
+import { FadingEdges } from "~/components/fading-edges";
 import { GlassSurface } from "~/components/glass-surface";
 import { SymbolIcon } from "~/components/symbol-icon";
-import { useEdgeFade, useScrollEdges } from "~/lib/edge-fade";
 import { usePopStyle } from "./glass-menu-parts";
 import { targetReactions } from "./menu-actions";
 import {
@@ -19,6 +18,8 @@ import {
 
 /** Your reaction's highlight, inset so two side by side never touch. */
 const HIGHLIGHT = CELL - 6;
+/** How far the row fades out at an edge with more to scroll to. */
+const FADE = 32;
 
 /**
  * One quick reaction. Yours sit on a tinted circle, as in Messages; who
@@ -27,46 +28,34 @@ const HIGHLIGHT = CELL - 6;
  */
 function EmojiButton({
   emoji,
-  index,
-  edges,
   mine,
   onPress,
 }: {
   emoji: string;
-  /** Its place in the row, for fading it out at the row's edges. */
-  index: number;
-  edges: ScrollEdges;
   mine: boolean;
   onPress: () => void;
 }) {
-  const fade = useEdgeFade(edges, {
-    fade: CELL * 2,
-    length: CELL,
-    start: BAR_PADDING + index * CELL,
-  });
   return (
-    <Animated.View style={fade}>
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel={`React ${emoji}`}
-        accessibilityState={{ selected: mine }}
-        onPress={onPress}
-        className="items-center justify-center"
-        style={({ pressed }) => ({
-          height: CELL,
-          transform: [{ scale: pressed ? 1.2 : 1 }],
-          width: CELL,
-        })}
-      >
-        {mine && (
-          <View
-            className="bg-accent/25 absolute rounded-full"
-            style={{ height: HIGHLIGHT, width: HIGHLIGHT }}
-          />
-        )}
-        <Emoji emoji={emoji} size={27} />
-      </Pressable>
-    </Animated.View>
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={`React ${emoji}`}
+      accessibilityState={{ selected: mine }}
+      onPress={onPress}
+      className="items-center justify-center"
+      style={({ pressed }) => ({
+        height: CELL,
+        transform: [{ scale: pressed ? 1.2 : 1 }],
+        width: CELL,
+      })}
+    >
+      {mine && (
+        <View
+          className="bg-accent/25 absolute rounded-full"
+          style={{ height: HIGHLIGHT, width: HIGHLIGHT }}
+        />
+      )}
+      <Emoji emoji={emoji} size={27} />
+    </Pressable>
   );
 }
 
@@ -125,8 +114,6 @@ export function ReactionBar({
   const { content, frame } = usePopStyle(progress, "top", target.align);
   const screen = useWindowDimensions();
   const reactions = targetReactions(target);
-  // Emoji fade out at the row's edges where there are more to scroll to.
-  const { edges, props: scroll } = useScrollEdges(true);
   return (
     <Animated.View
       className="absolute"
@@ -150,27 +137,27 @@ export function ReactionBar({
           className="flex-1 flex-row items-center"
           style={[{ paddingRight: BAR_PADDING }, content]}
         >
-          <Animated.FlatList
-            {...scroll}
-            horizontal
-            data={quick}
-            keyExtractor={(emoji) => emoji}
-            showsHorizontalScrollIndicator={false}
-            className="flex-1"
-            contentContainerClassName="items-center"
-            contentContainerStyle={{ paddingLeft: BAR_PADDING }}
-            renderItem={({ item: emoji, index }) => (
-              <EmojiButton
-                emoji={emoji}
-                index={index}
-                edges={edges}
-                mine={reactions.some(
-                  (item) => item.emoji === emoji && item.mine,
-                )}
-                onPress={() => onPick(emoji)}
-              />
-            )}
-          />
+          <FadingEdges horizontal start={FADE} end={FADE} style={{ flex: 1 }}>
+            <FlatList
+              horizontal
+              data={quick}
+              keyExtractor={(emoji) => emoji}
+              showsHorizontalScrollIndicator={false}
+              fadingEdgeLength={{ end: FADE, start: FADE }}
+              className="flex-1"
+              contentContainerClassName="items-center"
+              contentContainerStyle={{ paddingLeft: BAR_PADDING }}
+              renderItem={({ item: emoji }) => (
+                <EmojiButton
+                  emoji={emoji}
+                  mine={reactions.some(
+                    (item) => item.emoji === emoji && item.mine,
+                  )}
+                  onPress={() => onPick(emoji)}
+                />
+              )}
+            />
+          </FadingEdges>
           <MoreButton onPress={onMore} />
         </Animated.View>
       </GlassSurface>

@@ -1,13 +1,11 @@
 import { useState } from "react";
-import { Platform, Text, View } from "react-native";
-import Animated from "react-native-reanimated";
+import { FlatList, Platform, Text, View } from "react-native";
 
 import type { Picked, PickerSection, SkinTone } from "./emoji-catalog";
 import type { useQuickReactions } from "./quick-reactions";
-import type { ScrollEdges } from "~/lib/edge-fade";
+import { FadingEdges } from "~/components/fading-edges";
 import { useSearchText } from "~/features/search/use-search-query";
 import { cn } from "~/lib/cn";
-import { useScrollEdges } from "~/lib/edge-fade";
 import { selectionTick } from "~/lib/native-extras";
 import {
   emojiDataFrom,
@@ -18,7 +16,7 @@ import {
 import emojiData from "./emoji-data.json";
 import { gridOf, lineLayout, linesOf } from "./emoji-lines";
 import {
-  FadingLine,
+  GridLine,
   SearchField,
   SectionBar,
   TonePicker,
@@ -34,6 +32,8 @@ type EditedQuick = ReturnType<typeof useEditedQuick>;
 const DATA = emojiDataFrom(emojiData);
 const MAX_VERSION = emojiVersionFor(Platform.OS, Platform.Version);
 const IS_ANDROID = Platform.OS === "android";
+/** How far the list fades out under the bar above it, once scrolled. */
+const FADE = 28;
 
 /**
  * About a screen of emoji either side, and none of the rest in the native
@@ -132,12 +132,11 @@ function Top({
  * Its offset is set even for the top, as a recycled native view would
  * otherwise keep the last one's. Key the list on `jumped.count`.
  */
-function useJumps(edges: ScrollEdges) {
+function useJumps() {
   const [jumped, setJumped] = useState({ count: 0, index: 0, offset: 0 });
   return {
     jumped,
     to: (start: { index: number; offset: number }) => {
-      edges.offset.set(start.offset);
       setJumped({ ...start, count: jumped.count + 1 });
     },
   };
@@ -163,8 +162,7 @@ export function EmojiPicker({
   const [editing, setEditing] = useState(false);
   const { recent, tone } = useEmojiMemory();
   const search = useSearchText();
-  const { edges, props: scroll } = useScrollEdges(false);
-  const jumps = useJumps(edges);
+  const jumps = useJumps();
   const [width, setWidth] = useState(0);
   const [current, setCurrent] = useState<string>();
   const options = { maxVersion: MAX_VERSION, tone };
@@ -214,10 +212,9 @@ export function EmojiPicker({
           setEditing(next);
         }}
       />
-      <View collapsable={false} className="flex-1">
+      <FadingEdges start={FADE} style={{ flex: 1 }}>
         {width > 0 && (
-          <Animated.FlatList
-            {...scroll}
+          <FlatList
             key={jumps.jumped.count}
             initialScrollIndex={
               jumps.jumped.count > 0 ? jumps.jumped.index : undefined
@@ -226,15 +223,14 @@ export function EmojiPicker({
             data={lines}
             keyExtractor={(line) => line.key}
             {...WINDOW}
+            fadingEdgeLength={{ end: 0, start: FADE }}
             getItemLayout={(data, index) => lineLayout(data, index, offsets)}
             onViewableItemsChanged={({ viewableItems }) => {
               const first = viewableItems[0]?.item;
               if (first !== undefined) setCurrent(first.section);
             }}
-            renderItem={({ item: line, index }) => (
-              <FadingLine
-                edges={edges}
-                offset={offsets[index] ?? 0}
+            renderItem={({ item: line }) => (
+              <GridLine
                 line={line}
                 inset={inset}
                 chosen={selected}
@@ -247,7 +243,7 @@ export function EmojiPicker({
             contentContainerStyle={{ paddingBottom: 40 }}
           />
         )}
-      </View>
+      </FadingEdges>
     </View>
   );
 }

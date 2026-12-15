@@ -1,5 +1,4 @@
 import { Pressable, Text, TextInput, View } from "react-native";
-import Animated from "react-native-reanimated";
 import { withUniwind } from "uniwind";
 
 import type {
@@ -9,13 +8,11 @@ import type {
   SkinTone,
 } from "./emoji-catalog";
 import type { Line } from "./emoji-lines";
-import type { ScrollEdges } from "~/lib/edge-fade";
 import { Emoji } from "~/components/emoji";
 import { SymbolIcon } from "~/components/symbol-icon";
 import { cn } from "~/lib/cn";
-import { useEdgeFade } from "~/lib/edge-fade";
 import { SKIN_TONES } from "./emoji-catalog";
-import { CELL, HEADER_HEIGHT, heightOf, PADDING } from "./emoji-lines";
+import { CELL, HEADER_HEIGHT, PADDING } from "./emoji-lines";
 
 const StyledTextInput = withUniwind(TextInput);
 
@@ -65,7 +62,7 @@ function Cell({
 }
 
 /** One line of the grid: a section's title, or a row of emoji. */
-function GridLine({
+export function GridLine({
   line,
   inset,
   chosen,
@@ -106,32 +103,6 @@ function GridLine({
         />
       ))}
     </View>
-  );
-}
-
-/**
- * A line of the grid that fades out as it scrolls up under the bar above
- * the list, rather than being cut off there.
- */
-export function FadingLine({
-  edges,
-  offset,
-  ...line
-}: Parameters<typeof GridLine>[0] & {
-  edges: ScrollEdges;
-  /** Where the line starts in the list. */
-  offset: number;
-}) {
-  const fade = useEdgeFade(edges, {
-    end: false,
-    fade: CELL * 1.5,
-    length: heightOf(line.line),
-    start: offset,
-  });
-  return (
-    <Animated.View style={fade}>
-      <GridLine {...line} />
-    </Animated.View>
   );
 }
 
