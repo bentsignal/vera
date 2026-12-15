@@ -4,6 +4,7 @@ import { createContext, use, useState } from "react";
 import type { MenuTarget } from "./glass-message-menu";
 import type { Message, MessageEdits } from "./types";
 import type { ReactionPart } from "~/features/messaging/reactions";
+import { useQuickReactions } from "~/features/emoji-picker/quick-reactions";
 import { useAccount } from "~/features/messaging/account";
 import { GlassMessageMenu } from "./glass-message-menu";
 import { handlersFor } from "./menu-actions";
@@ -74,6 +75,7 @@ export function MessageActionsProvider({
   children: ReactNode;
 }) {
   const { address } = useAccount();
+  const quick = useQuickReactions(address);
   const [target, setTarget] = useState<MenuTarget | null>(null);
   return (
     <MessageActionsContext
@@ -91,6 +93,7 @@ export function MessageActionsProvider({
       {target !== null && (
         <GlassMessageMenu
           target={target}
+          quick={quick.reactions.map((reaction) => reaction.emoji)}
           onReact={(emoji) =>
             onToggleReaction(target.message.id, emoji, target.part)
           }
