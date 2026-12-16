@@ -74,6 +74,7 @@ function SendButton({
 }) {
   return (
     <View
+      collapsable={false}
       style={{ bottom: (CONTROL - SEND) / 2, position: "absolute", right: 4 }}
     >
       <GesturePressable
@@ -262,8 +263,10 @@ export function Composer({
                 cursorColorClassName="accent-accent"
               />
               <FieldEmoji emoji={emoji?.offered} />
-              <EmojiButton shown={emoji !== undefined} onPress={entry.open} />
             </View>
+            {/* Beside the field's text, not over it: on Android the text
+                field under a button took its taps. */}
+            <EmojiButton shown={emoji !== undefined} onPress={entry.open} />
             <SendButton enabled={canSend} saves={saves} onPress={send} />
           </GlassField>
         </Bar>

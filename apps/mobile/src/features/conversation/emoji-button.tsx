@@ -8,8 +8,8 @@ const FACE = { android: "add_reaction", ios: "face.smiling" } as const;
 
 /**
  * The face in the message field, just left of the send button, that opens
- * the emoji sheet. Laid out over the field's text, which keeps room for it
- * (`withEmojiButton`).
+ * the emoji sheet. Laid over the field's right padding, which keeps room
+ * for it (`withEmojiButton`).
  */
 export function EmojiButton({
   shown,
@@ -22,6 +22,7 @@ export function EmojiButton({
   if (!shown) return null;
   return (
     <View
+      collapsable={false}
       style={{
         bottom: (CONTROL - SEND) / 2,
         position: "absolute",
