@@ -256,7 +256,7 @@ export function Composer({
                 // A message field never needs AutoFill suggestions.
                 autoComplete="off"
                 textContentType="none"
-                className="text-body text-foreground"
+                className="text-body text-foreground pl-4"
                 {...fieldText}
                 style={withEmojiButton(fieldText.style, emoji !== undefined)}
                 placeholderTextColorClassName="accent-muted"
