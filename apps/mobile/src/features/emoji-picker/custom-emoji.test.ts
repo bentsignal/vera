@@ -8,7 +8,6 @@ import {
   offeredIn,
   pickedOf,
   searchCustom,
-  suggestedName,
   typedName,
 } from "./custom-emoji.ts";
 import { storedRecent, withRecent } from "./recent-emoji.ts";
@@ -38,12 +37,16 @@ void test("an emoji's token reads back as the emoji", () => {
   assert.equal(emojiToken(mine).includes(" "), false);
 });
 
-void test("custom emoji are offered where they belong", () => {
-  const here = { self: ME, spaceId: SPACE };
-  assert.equal(offeredIn({ emoji: "🔥" }, { self: ME }), true);
-  assert.equal(offeredIn(mine, { self: ME }), true);
-  assert.equal(offeredIn(mine, { self: "other@vera.chat" }), false);
-  assert.equal(offeredIn(spaces, { self: ME }), false);
+void test("custom emoji are offered to their owner and the space's members", () => {
+  const none = new Set<string>();
+  const here = { self: ME, spaces: new Set([SPACE]) };
+  assert.equal(offeredIn({ emoji: "🔥" }, { self: ME, spaces: none }), true);
+  assert.equal(offeredIn(mine, { self: ME, spaces: none }), true);
+  assert.equal(
+    offeredIn(mine, { self: "other@vera.chat", spaces: none }),
+    false,
+  );
+  assert.equal(offeredIn(spaces, { self: ME, spaces: none }), false);
   assert.equal(offeredIn(spaces, here), true);
   // Removed from its set.
   assert.equal(offeredIn(mine, { ...here, known: new Set() }), false);
@@ -85,10 +88,7 @@ void test("a set is a picker section, and its emoji are found by name", () => {
   assert.deepEqual(searchCustom([set], " "), []);
 });
 
-void test("names come from a file name or what's typed", () => {
-  assert.equal(suggestedName("Party Parrot.gif"), "party_parrot");
-  assert.equal(suggestedName("IMG_0042.HEIC"), "img_0042");
-  assert.equal(suggestedName("😀.png"), "");
+void test("names are kept as typed, in lowercase with _ for spaces", () => {
   assert.equal(typedName("Party Parrot"), "party_parrot");
 });
 

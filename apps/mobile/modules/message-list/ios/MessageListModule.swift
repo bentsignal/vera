@@ -114,7 +114,7 @@ public class MessageListModule: Module {
         view.emoji = urls
       }
       OnViewDidUpdateProps { view in
-        FieldEmoji.update(field: view.field, emoji: view.emoji, beside: view)
+        FieldEmoji.update(view)
       }
     }
 

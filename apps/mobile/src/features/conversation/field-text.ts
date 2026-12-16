@@ -1,6 +1,5 @@
 import { Platform, useWindowDimensions } from "react-native";
 
-import type { EmojiPlace } from "~/features/dev/emoji-button-place";
 import { emptyFieldMaxHeight } from "./empty-field";
 
 // The composer's message field: how its text sits, and how tall it
@@ -10,8 +9,6 @@ import { emptyFieldMaxHeight } from "./empty-field";
 export const CONTROL = 40;
 /** The send button's size, which floats over the field's right padding. */
 export const SEND = 32;
-/** How far in from the field's left edge the emoji button sits. */
-export const EMOJI_EDGE = 4;
 /**
  * The field's padding around its text. On iOS, UIKit lays a line out
  * taller than React Native measures it (21pt against 20.33), so a field
@@ -68,24 +65,13 @@ export function useFieldText(draft: string) {
   };
 }
 
-/** The text's padding on each side for where the emoji button sits. */
-function emojiPadding(place: EmojiPlace | undefined) {
-  if (place === "left" || place === "leftTop") {
-    return { paddingLeft: EMOJI_EDGE + SEND + 2, paddingRight: SEND + 12 };
-  }
-  if (place === "right") {
-    return { paddingLeft: 16, paddingRight: SEND * 2 + 10 };
-  }
-  return { paddingLeft: 16, paddingRight: SEND + 12 };
-}
-
 /**
- * The field's style, with room for the emoji button where it sits in the
- * field (`place`, undefined where it doesn't show).
+ * The field's style, with room on the right for the emoji button beside
+ * the send button where it shows.
  */
 export function withEmojiButton<Style extends object>(
   style: Style,
-  place: EmojiPlace | undefined,
+  shown: boolean,
 ) {
-  return { ...style, ...emojiPadding(place) };
+  return shown ? { ...style, paddingRight: SEND * 2 + 10 } : style;
 }

@@ -4,7 +4,6 @@
 
 import type { CustomEmoji } from "@decentralized-convex/messages";
 import {
-  customEmojiName,
   customEmojiOwner,
   customEmojiText,
   isSpaceOwner,
@@ -57,11 +56,11 @@ export function pickedCustom({ id, name, url }: CustomEmoji) {
   } satisfies Picked;
 }
 
-/** Where custom emoji are offered: who's reacting, and in which space. */
+/** Where custom emoji are offered: who's reacting, and their spaces. */
 export interface CustomScope {
   readonly self: string;
-  /** The conversation's space, for a channel. */
-  readonly spaceId?: string;
+  /** Every space they're in, whose emoji they can use anywhere. */
+  readonly spaces: ReadonlySet<string>;
   /**
    * The IDs of the emoji in those sets, once they've loaded: one that was
    * removed isn't offered.
@@ -71,13 +70,13 @@ export interface CustomScope {
 
 /**
  * Whether to offer an emoji here: any Unicode emoji; a custom one if it's
- * the reacting account's own, or the space's in its channels, and still
- * in its set.
+ * the account's own or a space's it's in, and still in its set.
  */
 export function offeredIn(picked: Picked, scope: CustomScope) {
   if (picked.custom === undefined) return true;
   const owner = customEmojiOwner(picked.custom.id);
-  if (owner !== scope.self && owner !== scope.spaceId) return false;
+  if (owner === null) return false;
+  if (owner !== scope.self && !scope.spaces.has(owner)) return false;
   return scope.known?.has(picked.custom.id) ?? true;
 }
 
@@ -129,21 +128,6 @@ export function searchCustom(
     .flat()
     .filter(({ name }) => words.every((word) => name.includes(word)))
     .map(itemOf);
-}
-
-/**
- * A name for an emoji from its image's file name: lowercase, with `_` for
- * anything else, trimmed to the longest a name may be. Empty if nothing
- * is left.
- */
-export function suggestedName(fileName: string) {
-  const name = fileName
-    .replace(/\.[^.]*$/u, "")
-    .toLowerCase()
-    .replace(/[^a-z0-9_]+/gu, "_")
-    .replace(/^_+|_+$/gu, "")
-    .slice(0, 32);
-  return customEmojiName(`:${name}:`) === null ? "" : name;
 }
 
 /** A name typed in, as it's kept: lowercase, with `_` for spaces. */

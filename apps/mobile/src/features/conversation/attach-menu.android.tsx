@@ -13,6 +13,7 @@ import {
   useMaterialColors,
 } from "@expo/ui/jetpack-compose";
 import { size } from "@expo/ui/jetpack-compose/modifiers";
+import { useCSSVariable } from "uniwind";
 
 import type { AttachmentSource } from "~/features/messaging/attachments";
 import { NativeHost } from "~/components/native-host";
@@ -29,8 +30,9 @@ const SOURCES = [
 ] as const;
 
 /**
- * Android `AttachMenu`: a tonal "+" icon button with a Material dropdown
- * anchored to it. Tapping outside or pressing back closes it. See
+ * Android `AttachMenu`: a "+" icon button with a Material dropdown
+ * anchored to it. It's filled like the message field and the emoji button
+ * beside it, not with a Material tone, so the three match. Tapping outside or pressing back closes it. See
  * `attach-menu.tsx`.
  *
  * The dropdown is a popup window that takes focus, which hides the
@@ -48,6 +50,8 @@ export function AttachMenu({
   // A second tap while the keyboard goes down doesn't open it twice.
   const opening = useRef(false);
   const colors = useMaterialColors();
+  const fill = useCSSVariable("--color-fill");
+  const foreground = useCSSVariable("--color-foreground");
 
   function open() {
     if (!KeyboardController.isVisible()) {
@@ -76,8 +80,12 @@ export function AttachMenu({
           <IconButton
             onClick={open}
             colors={{
-              containerColor: colors.surfaceContainerHighest,
-              contentColor: colors.onSurface,
+              containerColor:
+                typeof fill === "string"
+                  ? fill
+                  : colors.surfaceContainerHighest,
+              contentColor:
+                typeof foreground === "string" ? foreground : colors.onSurface,
             }}
             modifiers={[size(BUTTON, BUTTON)]}
           >

@@ -19,7 +19,7 @@ import {
   pickEmojiImage,
   useAddCustomEmoji,
 } from "~/features/emoji-picker/add-custom-emoji";
-import { suggestedName, typedName } from "~/features/emoji-picker/custom-emoji";
+import { typedName } from "~/features/emoji-picker/custom-emoji";
 import {
   useCustomEmoji,
   usePendingEmoji,
@@ -72,7 +72,7 @@ function NewEmoji({
   const set = useCustomEmoji(spaceId);
   const pending = usePendingEmoji(spaceId ?? address);
   const addEmoji = useAddCustomEmoji(spaceId);
-  const [typed, setTyped] = useState(() => suggestedName(picked.image.name));
+  const [typed, setTyped] = useState("");
   const name = typedName(typed);
   const valid = CUSTOM_EMOJI_NAME.test(name);
   // The sheet closes as it adds; a second tap must not add another.

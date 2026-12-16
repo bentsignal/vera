@@ -3,6 +3,7 @@ import { test } from "node:test";
 
 import type { PickerSection } from "./emoji-catalog.ts";
 import {
+  barOf,
   CELL,
   gridOf,
   HEADER_HEIGHT,
@@ -84,4 +85,20 @@ void test("the grid fits whole cells and centers them", () => {
   assert.equal(columns, Math.floor((393 - PADDING * 2) / CELL));
   assert.equal(inset * 2 + columns * CELL, 393);
   assert.equal(gridOf(0).columns, 1);
+});
+
+void test("a group of sections shares one button in the bar", () => {
+  const spaces = { group: "Your Spaces" };
+  const sections = [
+    section("mine", 1),
+    { ...section("a", 1), ...spaces },
+    { ...section("b", 1), ...spaces },
+    section("smileys", 1),
+  ];
+  function keys(current?: string) {
+    const bar = barOf(sections, current);
+    return [bar.buttons.map(({ key }) => key), bar.current];
+  }
+  assert.deepEqual(keys("b"), [["mine", "a", "smileys"], "a"]);
+  assert.deepEqual(keys("smileys"), [["mine", "a", "smileys"], "smileys"]);
 });

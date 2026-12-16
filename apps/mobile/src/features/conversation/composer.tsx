@@ -4,7 +4,6 @@ import { useReanimatedKeyboardAnimation } from "react-native-keyboard-controller
 import Animated, {
   interpolate,
   useAnimatedStyle,
-  withTiming,
 } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { withUniwind } from "uniwind";
@@ -13,7 +12,6 @@ import type { ComposerReport } from "./composer-height";
 import type { ComposerProps } from "./composer-props";
 import { GesturePressable } from "~/components/gesture-pressable";
 import { SymbolIcon } from "~/components/symbol-icon";
-import { useEmojiPlace } from "~/features/dev/emoji-button-place";
 import { useSendProbe } from "~/features/dev/send-timing";
 import { ComposerLayout } from "~/features/native-list/composer-layout";
 import { cn } from "~/lib/cn";
@@ -23,7 +21,7 @@ import { useComposerCommit } from "./composer-commit";
 import { reportedChanges, useDraft } from "./composer-draft";
 import { useComposerInput } from "./composer-input";
 import { composerSubmission } from "./composer-submission";
-import { EmojiButton, OutsideEmojiButton } from "./emoji-button";
+import { EmojiButton } from "./emoji-button";
 import { Suggestions } from "./emoji-suggestions";
 import { FieldEmoji } from "./field-emoji";
 import { inFieldEmoji } from "./field-emoji-support";
@@ -60,34 +58,34 @@ export function useComposerBottomInset() {
   return bottom === 0 ? 0 : IOS_EDGE - PADDING;
 }
 
+/**
+ * Always in the field's bottom right, where people look for it, and dimmed
+ * until there's something to send.
+ */
 function SendButton({
-  visible,
+  enabled,
   saves,
   onPress,
 }: {
-  visible: boolean;
+  enabled: boolean;
   /** It saves an edit rather than sending. */
   saves: boolean;
   onPress: () => void;
 }) {
-  // Always mounted, so it never pops in below the field or resizes.
-  const style = useAnimatedStyle(() => ({
-    opacity: withTiming(visible ? 1 : 0, { duration: 120 }),
-    transform: [{ scale: withTiming(visible ? 1 : 0.7, { duration: 140 }) }],
-  }));
   return (
-    <Animated.View
-      pointerEvents={visible ? "auto" : "none"}
-      style={[
-        { bottom: (CONTROL - SEND) / 2, position: "absolute", right: 4 },
-        style,
-      ]}
+    <View
+      style={{ bottom: (CONTROL - SEND) / 2, position: "absolute", right: 4 }}
     >
       <GesturePressable
         accessibilityRole="button"
         accessibilityLabel={saves ? "Save" : "Send"}
+        accessibilityState={{ disabled: !enabled }}
+        disabled={!enabled}
         onPress={onPress}
-        className="bg-accent items-center justify-center rounded-full"
+        className={cn(
+          "bg-accent items-center justify-center rounded-full",
+          !enabled && "opacity-40",
+        )}
         pressedClassName="opacity-80"
         style={{ height: SEND, width: SEND }}
       >
@@ -102,7 +100,7 @@ function SendButton({
           tintColorClassName="accent-on-accent"
         />
       </GesturePressable>
-    </Animated.View>
+    </View>
   );
 }
 
@@ -215,7 +213,6 @@ export function Composer({
   const saves = editing !== undefined;
   const hint = staged.length > 0 || saves ? "Add a message" : placeholder;
   const probe = useSendProbe(report, glass.field, input, { draft, hint });
-  const place = useEmojiPlace(emoji !== undefined);
 
   const send = composerSubmission(
     { canSend, edit, onSend },
@@ -234,7 +231,6 @@ export function Composer({
         <Bar bottomInset={bottomInset} report={probe.report}>
           {/* An edit changes only the text. */}
           {editing === undefined && <AttachMenu onPick={onPick} />}
-          <OutsideEmojiButton place={place} side="left" onPress={entry.open} />
           <GlassField {...glass} minHeight={CONTROL}>
             <FieldTop
               draftKey={draftKey}
@@ -261,20 +257,15 @@ export function Composer({
                 textContentType="none"
                 className="text-body text-foreground"
                 {...fieldText}
-                style={withEmojiButton(fieldText.style, place)}
+                style={withEmojiButton(fieldText.style, emoji !== undefined)}
                 placeholderTextColorClassName="accent-muted"
                 cursorColorClassName="accent-accent"
               />
               <FieldEmoji emoji={emoji?.offered} />
-              <EmojiButton
-                place={place}
-                sending={canSend}
-                onPress={entry.open}
-              />
+              <EmojiButton shown={emoji !== undefined} onPress={entry.open} />
             </View>
-            <SendButton visible={canSend} saves={saves} onPress={send} />
+            <SendButton enabled={canSend} saves={saves} onPress={send} />
           </GlassField>
-          <OutsideEmojiButton place={place} side="right" onPress={entry.open} />
         </Bar>
       </ComposerLayout>
     </View>

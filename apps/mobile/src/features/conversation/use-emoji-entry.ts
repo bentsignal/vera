@@ -13,7 +13,7 @@ import { intoField } from "./field-emoji-text";
 
 /** The custom emoji a conversation's messages can use, and its space. */
 export interface ComposerEmoji {
-  /** Yours, then a channel's space's. */
+  /** Yours, a channel's space's, then your other spaces'. */
   readonly offered: readonly CustomEmoji[];
   readonly space?: { readonly id: string; readonly name: string };
 }
@@ -80,13 +80,17 @@ export function useEmojiEntry(
 }
 
 /**
- * The custom emoji a conversation's messages can use (yours, then a
- * channel's space's), and naming the ones a message writes when it's sent
- * or an edit is saved.
+ * The custom emoji a conversation's messages can use (yours, a channel's
+ * space's, then your other spaces'; the first of a name wins), and naming
+ * the ones a message writes when it's sent or an edit is saved.
  */
 export function useComposerEmoji(space: ComposerEmoji["space"]) {
   const custom = useCustomScope(space?.id);
-  const offered = [...custom.mine, ...custom.space];
+  const offered = [
+    ...custom.mine,
+    ...custom.space,
+    ...custom.others.flatMap(({ emoji }) => emoji ?? []),
+  ];
   return {
     emoji: { offered, space } satisfies ComposerEmoji,
     /** The custom emoji `body` writes, for sending it. */

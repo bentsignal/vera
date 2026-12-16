@@ -10,7 +10,11 @@ final class FieldEmojiView: ExpoView {
 
   override func didMoveToSuperview() {
     super.didMoveToSuperview()
-    if superview != nil, !field.isEmpty { FieldEmoji.update(field: field, emoji: emoji, beside: self) }
+    if superview == nil {
+      FieldEmoji.remove(self)
+    } else if !field.isEmpty {
+      FieldEmoji.update(self)
+    }
   }
 }
 
@@ -30,18 +34,35 @@ enum FieldEmoji {
   fileprivate static var field = ""
   fileprivate static var urls: [String: URL] = [:]
   private static let fields = NSHashTable<UITextView>.weakObjects()
+  /// Every message field's list: a thread's composer over a
+  /// conversation's, or one conversation's under another's.
+  private static let lists = NSHashTable<FieldEmojiView>.weakObjects()
   private static var overlaysKey: UInt8 = 0
   private static var placing = false
 
-  /// `beside` is the `FieldEmojiView`, whose superview holds the field.
-  static func update(field: String, emoji: [String: URL], beside: UIView) {
-    let changed = emoji != urls
-    self.field = field
-    urls = emoji
+  /// `list`'s superview holds its field. Every field draws the emoji of
+  /// every list: a character is the same emoji in all of them, and one
+  /// composer's list alone would leave another's emoji blank.
+  static func update(_ list: FieldEmojiView) {
+    field = list.field
+    lists.add(list)
+    gather()
     _ = installed
-    if changed { fields.allObjects.forEach(restyle) }
     // A field that took its text (a saved draft) before this knew to look.
-    if let container = beside.superview { textViews(in: container).forEach(found) }
+    if let container = list.superview { textViews(in: container).forEach(found) }
+  }
+
+  static func remove(_ list: FieldEmojiView) {
+    lists.remove(list)
+    gather()
+  }
+
+  private static func gather() {
+    var all: [String: URL] = [:]
+    for list in lists.allObjects { all.merge(list.emoji) { _, latest in latest } }
+    let changed = all != urls
+    urls = all
+    if changed { fields.allObjects.forEach(restyle) }
   }
 
   private static func textViews(in view: UIView) -> [UITextView] {

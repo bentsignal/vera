@@ -84,7 +84,7 @@ export function MessageActionsProvider({
 }) {
   const { address } = useAccount();
   const quick = useQuickReactions(address);
-  // Custom emoji only where they belong: yours, and the space's here.
+  // Custom emoji only where they belong: yours, and your spaces'.
   const custom = useCustomScope(space?.id);
   const offered = quick.reactions
     .filter((picked) => offeredIn(picked, custom.scope))

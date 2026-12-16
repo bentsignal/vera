@@ -55,6 +55,11 @@ export interface PickerSection {
   readonly icon: SymbolViewProps["name"];
   /** Ends with a cell that adds a custom emoji, and shows even when empty. */
   readonly addable?: boolean;
+  /**
+   * Sections of one group (your other spaces) share one button in the
+   * section bar, the first one's, titled with the group.
+   */
+  readonly group?: string;
   readonly items: readonly PickerItem[];
 }
 

@@ -90,3 +90,23 @@ export function lineLayout(
     offset: offsets[index] ?? 0,
   };
 }
+
+/**
+ * The section bar's buttons: a section each, but one for each group, its
+ * first section's; and which is current, the group's for a section in it.
+ */
+export function barOf(sections: readonly PickerSection[], current?: string) {
+  const buttons = sections.filter(
+    (section, index) =>
+      section.group === undefined ||
+      sections.findIndex((other) => other.group === section.group) === index,
+  );
+  const group = sections.find((section) => section.key === current)?.group;
+  return {
+    buttons,
+    current:
+      group === undefined
+        ? current
+        : buttons.find((button) => button.group === group)?.key,
+  };
+}

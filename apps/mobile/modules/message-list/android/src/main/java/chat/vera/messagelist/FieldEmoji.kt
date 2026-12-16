@@ -27,6 +27,11 @@ class FieldEmojiView(context: Context, appContext: AppContext) : ExpoView(contex
     super.onAttachedToWindow()
     update()
   }
+
+  override fun onDetachedFromWindow() {
+    super.onDetachedFromWindow()
+    FieldEmoji.remove(this)
+  }
 }
 
 /**
@@ -38,10 +43,21 @@ internal object FieldEmoji {
   /** Each emoji's image, by its character. */
   private var urls: Map<Char, String> = emptyMap()
   private val watched = WeakHashMap<EditText, Unit>()
+  /**
+   * Every message field's list: a thread's composer over a conversation's,
+   * or one conversation's under another's.
+   */
+  private val lists = WeakHashMap<FieldEmojiView, Unit>()
   private val listening = HashSet<String>()
 
+  /**
+   * Every field draws the emoji of every list: a character is the same
+   * emoji in all of them, and one composer's list alone would leave
+   * another's emoji blank.
+   */
   fun update(view: FieldEmojiView) {
-    urls = view.emoji
+    lists[view] = Unit
+    gather()
     val field = view.field
     if (field.isEmpty()) return
     if (listening.add(field)) {
@@ -49,6 +65,17 @@ internal object FieldEmoji {
       ReactFindViewUtil.addViewsListener({ found, _ -> watch(found) }, setOf(field))
     }
     (view.parent as? View)?.let { parent -> ReactFindViewUtil.findView(parent, field)?.let(::watch) }
+  }
+
+  fun remove(view: FieldEmojiView) {
+    lists.remove(view)
+    gather()
+  }
+
+  private fun gather() {
+    val all = lists.keys.fold(emptyMap<Char, String>()) { all, list -> all + list.emoji }
+    if (all == urls) return
+    urls = all
     for (text in watched.keys.toList()) decorate(text)
   }
 
@@ -62,7 +89,21 @@ internal object FieldEmoji {
         override fun afterTextChanged(s: Editable?) = decorate(view)
       },
     )
+    // React Native skips text watchers while it sets text from JavaScript
+    // (`isSettingTextFromJS`), as when an emoji is picked from the sheet,
+    // which left it blank until the next keystroke.
+    view.viewTreeObserver.addOnPreDrawListener {
+      if (!decorated(view)) decorate(view)
+      true
+    }
     decorate(view)
+  }
+
+  /** Whether every emoji in the field has its image span. */
+  private fun decorated(view: EditText): Boolean {
+    val text = view.text ?: return true
+    val wanted = text.count { it in urls }
+    return text.getSpans(0, text.length, InlineEmojiSpan::class.java).size == wanted
   }
 
   private fun decorate(view: EditText) {

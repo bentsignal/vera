@@ -13,7 +13,7 @@ import { SymbolIcon } from "~/components/symbol-icon";
 import { cn } from "~/lib/cn";
 import { emojiToken } from "./custom-emoji";
 import { SKIN_TONES } from "./emoji-catalog";
-import { CELL, HEADER_HEIGHT, PADDING } from "./emoji-lines";
+import { barOf, CELL, HEADER_HEIGHT, PADDING } from "./emoji-lines";
 import { ReactionEmoji } from "./reaction-emoji";
 
 const StyledTextInput = withUniwind(TextInput);
@@ -242,8 +242,7 @@ export function TonePicker({
   );
 }
 
-/** A button per section that scrolls to it, the one in view highlighted. */
-/** A section's icon in the bar: its symbol, or a custom set's first emoji. */
+/** A section's icon in the bar. */
 function SectionIcon({
   section,
   current,
@@ -260,6 +259,7 @@ function SectionIcon({
   );
 }
 
+/** A button per section that scrolls to it, the one in view highlighted. */
 export function SectionBar({
   sections,
   current,
@@ -269,24 +269,28 @@ export function SectionBar({
   current: string | undefined;
   onPick: (key: string) => void;
 }) {
+  const bar = barOf(sections, current);
   return (
     <View
       className="flex-row items-center justify-between"
       style={{ height: BAR_HEIGHT, paddingHorizontal: PADDING, paddingTop: 10 }}
     >
-      {sections.map((section) => (
+      {bar.buttons.map((section) => (
         <Pressable
           key={section.key}
           accessibilityRole="tab"
-          accessibilityLabel={section.title}
-          accessibilityState={{ selected: section.key === current }}
+          accessibilityLabel={section.group ?? section.title}
+          accessibilityState={{ selected: section.key === bar.current }}
           onPress={() => onPick(section.key)}
           className={cn(
             "h-8 w-8 items-center justify-center rounded-full",
-            section.key === current && "bg-accent/15",
+            section.key === bar.current && "bg-accent/15",
           )}
         >
-          <SectionIcon section={section} current={section.key === current} />
+          <SectionIcon
+            section={section}
+            current={section.key === bar.current}
+          />
         </Pressable>
       ))}
     </View>

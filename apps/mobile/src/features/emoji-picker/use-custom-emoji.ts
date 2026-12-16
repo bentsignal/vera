@@ -1,21 +1,33 @@
 import type { CustomEmoji } from "@decentralized-convex/messages";
-import type { PdsOptimisticLocalStore } from "@decentralized-convex/tanstack-query";
+import type {
+  PdsOptimisticLocalStore,
+  PdsQueryData,
+} from "@decentralized-convex/tanstack-query";
 import { useSyncExternalStore } from "react";
 // eslint-disable-next-line no-restricted-imports -- The picker and reaction bar open over any conversation; there's no route loader to preload them from.
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { useMutation, useQueries, useQuery } from "@tanstack/react-query";
 import { pdsMutation, pdsQuery } from "@decentralized-convex/tanstack-query";
 import { pds } from "@vera/backend/pds";
 
 import type { CustomScope } from "./custom-emoji";
 import { useAccount } from "~/features/messaging/account";
-import { pdsResultOr } from "~/features/messaging/results";
+import { pdsResult, pdsResultOr } from "~/features/messaging/results";
 
-// Custom emoji sets as the app reads and changes them: yours, and a
-// space's. Both come from your home PDS.
+// Custom emoji sets as the app reads and changes them: yours, and each
+// space's. All come from your home PDS.
 
 /** The query's arguments for your own set, or a space's. */
 function setArgs(spaceId: string | undefined) {
   return spaceId === undefined ? {} : { spaceId };
+}
+
+/** A set's emoji from the query's answer: empty from an older server. */
+function setOf<Source>(
+  result: PdsQueryData<{ emoji: CustomEmoji[] }[] | null, Source> | undefined,
+) {
+  const answer = pdsResultOr(result, null);
+  if (answer === undefined) return undefined;
+  return answer?.[0]?.emoji ?? [];
 }
 
 /** Changes a set as it shows, if it's loaded. */
@@ -39,13 +51,7 @@ export function useCustomEmoji(spaceId?: string) {
   const { data } = useQuery(
     pdsQuery({
       args: setArgs(spaceId),
-      options: {
-        select: (result) => {
-          const answer = pdsResultOr(result, null);
-          if (answer === undefined) return undefined;
-          return answer?.[0]?.emoji ?? [];
-        },
-      },
+      options: { select: setOf },
       query: pds.messages.customEmoji,
       session: address,
     }),
@@ -53,24 +59,73 @@ export function useCustomEmoji(spaceId?: string) {
   return data;
 }
 
+/** A space you're in, with its custom emoji (undefined while they load). */
+export interface SpaceEmoji {
+  readonly id: string;
+  readonly name: string;
+  readonly emoji: readonly CustomEmoji[] | undefined;
+}
+
+/** Every space you're in other than `except`, with its custom emoji. */
+function useOtherSpaces(except: string | undefined) {
+  const { address } = useAccount();
+  const { data: spaces } = useQuery(
+    pdsQuery({
+      args: {},
+      options: { select: pdsResult },
+      query: pds.messages.spaces,
+      session: address,
+    }),
+  );
+  const others = (spaces ?? []).filter(({ spaceId }) => spaceId !== except);
+  const sets = useQueries({
+    queries: others.map(({ spaceId }) =>
+      pdsQuery({
+        args: { spaceId },
+        options: { select: setOf },
+        query: pds.messages.customEmoji,
+        session: address,
+      }),
+    ),
+  });
+  return {
+    loaded: spaces !== undefined,
+    others: others.map(
+      (space, index) =>
+        ({
+          emoji: sets[index]?.data,
+          id: space.spaceId,
+          name: space.name,
+        }) satisfies SpaceEmoji,
+    ),
+  };
+}
+
 /**
- * Where custom emoji are offered in a conversation (`offeredIn`): your own
- * set, and in a channel, its space's.
+ * The custom emoji you can use in a conversation (`offeredIn`): your own,
+ * a channel's space's, then every other space's you're in.
  */
 export function useCustomScope(spaceId: string | undefined) {
   const { address } = useAccount();
   const mine = useCustomEmoji();
   const space = useCustomEmoji(spaceId);
-  const loaded = [mine, spaceId === undefined ? [] : space].filter(
-    (set) => set !== undefined,
-  );
+  const { loaded, others } = useOtherSpaces(spaceId);
+  const sets = [
+    mine,
+    spaceId === undefined ? [] : space,
+    ...others.map(({ emoji }) => emoji),
+  ];
   const known =
-    loaded.length === 2
-      ? new Set(loaded.flat().map(({ id }) => id))
+    loaded && sets.every((set) => set !== undefined)
+      ? new Set(sets.flat().map((each) => each.id))
       : undefined;
+  const spaces = new Set(others.map(({ id }) => id));
+  if (spaceId !== undefined) spaces.add(spaceId);
   return {
     mine: mine ?? [],
-    scope: { known, self: address, spaceId } satisfies CustomScope,
+    /** The other spaces you're in, each with its emoji. */
+    others,
+    scope: { known, self: address, spaces } satisfies CustomScope,
     space: spaceId === undefined ? [] : (space ?? []),
   };
 }

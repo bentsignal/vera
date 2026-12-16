@@ -155,9 +155,13 @@ interface PickerSpace {
   readonly name: string;
 }
 
+/** The section bar's one button for every other space you're in. */
+const SPACES_ICON = { android: "stacks", ios: "square.stack" } as const;
+
 /**
- * The picker's sections: your custom emoji and the space's, recently
- * used, then Unicode's groups. While searching, `shown` is the results instead.
+ * The picker's sections: your custom emoji, the space's, then your other
+ * spaces' (one button in the bar), recently used, then Unicode's groups.
+ * While searching, `shown` is the results instead.
  */
 function usePickerSections(
   space: PickerSpace | undefined,
@@ -172,12 +176,26 @@ function usePickerSections(
     ...(space === undefined
       ? []
       : customSection(space.id, space.name, custom.space)),
+    ...custom.others.flatMap(({ emoji, id, name }) =>
+      customSection(id, name, emoji ?? []).map((section) => ({
+        ...section,
+        group: "Your Spaces",
+        icon: SPACES_ICON,
+      })),
+    ),
     ...recentSection(DATA, recent, (picked) => offeredIn(picked, custom.scope)),
     ...unicodeSections(DATA, options),
   ];
   const searching = query.trim().length > 0;
   const results = [
-    ...searchCustom([custom.mine, custom.space], query),
+    ...searchCustom(
+      [
+        custom.mine,
+        custom.space,
+        ...custom.others.map(({ emoji }) => emoji ?? []),
+      ],
+      query,
+    ),
     ...searchEmoji(DATA, query, options),
   ];
   return {
@@ -189,8 +207,8 @@ function usePickerSections(
 }
 
 /**
- * Every emoji, to react with: your custom emoji and a channel's space's
- * first, then recently used and Unicode's groups, with a search, a skin
+ * Every emoji, to react with: your custom emoji, a channel's space's, and
+ * your other spaces' first, then recently used and Unicode's groups, with a search, a skin
  * tone, and a bar to jump between sections.
  */
 export function EmojiPicker({

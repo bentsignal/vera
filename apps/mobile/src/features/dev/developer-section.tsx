@@ -3,14 +3,12 @@ import { Alert } from "react-native";
 import { useRouter } from "expo-router";
 import { Button, FieldGroup, Row, Spacer, Text } from "@expo/ui";
 
-import type { EmojiPlace } from "./emoji-button-place";
 import type { ServerDelay } from "./server-delay";
 import { ChoiceMenu } from "~/components/choice-menu";
 import { useAccount } from "~/features/messaging/account";
 import { forgetForNow } from "~/features/saved/saving";
 import { fillRow } from "~/lib/ui-modifiers";
 import { useDevTools } from "./dev-tools";
-import { setEmojiPlace, useEmojiPlaceSetting } from "./emoji-button-place";
 import { setServerDelay, useServerDelay } from "./server-delay";
 
 const DELAYS = [
@@ -32,32 +30,6 @@ function ServerAnswersRow() {
         value={delay}
         choices={DELAYS}
         onChange={setServerDelay}
-      />
-    </Row>
-  );
-}
-
-const PLACES = [
-  { label: "In Field, Left", value: "left" },
-  { label: "In Field, Left Top", value: "leftTop" },
-  { label: "In Field, Beside Send", value: "right" },
-  { label: "In Send's Place", value: "swap" },
-  { label: "Own Button, Right", value: "outsideRight" },
-  { label: "Own Button, Left", value: "outsideLeft" },
-  { label: "None", value: "none" },
-] as const satisfies readonly { label: string; value: EmojiPlace }[];
-
-/** For now: where the composer's emoji button sits (`emoji-button-place.ts`). */
-function EmojiButtonRow() {
-  const place = useEmojiPlaceSetting();
-  return (
-    <Row alignment="center" modifiers={fillRow}>
-      <Text>Emoji Button</Text>
-      <Spacer flexible />
-      <ChoiceMenu<EmojiPlace>
-        value={place}
-        choices={PLACES}
-        onChange={setEmojiPlace}
       />
     </Row>
   );
@@ -124,7 +96,6 @@ export function DeveloperSection() {
         onPress={() => void openLongThread()}
       />
       <ServerAnswersRow />
-      <EmojiButtonRow />
       <Button
         label="Forget Saved Conversations"
         variant="text"
