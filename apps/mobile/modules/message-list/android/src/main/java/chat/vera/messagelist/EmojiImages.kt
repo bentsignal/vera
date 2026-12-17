@@ -5,8 +5,10 @@ import android.graphics.Canvas
 import android.graphics.Paint
 import android.graphics.RectF
 import android.graphics.drawable.Drawable
+import android.text.Spannable
 import android.util.LruCache
 import android.view.View
+import android.widget.TextView
 import com.bumptech.glide.Glide
 import com.bumptech.glide.request.target.CustomTarget
 import com.bumptech.glide.request.transition.Transition
@@ -64,9 +66,23 @@ internal object EmojiImages {
   private fun redraw(key: String) {
     waiting.remove(key)?.forEach { ref ->
       ref.get()?.let {
+        refreshSpans(it)
         it.requestLayout()
         it.invalidate()
       }
+    }
+  }
+
+  /**
+   * An editable field keeps its drawn text and redraws it only where the
+   * text or a span changed, not on `invalidate()`, so an image that loads
+   * after its emoji went in stayed blank until the next keystroke. Setting
+   * each emoji's span again marks its text to redraw.
+   */
+  private fun refreshSpans(view: View) {
+    val text = (view as? TextView)?.text as? Spannable ?: return
+    for (span in text.getSpans(0, text.length, InlineEmojiSpan::class.java)) {
+      text.setSpan(span, text.getSpanStart(span), text.getSpanEnd(span), text.getSpanFlags(span))
     }
   }
 
