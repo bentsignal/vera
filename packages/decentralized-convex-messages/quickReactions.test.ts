@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
+import { MAX_QUICK_REACTIONS } from "./emojiShapes.ts";
 import { fakeCtx } from "./fakeCtx.ts";
 import { quickReactions, setQuickReactions } from "./quickReactions.ts";
-import { MAX_QUICK_REACTIONS } from "./shapes.ts";
 
 const ME = "me@vera.chat";
 const YOU = "you@vera.chat";

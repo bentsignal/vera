@@ -23,7 +23,17 @@ class ImageOptions : Record {
  * A photo as a JPEG no bigger than `maxSide`, turned upright, without its
  * metadata (location included).
  */
-internal fun shrinkImage(context: Context, options: ImageOptions): Map<String, Any> {
+internal fun shrinkImage(context: Context, options: ImageOptions): Map<String, Any> =
+  shrink(context, options, png = false)
+
+/**
+ * A custom emoji's image as a PNG no bigger than `maxSide`, keeping its
+ * transparency: the first frame of a GIF, turned upright.
+ */
+internal fun shrinkEmoji(context: Context, options: ImageOptions): Map<String, Any> =
+  shrink(context, options, png = true)
+
+private fun shrink(context: Context, options: ImageOptions, png: Boolean): Map<String, Any> {
   val source = Uri.parse(options.uri)
   val resolver = context.contentResolver
   val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
@@ -55,9 +65,13 @@ internal fun shrinkImage(context: Context, options: ImageOptions): Map<String, A
     }
   }
   val upright = Bitmap.createBitmap(decoded, 0, 0, decoded.width, decoded.height, matrix, true)
-  val output = File(context.cacheDir, "shrunk-${UUID.randomUUID()}.jpg")
+  val output = File(context.cacheDir, "shrunk-${UUID.randomUUID()}.${if (png) "png" else "jpg"}")
   output.outputStream().use {
-    upright.compress(Bitmap.CompressFormat.JPEG, (options.quality * 100).toInt(), it)
+    if (png) {
+      upright.compress(Bitmap.CompressFormat.PNG, 100, it)
+    } else {
+      upright.compress(Bitmap.CompressFormat.JPEG, (options.quality * 100).toInt(), it)
+    }
   }
   if (upright !== decoded) decoded.recycle()
   val result = mapOf(

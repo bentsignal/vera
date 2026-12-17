@@ -24,6 +24,8 @@ export type Line =
       readonly key: string;
       readonly section: string;
       readonly items: readonly PickerItem[];
+      /** Ends with the cell that adds a custom emoji (`addable`). */
+      readonly adds: boolean;
     };
 
 export function heightOf(line: Line) {
@@ -61,8 +63,10 @@ export function linesOf(sections: readonly PickerSection[], columns: number) {
         title: section.title,
       });
     }
-    for (let index = 0; index < section.items.length; index += columns) {
+    const cells = section.items.length + (section.addable ? 1 : 0);
+    for (let index = 0; index < cells; index += columns) {
       add({
+        adds: section.addable === true && index + columns >= cells,
         items: section.items.slice(index, index + columns),
         key: `${section.key}-${String(index)}`,
         kind: "row",
@@ -84,5 +88,25 @@ export function lineLayout(
     index,
     length: line === undefined ? 0 : heightOf(line),
     offset: offsets[index] ?? 0,
+  };
+}
+
+/**
+ * The section bar's buttons: a section each, but one for each group, its
+ * first section's; and which is current, the group's for a section in it.
+ */
+export function barOf(sections: readonly PickerSection[], current?: string) {
+  const buttons = sections.filter(
+    (section, index) =>
+      section.group === undefined ||
+      sections.findIndex((other) => other.group === section.group) === index,
+  );
+  const group = sections.find((section) => section.key === current)?.group;
+  return {
+    buttons,
+    current:
+      group === undefined
+        ? current
+        : buttons.find((button) => button.group === group)?.key,
   };
 }

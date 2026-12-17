@@ -25,6 +25,7 @@ import { useReactionsSheet } from "~/features/conversation/use-reactions-sheet";
 import { useDevConversation } from "~/features/dev/dev-conversation";
 import { useDevTools } from "~/features/dev/dev-tools";
 import { markShown } from "~/features/dev/open-timing";
+import { spaceOf } from "~/features/emoji-picker/use-custom-emoji";
 import { AccountScope, useAccount } from "~/features/messaging/account";
 import { useConversation } from "~/features/messaging/conversations";
 import { useMessages } from "~/features/messaging/messages";
@@ -232,6 +233,7 @@ function Thread({
             layout={shown.layout}
             profileOf={profileOf}
             {...authorsShownIn(conversation)}
+            space={spaceOf(conversation)}
             hasNewer={thread.hasNewer}
             onLoadOlder={thread.loadOlder}
             onLoadNewer={thread.loadNewer}
@@ -259,6 +261,7 @@ function Thread({
           placeholder="Reply"
           edit={editing}
           mentionable={mentionableIn(conversation, address, profileOf)}
+          space={spaceOf(conversation)}
           report={report}
           onChangeText={typing.report}
           onSend={(draft) => {

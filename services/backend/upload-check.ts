@@ -4,7 +4,7 @@ import {
   storageObjectSize,
   UPLOAD_URL_LIFETIME_SECONDS,
 } from "./convex/bunny.ts";
-import { uploadOversize } from "./upload-limits.ts";
+import { uploadOversize, uploadTooBig } from "./upload-limits.ts";
 
 const HOUR = 60 * 60 * 1000;
 export const FIRST_CHECK_MS = UPLOAD_URL_LIFETIME_SECONDS * 1000 + 60_000;
@@ -52,10 +52,13 @@ export async function checkStoredUpload(
     attempt,
     retry = 0,
     checked,
+    maxBytes,
     settle,
     schedule,
   }: UploadCheck & {
     checked: boolean;
+    /** The most this upload may be (`maxUploadBytes`). */
+    maxBytes?: number;
     settle: (bytes: number | null) => Promise<void>;
     schedule: (delay: number, next: UploadCheck) => Promise<void>;
   },
@@ -75,7 +78,7 @@ export async function checkStoredUpload(
     // Record the size before cleanup. If deletion fails, the next check
     // reads the object again and only deletes it if it's still too big.
     await settle(size);
-    if (size !== null && uploadOversize(size)) {
+    if (size !== null && uploadTooBig(size, maxBytes)) {
       await deleteStorageObject(storage, path);
     }
   } catch (error) {

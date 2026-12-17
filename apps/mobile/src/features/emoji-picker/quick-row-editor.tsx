@@ -16,10 +16,11 @@ import { scheduleOnRN } from "react-native-worklets";
 
 import type { Picked } from "./emoji-catalog";
 import type { useQuickReactions } from "./quick-reactions";
-import { Emoji } from "~/components/emoji";
 import { GesturePressable } from "~/components/gesture-pressable";
 import { SymbolIcon } from "~/components/symbol-icon";
 import { lightImpact, selectionTick } from "~/lib/native-extras";
+import { emojiLabel, emojiToken, pickedOf } from "./custom-emoji";
+import { ReactionEmoji } from "./reaction-emoji";
 import { moved, slotAt, slotPosition } from "./reorder";
 
 // Your quick reactions while editing them: hold one and drag it to move
@@ -60,7 +61,7 @@ function RemoveBadge({
   return (
     <GesturePressable
       accessibilityRole="button"
-      accessibilityLabel={`Remove ${emoji}`}
+      accessibilityLabel={`Remove ${emojiLabel(emoji)}`}
       hitSlop={6}
       onPress={onPress}
       className="bg-muted absolute top-0 right-0 h-[18px] w-[18px] items-center justify-center rounded-full"
@@ -183,7 +184,7 @@ function QuickCell({
         className="absolute items-center justify-center"
         style={[{ height: CELL, left: 0, top: 0, width: CELL }, style]}
       >
-        <Emoji emoji={emoji} size={28} />
+        <ReactionEmoji token={emoji} size={28} />
         <RemoveBadge emoji={emoji} onPress={onRemove} />
       </Animated.View>
     </GestureDetector>
@@ -203,13 +204,13 @@ export function useEditedQuick(quick: ReturnType<typeof useQuickReactions>) {
     x: useSharedValue(0),
     y: useSharedValue(0),
   } satisfies Drag;
-  const saved = quick.reactions.map(({ emoji }) => emoji).join(" ");
+  const saved = quick.reactions.map(emojiToken).join(" ");
   return {
     ...quick,
     drag,
     set: (next: readonly Picked[]) => {
       drag.from.set(saved);
-      drag.order.set(next.map(({ emoji }) => emoji));
+      drag.order.set(next.map(emojiToken));
       // Back to the saved order, which is the old one again.
       quick.set(next, () => drag.order.set(null));
     },
@@ -226,7 +227,7 @@ function QuickRowEditor({
   quick: EditedQuick;
   width: number;
 }) {
-  const keys = quick.reactions.map((reaction) => reaction.emoji);
+  const keys = quick.reactions.map(emojiToken);
   const columns = Math.max(1, Math.floor(width / CELL));
   const rows = Math.max(1, Math.ceil(keys.length / columns));
   return (
@@ -241,9 +242,7 @@ function QuickRowEditor({
             keys={keys}
             columns={columns}
             drag={quick.drag}
-            onMove={(order) =>
-              quick.set(order.map((each) => ({ emoji: each })))
-            }
+            onMove={(order) => quick.set(order.map(pickedOf))}
             onRemove={() => {
               selectionTick();
               quick.set(quick.reactions.filter((each) => each.emoji !== emoji));

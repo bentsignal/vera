@@ -8,6 +8,7 @@ import { pds } from "@vera/backend/pds";
 
 import type { ReactionPart } from "./reaction-part";
 import type { Pending } from "./reaction-toggles";
+import { emojiToken, pickedOf } from "~/features/emoji-picker/custom-emoji";
 import { reactionPart } from "./reaction-part";
 import {
   overrideKey,
@@ -37,6 +38,7 @@ export function reactionsOn(
 /** One emoji's reactions to a part of a message, as shown on it. */
 export interface ReactionSummary {
   readonly part: ReactionPart;
+  /** The emoji's `emojiToken`: itself, or a custom emoji with its image. */
   readonly emoji: string;
   readonly count: number;
   /** Whether the signed-in account reacted with it. */
@@ -95,8 +97,10 @@ function summarize(
     (left, right) => left.reactedAt - right.reactedAt,
   );
   for (const reaction of earliestFirst) {
-    const { accountId, emoji, messageId } = reaction;
-    tally(messageId, reactionPart(reaction), emoji).add(accountId);
+    const { accountId, messageId } = reaction;
+    tally(messageId, reactionPart(reaction), emojiToken(reaction)).add(
+      accountId,
+    );
   }
   for (const [key, { on }] of overrides) {
     const { emoji, messageId, part } = parseOverrideKey(key);
@@ -271,6 +275,7 @@ export function useReactions(
       loadedIds.has(messageId) ? (reactions[messageId] ?? NONE) : undefined,
     /** The `since` of the query with a message's reactions, if it's by time. */
     sinceOf: (messageId: string) => (live.has(messageId) ? since : undefined),
+    /** Toggles yours with an emoji, by its `emojiToken`. */
     toggle: (messageId: string, emoji: string, part: ReactionPart) => {
       const key = overrideKey(messageId, part, emoji);
       const mine =
@@ -281,11 +286,13 @@ export function useReactions(
       const seq = toggles.current;
       const { next, on } = toggled(pending.current, key, mine, seq);
       setPending(next);
+      const picked = pickedOf(emoji);
       react.mutate(
         {
           ...partArgs(part),
           conversationId,
-          emoji,
+          emoji: picked.emoji,
+          ...(picked.custom === undefined ? {} : { custom: picked.custom }),
           messageId,
           on,
         },

@@ -5,8 +5,10 @@ import { useAccount } from "~/features/messaging/account";
 
 /** What the open picker is for. */
 export interface EmojiPickerRequest {
-  /** The emoji already picked (your reactions), shown selected. */
+  /** The emoji already picked (your reactions' `emojiToken`s), shown selected. */
   readonly chosen: readonly string[];
+  /** The conversation's space, for a channel: its emoji are offered too. */
+  readonly space?: { readonly id: string; readonly name: string };
   readonly onPick: (picked: Picked) => void;
 }
 

@@ -8,7 +8,7 @@ package chat.vera.messagelist
 const val CONTRACT_VERSION = 1
 val ROW_KINDS = listOf("message", "header", "notice", "typing", "custom")
 val BLOCK_TYPES = listOf("text", "media", "file", "linkCard", "quote", "deleted")
-val FEATURES = listOf("benchFling", "lift", "liftHandoff", "composerLayout", "uploadPie")
+val FEATURES = listOf("benchFling", "lift", "liftHandoff", "composerLayout", "uploadPie", "inlineEmoji", "fieldEmoji")
 
 data class Person(
   val id: String,
@@ -22,18 +22,20 @@ data class Span(
   val style: String?,
   val url: String?,
   val accountId: String?,
+  /** A custom emoji's image, drawn in place of `text` (its `:name:`). */
+  val imageUrl: String? = null,
 )
 
 data class Reaction(
   val key: String,
-  /** Drawn as text; null for an image reaction (drawn by its label for now). */
+  /** Drawn as text; null for an image reaction (a custom emoji). */
   val emoji: String?,
   val imageUrl: String?,
   val label: String?,
   val count: Int,
   val mine: Boolean,
 ) {
-  /** What it shows: the emoji, or an image reaction's label until images are drawn. */
+  /** Its text: the emoji, or an image reaction's label, drawn when its image can't load. */
   val shown: String get() = emoji ?: label ?: "?"
 }
 

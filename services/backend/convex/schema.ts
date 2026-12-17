@@ -180,6 +180,8 @@ export default defineSchema({
     bytes: v.number(),
     checked: v.boolean(),
     kind: v.union(v.literal("image"), v.literal("video"), v.literal("file")),
+    /** The most it may be: a custom emoji's limit; any upload's if absent. */
+    maxBytes: v.optional(v.number()),
     oversize: v.optional(v.boolean()),
     /** The object's path in bunny.net Storage; none for Convex storage. */
     path: v.optional(v.string()),

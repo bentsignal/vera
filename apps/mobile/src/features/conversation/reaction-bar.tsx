@@ -3,10 +3,11 @@ import { FlatList, Pressable, useWindowDimensions, View } from "react-native";
 import Animated from "react-native-reanimated";
 
 import type { MenuTarget } from "./glass-message-menu";
-import { Emoji } from "~/components/emoji";
 import { FadingEdges, useFadingEdgeLength } from "~/components/fading-edges";
 import { GlassSurface } from "~/components/glass-surface";
 import { SymbolIcon } from "~/components/symbol-icon";
+import { emojiLabel } from "~/features/emoji-picker/custom-emoji";
+import { ReactionEmoji } from "~/features/emoji-picker/reaction-emoji";
 import { usePopStyle } from "./glass-menu-parts";
 import { targetReactions } from "./menu-actions";
 import {
@@ -38,7 +39,7 @@ function EmojiButton({
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={`React ${emoji}`}
+      accessibilityLabel={`React ${emojiLabel(emoji)}`}
       accessibilityState={{ selected: mine }}
       onPress={onPress}
       className="items-center justify-center"
@@ -54,7 +55,7 @@ function EmojiButton({
           style={{ height: HIGHLIGHT, width: HIGHLIGHT }}
         />
       )}
-      <Emoji emoji={emoji} size={27} />
+      <ReactionEmoji token={emoji} size={27} />
     </Pressable>
   );
 }
@@ -101,7 +102,7 @@ export function ReactionBar({
   onMore,
 }: {
   target: MenuTarget;
-  /** Your quick reactions, in your order. */
+  /** Your quick reactions, in your order (`emojiToken`s). */
   quick: readonly string[];
   progress: SharedValue<number>;
   /** The menu is playing back into place. */

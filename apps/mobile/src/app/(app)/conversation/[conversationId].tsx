@@ -24,6 +24,7 @@ import { useReactionsSheet } from "~/features/conversation/use-reactions-sheet";
 import { useReplies } from "~/features/conversation/use-replies";
 import { useDevConversation } from "~/features/dev/dev-conversation";
 import { markShown } from "~/features/dev/open-timing";
+import { spaceOf } from "~/features/emoji-picker/use-custom-emoji";
 import { AccountScope, useAccount } from "~/features/messaging/account";
 import { useConversation } from "~/features/messaging/conversations";
 import { useMemberNotices } from "~/features/messaging/member-events";
@@ -244,6 +245,7 @@ function Conversation({
             layout={layout}
             profileOf={profileOf}
             {...authorsShownIn(conversation)}
+            space={spaceOf(conversation)}
             anchorId={messages.anchor}
             hasNewer={messages.hasNewer}
             onLoadOlder={messages.loadOlder}
@@ -272,6 +274,7 @@ function Conversation({
         ref={composer}
         draftId={conversationId}
         mentionable={mentionableIn(conversation, address, profileOf)}
+        space={spaceOf(conversation)}
         report={report}
         onChangeText={typing.report}
         replyingTo={replies.replyingTo}

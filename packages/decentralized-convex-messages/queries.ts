@@ -2,6 +2,7 @@ import { defineOperation } from "@decentralized-convex/plugin";
 import { v } from "convex/values";
 
 import { activityItem, compactActivity } from "./activityShapes.ts";
+import { customEmoji, quickReaction } from "./emojiShapes.ts";
 import { inboxPage } from "./inboxShapes.ts";
 import {
   conversation,
@@ -9,7 +10,6 @@ import {
   memberEvent,
   messagePage,
   notificationSettings,
-  quickReaction,
   reaction,
   space,
   spaceChannelPage,
@@ -152,6 +152,15 @@ export const queries = {
     args: v.object({}),
     // An object, not the list itself: a query's lists merge across PDSs.
     returns: v.union(v.null(), v.object({ reactions: v.array(quickReaction) })),
+  }),
+  /**
+   * Your custom emoji, or with `spaceId`, that space's (members only), by
+   * name. Like other space queries, the home PDS answers.
+   */
+  customEmoji: defineOperation({
+    args: v.object({ spaceId: v.optional(v.string()) }),
+    // An object, not the list itself: a query's lists merge across PDSs.
+    returns: v.object({ emoji: v.array(customEmoji) }),
   }),
   /**
    * Who else is typing in a conversation, or with `threadId`, in that

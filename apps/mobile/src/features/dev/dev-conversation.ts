@@ -78,7 +78,7 @@ export function useDevConversation(
     open = {
       id: conversationId,
       messages: () => messages,
-      edit: (text, to) => edits.edit(find(text).id, to, []),
+      edit: (text, to) => edits.edit(find(text).id, to, [], undefined),
       remove: (text) => edits.delete(find(text).id),
       idOf: (text) => find(text).id,
       react: (text, emoji, attachment) => {

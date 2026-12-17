@@ -4,12 +4,17 @@ import { createContext, use, useState } from "react";
 import type { MenuTarget } from "./glass-message-menu";
 import type { Message, MessageEdits } from "./types";
 import type { ReactionPart } from "~/features/messaging/reactions";
+import { emojiToken, offeredIn } from "~/features/emoji-picker/custom-emoji";
 import { useQuickReactions } from "~/features/emoji-picker/quick-reactions";
+import { useCustomScope } from "~/features/emoji-picker/use-custom-emoji";
 import { useAccount } from "~/features/messaging/account";
 import { GlassMessageMenu } from "./glass-message-menu";
 import { handlersFor } from "./menu-actions";
 
-/** Adds or takes back your reaction on a part of a message. */
+/**
+ * Adds or takes back your reaction on a part of a message, with an emoji
+ * by its `emojiToken`.
+ */
 export type ToggleReaction = (
   messageId: string,
   emoji: string,
@@ -56,6 +61,7 @@ export function MessageActionsProvider({
   onReply,
   editing,
   menuKeyboard,
+  space,
   children,
 }: {
   onToggleReaction: ToggleReaction;
@@ -72,10 +78,17 @@ export function MessageActionsProvider({
     onClosing: () => void;
     onClosed: (backToChat: boolean) => void;
   };
+  /** A channel's space: its custom emoji are offered here too. */
+  space?: { readonly id: string; readonly name: string };
   children: ReactNode;
 }) {
   const { address } = useAccount();
   const quick = useQuickReactions(address);
+  // Custom emoji only where they belong: yours, and your spaces'.
+  const custom = useCustomScope(space?.id);
+  const offered = quick.reactions
+    .filter((picked) => offeredIn(picked, custom.scope))
+    .map(emojiToken);
   const [target, setTarget] = useState<MenuTarget | null>(null);
   return (
     <MessageActionsContext
@@ -93,7 +106,8 @@ export function MessageActionsProvider({
       {target !== null && (
         <GlassMessageMenu
           target={target}
-          quick={quick.reactions.map((reaction) => reaction.emoji)}
+          quick={offered}
+          space={space}
           onReact={(emoji) =>
             onToggleReaction(target.message.id, emoji, target.part)
           }

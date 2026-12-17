@@ -61,6 +61,10 @@ class MediaToolsModule : Module() {
       shrinkImage(context, options)
     }
 
+    AsyncFunction("shrinkEmojiAsync") { options: ImageOptions ->
+      shrinkEmoji(context, options)
+    }
+
     AsyncFunction("previewFileAsync") { uri: String ->
       previewFile(context, uri)
     }

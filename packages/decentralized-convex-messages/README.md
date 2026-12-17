@@ -162,6 +162,20 @@ each a valid reaction, no repeats), and `messages.quickReactions` returns
 defaults. Each entry is an object (`{ emoji }`) so it can carry more
 later, such as a custom emoji.
 
+Custom emoji: each account has a set of its own and each space one of
+its own (`messages.customEmoji`, with `spaceId` for a space's, members
+only). `messages.addCustomEmoji` and `messages.removeCustomEmoji` change
+the caller's set, or a space's for its owners. Each has a `name`
+(`CUSTOM_EMOJI_NAME`), an `id` the app makes with `customEmojiId` (whose
+set, then a UUID), and the public address of its image, which the host
+stores like any upload. A reaction with one has `emoji` set to its
+`:name:` and `custom` naming its ID and image, so it draws without asking
+the set, and apps that don't know custom emoji show `:name:`. The PDS
+checks that shape, not whose emoji it is: apps offer an account's own
+anywhere and a space's in its channels. A removed emoji leaves its set;
+reactions made with it keep showing it. Quick reactions take custom emoji
+too, distinct by ID.
+
 Typing follows the same rule: `messages.setTyping` stores that you're
 typing in a conversation (or with `threadId`, a reply in that thread) on
 your home PDS, and `messages.typing` gathers who else is from every

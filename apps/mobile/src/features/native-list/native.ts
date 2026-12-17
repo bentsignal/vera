@@ -72,6 +72,21 @@ export const MessageListRow =
       }>("MessageList", "MessageListRow")
     : null;
 
+/**
+ * Draws a message field's custom emoji as images (`fieldEmoji`), or null
+ * when the binary can't, and the field shows their `:name:`.
+ */
+export const MessageListFieldEmoji =
+  nativeSupport?.features?.includes("fieldEmoji") === true
+    ? requireNativeView<{
+        /** The field's `nativeID`. */
+        field: string;
+        /** Each custom emoji's character in the field, and its image. */
+        emoji: readonly { character: string; url: string }[];
+        style?: StyleProp<ViewStyle>;
+      }>("MessageList", "MessageListFieldEmoji")
+    : null;
+
 /** Transparent bar host. Never request this named view from an older binary. */
 export const MessageListComposer =
   nativeSupport?.features?.includes("composerLayout") === true

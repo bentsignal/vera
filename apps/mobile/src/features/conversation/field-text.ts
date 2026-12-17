@@ -5,8 +5,15 @@ import { emptyFieldMaxHeight } from "./empty-field";
 // The composer's message field: how its text sits, and how tall it
 // measures (see `Composer`).
 
+/** Every control in the composer shares this height so they line up. */
+export const CONTROL = 40;
 /** The send button's size, which floats over the field's right padding. */
 export const SEND = 32;
+/**
+ * Points between the emoji button's tap area and the send button's (Shawn
+ * picked 6 of five tried).
+ */
+export const EMOJI_GAP = 6;
 /**
  * The field's padding around its text. On iOS, UIKit lays a line out
  * taller than React Native measures it (21pt against 20.33), so a field
@@ -61,4 +68,15 @@ export function useFieldText(draft: string) {
       ? { ...FIELD_TEXT, maxHeight: emptyFieldMaxHeight(fontScale) }
       : FIELD_TEXT,
   };
+}
+
+/**
+ * The field's style, with room on the right for the emoji button beside
+ * the send button where it shows.
+ */
+export function withEmojiButton<Style extends object>(
+  style: Style,
+  shown: boolean,
+) {
+  return shown ? { ...style, paddingRight: SEND * 2 + 8 + EMOJI_GAP } : style;
 }

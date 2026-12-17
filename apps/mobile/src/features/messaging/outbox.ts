@@ -2,6 +2,7 @@ import type {
   Attachment,
   LinkCard,
   Mention,
+  MessageEmoji,
   Quote,
 } from "@decentralized-convex/messages";
 import { useSyncExternalStore } from "react";
@@ -44,6 +45,8 @@ export interface OutgoingMessage {
   readonly linkPreviews: LinkCard[] | undefined;
   /** Who it @mentions; undefined when nobody. */
   readonly mentions: Mention[] | undefined;
+  /** The custom emoji its body writes; undefined when none. */
+  readonly emoji?: readonly MessageEmoji[];
   readonly sentAt: number;
   /** "sent" once the PDS has it; it stays to keep showing local media. */
   readonly status: "failed" | "sending" | "sent";
@@ -73,6 +76,8 @@ export interface OutgoingDraft {
   readonly files: readonly StagedFile[];
   readonly linkPreviews: readonly LinkCard[];
   readonly mentions: readonly Mention[];
+  /** The custom emoji its body writes as `:name:`; undefined when none. */
+  readonly emoji?: readonly MessageEmoji[];
   /** Set for a reply in a thread. */
   readonly reply?: OutgoingReply;
 }
@@ -208,7 +213,8 @@ async function send(
     attachments,
     body: message.body,
     conversationId: message.conversationId,
-    // Undefined (left out) when empty: older servers don't take it.
+    // Undefined (left out) when empty: older servers don't take them.
+    emoji: message.emoji?.slice(),
     mentions: message.mentions,
     messageId,
     ...replyArgs(message.reply),
@@ -300,15 +306,15 @@ function failed(message: OutgoingMessage) {
 export function sendOutgoing(
   session: AccountSession,
   conversationId: string,
-  { body, files, linkPreviews, mentions, reply }: OutgoingDraft,
+  { files, linkPreviews, mentions, ...draft }: OutgoingDraft,
 ) {
   const messageId = Crypto.randomUUID();
   sessions.set(messageId, session);
   outbox = [
     ...outbox,
     {
+      ...draft,
       account: session.address,
-      body,
       conversationId,
       items: files.map((file) => ({
         file,
@@ -318,7 +324,6 @@ export function sendOutgoing(
       linkPreviews: linkPreviews.length > 0 ? [...linkPreviews] : undefined,
       mentions: mentions.length > 0 ? [...mentions] : undefined,
       messageId,
-      reply,
       sentAt: Date.now(),
       status: "sending",
     },

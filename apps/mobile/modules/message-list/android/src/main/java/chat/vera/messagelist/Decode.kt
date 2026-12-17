@@ -65,6 +65,7 @@ private fun spans(array: ReadableArray?): List<Span> =
       style = map.str("style"),
       url = map.str("url"),
       accountId = map.str("accountId"),
+      imageUrl = map.str("imageUrl"),
     )
   }
 

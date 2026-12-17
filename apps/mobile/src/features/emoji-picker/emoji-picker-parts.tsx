@@ -11,8 +11,10 @@ import type { Line } from "./emoji-lines";
 import { Emoji } from "~/components/emoji";
 import { SymbolIcon } from "~/components/symbol-icon";
 import { cn } from "~/lib/cn";
+import { emojiToken } from "./custom-emoji";
 import { SKIN_TONES } from "./emoji-catalog";
-import { CELL, HEADER_HEIGHT, PADDING } from "./emoji-lines";
+import { barOf, CELL, HEADER_HEIGHT, PADDING } from "./emoji-lines";
+import { ReactionEmoji } from "./reaction-emoji";
 
 const StyledTextInput = withUniwind(TextInput);
 
@@ -56,7 +58,35 @@ function Cell({
           style={{ height: HIGHLIGHT, width: HIGHLIGHT }}
         />
       )}
-      <Emoji emoji={item.picked.emoji} size={EMOJI_SIZE} />
+      <ReactionEmoji token={emojiToken(item.picked)} size={EMOJI_SIZE} />
+    </Pressable>
+  );
+}
+
+/** The cell at the end of your custom emoji that adds one. */
+function AddCell({ onAdd }: { onAdd: () => void }) {
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel="Add Emoji"
+      onPress={onAdd}
+      className="items-center justify-center"
+      style={({ pressed }) => ({
+        height: CELL,
+        opacity: pressed ? 0.6 : 1,
+        width: CELL,
+      })}
+    >
+      <View
+        className="bg-fill items-center justify-center rounded-full"
+        style={{ height: HIGHLIGHT - 4, width: HIGHLIGHT - 4 }}
+      >
+        <SymbolIcon
+          name={{ android: "add", ios: "plus" }}
+          size={18}
+          tintColorClassName="accent-muted"
+        />
+      </View>
     </Pressable>
   );
 }
@@ -67,12 +97,15 @@ export function GridLine({
   inset,
   chosen,
   onPick,
+  onAdd,
 }: {
   line: Line;
   /** The space beside the rows (see `gridOf`). */
   inset: number;
   chosen: ReadonlySet<string>;
   onPick: (picked: Picked) => void;
+  /** Adds a custom emoji; no add cell without it. */
+  onAdd?: () => void;
 }) {
   if (line.kind === "header") {
     return (
@@ -98,10 +131,11 @@ export function GridLine({
         <Cell
           key={item.key}
           item={item}
-          chosen={chosen.has(item.picked.emoji)}
+          chosen={chosen.has(emojiToken(item.picked))}
           onPick={onPick}
         />
       ))}
+      {line.adds && onAdd !== undefined && <AddCell onAdd={onAdd} />}
     </View>
   );
 }
@@ -208,6 +242,23 @@ export function TonePicker({
   );
 }
 
+/** A section's icon in the bar. */
+function SectionIcon({
+  section,
+  current,
+}: {
+  section: PickerSection;
+  current: boolean;
+}) {
+  return (
+    <SymbolIcon
+      name={section.icon}
+      size={17}
+      tintColorClassName={current ? "accent-accent" : "accent-muted"}
+    />
+  );
+}
+
 /** A button per section that scrolls to it, the one in view highlighted. */
 export function SectionBar({
   sections,
@@ -218,29 +269,27 @@ export function SectionBar({
   current: string | undefined;
   onPick: (key: string) => void;
 }) {
+  const bar = barOf(sections, current);
   return (
     <View
       className="flex-row items-center justify-between"
       style={{ height: BAR_HEIGHT, paddingHorizontal: PADDING, paddingTop: 10 }}
     >
-      {sections.map((section) => (
+      {bar.buttons.map((section) => (
         <Pressable
           key={section.key}
           accessibilityRole="tab"
-          accessibilityLabel={section.title}
-          accessibilityState={{ selected: section.key === current }}
+          accessibilityLabel={section.group ?? section.title}
+          accessibilityState={{ selected: section.key === bar.current }}
           onPress={() => onPick(section.key)}
           className={cn(
             "h-8 w-8 items-center justify-center rounded-full",
-            section.key === current && "bg-accent/15",
+            section.key === bar.current && "bg-accent/15",
           )}
         >
-          <SymbolIcon
-            name={section.icon}
-            size={17}
-            tintColorClassName={
-              section.key === current ? "accent-accent" : "accent-muted"
-            }
+          <SectionIcon
+            section={section}
+            current={section.key === bar.current}
           />
         </Pressable>
       ))}

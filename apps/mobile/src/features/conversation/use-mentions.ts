@@ -67,6 +67,10 @@ export function useMentions(
   }
 
   return {
+    /** Where the field's cursor is (the start of what's selected). */
+    cursor: selection.start,
+    /** Moves the cursor once the field has the text changed here. */
+    place,
     /** Who the `@name` being typed could be; empty when none is. */
     people:
       query === null ||

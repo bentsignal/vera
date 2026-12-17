@@ -72,5 +72,19 @@ class MessageListModule : Module() {
       Prop("owner") { view: MessageListComposer, owner: String? -> view.owner = owner ?: "" }
       Prop("sequence") { view: MessageListComposer, sequence: Double? -> view.sequence = sequence?.takeIf { it.isFinite() && it >= 0 }?.toLong() ?: 0L }
     }
+
+    // Which custom emoji the message field draws (FieldEmoji.kt).
+    View(FieldEmojiView::class) {
+      Name("MessageListFieldEmoji")
+      Prop("field") { view: FieldEmojiView, field: String? -> view.field = field ?: "" }
+      Prop("emoji") { view: FieldEmojiView, emoji: List<Map<String, String>>? ->
+        view.emoji = emoji.orEmpty().mapNotNull { each ->
+          val character = each["character"]?.singleOrNull() ?: return@mapNotNull null
+          val url = each["url"] ?: return@mapNotNull null
+          character to url
+        }.toMap()
+      }
+      OnViewDidUpdateProps { view: FieldEmojiView -> view.update() }
+    }
   }
 }

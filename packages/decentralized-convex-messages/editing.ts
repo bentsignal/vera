@@ -5,6 +5,7 @@ import type { MutationCtx, QueryCtx } from "./_generated/server.js";
 import type { LinkCard, messagesProtocol, Quote } from "./protocol.ts";
 import { mentionedBy } from "./alerts.ts";
 import { markChanged } from "./changes.ts";
+import { messageEmojiIn } from "./customEmojiNames.ts";
 import { previewedUrls } from "./links.ts";
 import { recordMentions, validMentions } from "./mentions.ts";
 import { fail, requireAccess, toMessage } from "./model.ts";
@@ -167,9 +168,11 @@ export async function editMessage(
   const body = args.body.trim();
   validateMessage(body, message.attachments);
   const mentions = await validMentions(ctx, access, self, body, args.mentions);
+  const emoji = messageEmojiIn(body, args.emoji);
   if (
     body === message.body &&
-    JSON.stringify(mentions) === JSON.stringify(message.mentions)
+    JSON.stringify(mentions) === JSON.stringify(message.mentions) &&
+    JSON.stringify(emoji) === JSON.stringify(message.emoji)
   ) {
     return toMessage(message);
   }
@@ -182,6 +185,7 @@ export async function editMessage(
     ...message,
     body,
     editedAt: now,
+    emoji,
     linkPreview: linkPreviews?.[0]?.preview ?? undefined,
     linkPreviews,
     mentions,
@@ -190,6 +194,7 @@ export async function editMessage(
   await ctx.db.patch(message._id, {
     body,
     editedAt: now,
+    emoji,
     linkPreview: edited.linkPreview,
     linkPreviews,
     mentions,
@@ -325,6 +330,7 @@ export async function deleteMessage(
       deletedAt: Date.now(),
       editedAt: undefined,
       linkPreview: undefined,
+      emoji: undefined,
       linkPreviews: undefined,
       mentions: undefined,
       saidTo: undefined,

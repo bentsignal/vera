@@ -27,6 +27,7 @@ import { linkCardsOf, visibleBody } from "../conversation/message-text.ts";
 import { quoteText } from "../conversation/reply-parts.ts";
 import { attachmentPart } from "../messaging/reaction-part.ts";
 import { typingLabel } from "../messaging/typing-state.ts";
+import { withoutEmoji } from "./emoji-spans.ts";
 import { withGuests } from "./guests.ts";
 import {
   blocksOf,
@@ -69,6 +70,8 @@ export interface RowContext {
 export interface Support {
   readonly rowKinds: readonly string[];
   readonly blockTypes: readonly string[];
+  /** See `NativeSupport.features`. */
+  readonly features?: readonly string[];
 }
 
 /** The ID of the typing row, which is always the newest. */
@@ -309,7 +312,9 @@ function blockText(block: Block) {
 function supportedBlocks(blocks: readonly Block[], support: Support) {
   const types = new Set(support.blockTypes);
   const canText = types.has("text");
+  const drawsEmoji = support.features?.includes("inlineEmoji") === true;
   return blocks.flatMap((block): Block[] => {
+    if (block.type === "text" && !drawsEmoji) return [withoutEmoji(block)];
     if (types.has(block.type)) return [block];
     if (!canText) return [];
     return [

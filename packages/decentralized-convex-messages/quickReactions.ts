@@ -1,8 +1,8 @@
 import type { MutationCtx, QueryCtx } from "./_generated/server.js";
-import type { QuickReaction } from "./shapes.ts";
+import type { QuickReaction } from "./emojiShapes.ts";
+import { MAX_QUICK_REACTIONS } from "./emojiShapes.ts";
 import { fail } from "./model.ts";
-import { validEmoji } from "./reactions.ts";
-import { MAX_QUICK_REACTIONS } from "./shapes.ts";
+import { validReactionEmoji } from "./reactions.ts";
 
 function row(ctx: QueryCtx, accountId: string) {
   return ctx.db
@@ -23,15 +23,22 @@ export async function setQuickReactions(
   accountId: string,
   { reactions }: { reactions: readonly QuickReaction[] },
 ) {
-  const emoji = reactions.map((reaction) => reaction.emoji);
+  // A custom emoji is itself by its ID: two sets can share a name.
+  const keys = reactions.map(({ custom, emoji }) => custom?.id ?? emoji);
   if (
     reactions.length > MAX_QUICK_REACTIONS ||
-    !emoji.every(validEmoji) ||
-    new Set(emoji).size < emoji.length
+    !reactions.every(({ custom, emoji }) =>
+      validReactionEmoji(emoji, custom),
+    ) ||
+    new Set(keys).size < keys.length
   ) {
     fail("INVALID_QUICK_REACTIONS");
   }
-  const stored = reactions.map(({ emoji: each }) => ({ emoji: each }));
+  const stored = reactions.map(({ custom, emoji }) =>
+    custom === undefined
+      ? { emoji }
+      : { custom: { id: custom.id, url: custom.url }, emoji },
+  );
   const existing = await row(ctx, accountId);
   if (existing === null) {
     await ctx.db.insert("quickReactions", { accountId, reactions: stored });

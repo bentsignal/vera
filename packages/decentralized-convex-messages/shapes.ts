@@ -1,6 +1,8 @@
 import type { Infer } from "convex/values";
 import { v } from "convex/values";
 
+import { customEmojiRef, messageEmoji } from "./emojiShapes.ts";
+
 // The values the messages operations take and return.
 
 export const MESSAGE_PAGE_SIZE = 50;
@@ -149,6 +151,11 @@ export const message = v.object({
    * link through `linkPreview`).
    */
   linkPreviews: v.optional(v.array(linkCard)),
+  /**
+   * The custom emoji its body writes as `:name:` (absent when none, and
+   * from older PDSs).
+   */
+  emoji: v.optional(v.array(messageEmoji)),
   /** Who it @mentions (absent when nobody, and from older PDSs). */
   mentions: v.optional(v.array(mention)),
   messageId: v.string(),
@@ -349,6 +356,7 @@ export const MAX_INVITE_LINK_LIFETIME = 366 * 24 * 60 * 60 * 1000;
 export const reaction = v.object({
   accountId: v.string(),
   attachment: v.optional(v.number()),
+  custom: v.optional(customEmojiRef),
   emoji: v.string(),
   link: v.optional(v.number()),
   messageId: v.string(),
@@ -356,17 +364,6 @@ export const reaction = v.object({
 });
 
 export type Reaction = Infer<typeof reaction>;
-
-/**
- * One emoji in an account's quick reactions, the row offered first when
- * reacting. An object, so custom emoji can name their image here too.
- */
-export const quickReaction = v.object({ emoji: v.string() });
-
-export type QuickReaction = Infer<typeof quickReaction>;
-
-/** The most quick reactions an account keeps. */
-export const MAX_QUICK_REACTIONS = 40;
 
 /**
  * Someone joining or leaving a group, which apps show between its

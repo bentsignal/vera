@@ -10,6 +10,18 @@ export {
 export type { TextPart } from "./links.ts";
 export { PREVIEW_IMAGE_USER_AGENT } from "./agents.ts";
 export {
+  CUSTOM_EMOJI_NAME,
+  customEmojiId,
+  customEmojiName,
+  customEmojiOwner,
+  customEmojiText,
+  isSpaceOwner,
+  MAX_ACCOUNT_EMOJI,
+  MAX_MESSAGE_EMOJI,
+  MAX_SPACE_EMOJI,
+  messageEmojiIn,
+} from "./customEmojiNames.ts";
+export {
   channelName,
   createdId,
   directConversationId,
@@ -27,6 +39,8 @@ export {
   channel,
   compactActivity,
   conversation,
+  customEmoji,
+  customEmojiRef,
   inboxKind,
   inboxThread,
   linkCard,
@@ -76,6 +90,9 @@ export type {
   Channel,
   CompactActivity,
   Conversation,
+  CustomEmoji,
+  CustomEmojiRef,
+  MessageEmoji,
   InboxKind,
   InboxThread,
   LinkCard,
