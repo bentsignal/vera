@@ -113,9 +113,7 @@ compatible".
   field, just left of send, opens the emoji sheet to put one in at the
   cursor. The send button always shows, dimmed until there's something
   to send, so the bottom right is always send, as in other apps (Shawn
-  picked this after trying seven places in the real composer). For now the gap between the face and send is tried in five sizes
-  (2 to 18 points; Developer section, and a strip over the composer in
-  development builds), to be fixed at Shawn's pick and the setting removed.
+  picked this after trying seven places in the real composer). The face sits 6 points from send (Shawn picked it of five gaps tried).
 - The field draws them too (`fieldEmoji`), each as one character, so the
   cursor steps over it and delete takes it whole, like a Unicode emoji.
   In the field a custom emoji is a private use character (U+E000 on),

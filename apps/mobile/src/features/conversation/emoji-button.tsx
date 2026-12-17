@@ -2,15 +2,14 @@ import { View } from "react-native";
 
 import { GesturePressable } from "~/components/gesture-pressable";
 import { SymbolIcon } from "~/components/symbol-icon";
-import { useEmojiGap } from "~/features/dev/emoji-gap";
-import { CONTROL, SEND } from "./field-text";
+import { CONTROL, EMOJI_GAP, SEND } from "./field-text";
 
 const FACE = { android: "add_reaction", ios: "face.smiling" } as const;
 
 /**
  * The face in the message field, just left of the send button, that opens
  * the emoji sheet. Laid over the field's right padding, which keeps room
- * for it (`useEmojiButtonRoom`).
+ * for it (`withEmojiButton`).
  */
 export function EmojiButton({
   shown,
@@ -20,7 +19,6 @@ export function EmojiButton({
   shown: boolean;
   onPress: () => void;
 }) {
-  const gap = useEmojiGap();
   if (!shown) return null;
   return (
     <View
@@ -29,7 +27,7 @@ export function EmojiButton({
         bottom: (CONTROL - SEND) / 2,
         position: "absolute",
         // The send button's right inset (4), its width, then the gap.
-        right: 4 + SEND + gap,
+        right: 4 + SEND + EMOJI_GAP,
       }}
     >
       <GesturePressable

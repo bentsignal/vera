@@ -1,6 +1,5 @@
 import { Platform, useWindowDimensions } from "react-native";
 
-import { useEmojiGap } from "~/features/dev/emoji-gap";
 import { emptyFieldMaxHeight } from "./empty-field";
 
 // The composer's message field: how its text sits, and how tall it
@@ -10,6 +9,11 @@ import { emptyFieldMaxHeight } from "./empty-field";
 export const CONTROL = 40;
 /** The send button's size, which floats over the field's right padding. */
 export const SEND = 32;
+/**
+ * Points between the emoji button's tap area and the send button's (Shawn
+ * picked 6 of five tried).
+ */
+export const EMOJI_GAP = 6;
 /**
  * The field's padding around its text. On iOS, UIKit lays a line out
  * taller than React Native measures it (21pt against 20.33), so a field
@@ -68,12 +72,11 @@ export function useFieldText(draft: string) {
 
 /**
  * The field's style, with room on the right for the emoji button beside
- * the send button where it shows, `gap` points apart.
+ * the send button where it shows.
  */
-export function useEmojiButtonRoom<Style extends object>(
+export function withEmojiButton<Style extends object>(
   style: Style,
   shown: boolean,
 ) {
-  const gap = useEmojiGap();
-  return shown ? { ...style, paddingRight: SEND * 2 + 8 + gap } : style;
+  return shown ? { ...style, paddingRight: SEND * 2 + 8 + EMOJI_GAP } : style;
 }

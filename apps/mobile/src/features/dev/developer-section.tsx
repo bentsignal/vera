@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Alert } from "react-native";
 import { useRouter } from "expo-router";
-import { Button, FieldGroup, Row, Spacer, Switch, Text } from "@expo/ui";
+import { Button, FieldGroup, Row, Spacer, Text } from "@expo/ui";
 
 import type { ServerDelay } from "./server-delay";
 import { ChoiceMenu } from "~/components/choice-menu";
@@ -9,13 +9,6 @@ import { useAccount } from "~/features/messaging/account";
 import { forgetForNow } from "~/features/saved/saving";
 import { fillRow } from "~/lib/ui-modifiers";
 import { useDevTools } from "./dev-tools";
-import {
-  EMOJI_GAPS,
-  setEmojiGap,
-  setEmojiGapPicker,
-  useEmojiGap,
-  useEmojiGapPicker,
-} from "./emoji-gap";
 import { setServerDelay, useServerDelay } from "./server-delay";
 
 const DELAYS = [
@@ -39,39 +32,6 @@ function ServerAnswersRow() {
         onChange={setServerDelay}
       />
     </Row>
-  );
-}
-
-const GAP_CHOICES = EMOJI_GAPS.map((gap) => ({
-  label: gap === EMOJI_GAPS[0] ? `${gap} Points (Before)` : `${gap} Points`,
-  value: String(gap),
-}));
-
-/** For now: how far the emoji button sits from send (`emoji-gap.ts`). */
-function EmojiGapRows() {
-  const gap = useEmojiGap();
-  const picker = useEmojiGapPicker();
-  return (
-    <>
-      <Row alignment="center" modifiers={fillRow}>
-        <Text>Emoji Button Gap</Text>
-        <Spacer flexible />
-        <ChoiceMenu<string>
-          value={String(gap)}
-          choices={GAP_CHOICES}
-          onChange={(value) =>
-            setEmojiGap(
-              EMOJI_GAPS.find((each) => String(each) === value) ?? gap,
-            )
-          }
-        />
-      </Row>
-      <Switch
-        label="Gap Picker Over Composer"
-        value={picker}
-        onValueChange={setEmojiGapPicker}
-      />
-    </>
   );
 }
 
@@ -136,7 +96,6 @@ export function DeveloperSection() {
         onPress={() => void openLongThread()}
       />
       <ServerAnswersRow />
-      <EmojiGapRows />
       <Button
         label="Forget Saved Conversations"
         variant="text"

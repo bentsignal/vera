@@ -12,7 +12,6 @@ import type { ComposerReport } from "./composer-height";
 import type { ComposerProps } from "./composer-props";
 import { GesturePressable } from "~/components/gesture-pressable";
 import { SymbolIcon } from "~/components/symbol-icon";
-import { EmojiGapPicker } from "~/features/dev/emoji-gap-picker";
 import { useSendProbe } from "~/features/dev/send-timing";
 import { ComposerLayout } from "~/features/native-list/composer-layout";
 import { cn } from "~/lib/cn";
@@ -27,7 +26,7 @@ import { Suggestions } from "./emoji-suggestions";
 import { FieldEmoji } from "./field-emoji";
 import { inFieldEmoji } from "./field-emoji-support";
 import { GlassField, useFieldGlass } from "./field-glass";
-import { CONTROL, SEND, useEmojiButtonRoom, useFieldText } from "./field-text";
+import { CONTROL, SEND, useFieldText, withEmojiButton } from "./field-text";
 import { FieldTop } from "./field-top";
 import { canSendNow } from "./use-editing";
 import { useEmojiEntry } from "./use-emoji-entry";
@@ -148,6 +147,7 @@ function Bar({
       ref={bar}
       onLayout={(event) => onHeight(event.nativeEvent.layout.height)}
       className={cn(
+        "flex-row items-end gap-2",
         // No glass on Android: a solid bar, down through the navigation
         // bar, keeps messages from showing through behind the field or the
         // system buttons.
@@ -164,9 +164,7 @@ function Bar({
         sides,
       ]}
     >
-      {/* For now, counted in the bar's height. */}
-      <EmojiGapPicker />
-      <View className="flex-row items-end gap-2">{children}</View>
+      {children}
     </Animated.View>
   );
 }
@@ -211,7 +209,6 @@ export function Composer({
     staged.map((file) => file.id),
   );
   const fieldText = useFieldText(draft);
-  const room = useEmojiButtonRoom(fieldText.style, emoji !== undefined);
   const entry = useEmojiEntry(draft, mention.cursor, emoji, { input, put });
   const canSend = canSendNow(draft, staged, editing);
   const saves = editing !== undefined;
@@ -261,7 +258,7 @@ export function Composer({
                 textContentType="none"
                 className="text-body text-foreground pl-4"
                 {...fieldText}
-                style={room}
+                style={withEmojiButton(fieldText.style, emoji !== undefined)}
                 placeholderTextColorClassName="accent-muted"
                 cursorColorClassName="accent-accent"
               />
