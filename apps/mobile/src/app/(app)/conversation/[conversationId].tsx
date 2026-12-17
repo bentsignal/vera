@@ -267,10 +267,8 @@ function Conversation({
         )}
       </ConversationGestureArea>
       <ConversationHeader
-        title={heading}
+        {...header}
         kind={loaded.kind}
-        avatarUrl={header.avatarUrl}
-        affiliated={header.affiliated}
         onOpenInfo={() => openInfo(heading)}
       />
       <UnreadPill {...unread.pill} />
