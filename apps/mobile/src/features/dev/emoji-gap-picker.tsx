@@ -10,10 +10,10 @@ import {
 } from "./emoji-gap";
 
 /** For now: the emoji button's five gaps, over the composer's right end. */
-export function EmojiGapPicker({ shown }: { shown: boolean }) {
+export function EmojiGapPicker() {
   const gap = useEmojiGap();
   const picker = useEmojiGapPicker();
-  if (!shown || !picker) return null;
+  if (!picker) return null;
   return (
     <View className="flex-row gap-1.5 self-end pb-2">
       {EMOJI_GAPS.map((each) => (

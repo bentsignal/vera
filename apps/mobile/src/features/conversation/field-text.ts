@@ -1,5 +1,6 @@
 import { Platform, useWindowDimensions } from "react-native";
 
+import { useEmojiGap } from "~/features/dev/emoji-gap";
 import { emptyFieldMaxHeight } from "./empty-field";
 
 // The composer's message field: how its text sits, and how tall it
@@ -69,10 +70,10 @@ export function useFieldText(draft: string) {
  * The field's style, with room on the right for the emoji button beside
  * the send button where it shows, `gap` points apart.
  */
-export function withEmojiButton<Style extends object>(
+export function useEmojiButtonRoom<Style extends object>(
   style: Style,
   shown: boolean,
-  gap: number,
 ) {
+  const gap = useEmojiGap();
   return shown ? { ...style, paddingRight: SEND * 2 + 8 + gap } : style;
 }
