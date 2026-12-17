@@ -257,6 +257,10 @@ function nativeRow(built: BuiltRow, context: RowContext) {
         formatDaySeparator(built.date, context.now),
         "day",
       );
+    // Drawn like a day separator, a label between two faint rules, in
+    // either layout.
+    case "unread":
+      return headerRow(built.key, "New messages", "day");
     case "time": {
       const { day, time } = formatTimeHeader(built.date, context.now);
       return headerRow(built.key, `${day} · ${time}`, "time");

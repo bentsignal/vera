@@ -325,7 +325,7 @@ export async function toConversation(
 ): Promise<Conversation> {
   const { conversation, member } = access;
   // Concurrent reads: an inbox converts every conversation it lists.
-  const [latest, space, members, unread, changedAt] = await Promise.all([
+  const [latest, space, members, read, changedAt] = await Promise.all([
     latestMessage(ctx, conversation.conversationId),
     spaceOf(ctx, conversation.spaceId, spaces),
     // A channel's are its whole space's, which no row draws: they're
@@ -333,9 +333,10 @@ export async function toConversation(
     conversation.kind === "channel"
       ? []
       : memberAddresses(ctx, conversation, spaces),
-    readPosition(ctx, access, accountId).then((readAt) =>
-      unreadOf(ctx, conversation, accountId, readAt),
-    ),
+    readPosition(ctx, access, accountId).then(async (readAt) => ({
+      readAt,
+      unread: await unreadOf(ctx, conversation, accountId, readAt),
+    })),
     changedAtOf(ctx, conversation),
   ]);
   const lastMessage = latest.shown;
@@ -349,13 +350,14 @@ export async function toConversation(
     muted: alerts === "none",
     name: conversation.name ?? null,
     pinnedAt: member?.pinnedAt,
+    readAt: read.readAt,
     showInInbox:
       conversation.kind === "channel"
         ? member?.hiddenFromInbox !== true
         : undefined,
     spaceId: conversation.spaceId ?? null,
     spaceName: space?.name,
-    unreadCount: unread,
+    unreadCount: read.unread,
     // Sends don't write the conversation, so its newest message (even a
     // deleted one) is when it was last messaged.
     updatedAt: Math.max(conversation.updatedAt, latest.newestSentAt ?? 0),

@@ -677,6 +677,7 @@ export type ComponentApi<Name extends string | undefined = string | undefined> =
                 muted: boolean;
                 name: null | string;
                 pinnedAt?: number;
+                readAt?: number;
                 showInInbox?: boolean;
                 spaceId: null | string;
                 spaceName?: string;
@@ -1965,6 +1966,7 @@ export type ComponentApi<Name extends string | undefined = string | undefined> =
                 muted: boolean;
                 name: null | string;
                 pinnedAt?: number;
+                readAt?: number;
                 showInInbox?: boolean;
                 spaceId: null | string;
                 spaceName?: string;
@@ -3167,6 +3169,7 @@ export type ComponentApi<Name extends string | undefined = string | undefined> =
               muted: boolean;
               name: null | string;
               pinnedAt?: number;
+              readAt?: number;
               showInInbox?: boolean;
               spaceId: null | string;
               spaceName?: string;
@@ -4437,6 +4440,7 @@ export type ComponentApi<Name extends string | undefined = string | undefined> =
               muted: boolean;
               name: null | string;
               pinnedAt?: number;
+              readAt?: number;
               showInInbox?: boolean;
               spaceId: null | string;
               spaceName?: string;

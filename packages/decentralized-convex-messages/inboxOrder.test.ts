@@ -6,6 +6,7 @@ import {
   addGroupMembers,
   createGroup,
   leaveConversation,
+  markRead,
 } from "./conversations.ts";
 import { fakeCtx } from "./fakeCtx.ts";
 import {
@@ -175,6 +176,22 @@ void test("a channel's row carries no member list, however big its space", async
   const row = await toConversation(fake.ctx, access, ME, "all");
   assert.deepEqual(row.members, []);
   assert.ok(fake.documentsRead() - before < 50);
+});
+
+void test("a conversation's row says how far the caller has read it", async (t) => {
+  t.mock.timers.enable({ apis: ["Date"], now: NOW });
+  const fake = fakeCtx({});
+  const { conversationId } = await createGroup(fake.ctx, ME, {
+    members: [FRIEND],
+  });
+  t.mock.timers.tick(1_000);
+  await markRead(fake.ctx, ME, { conversationId, readAt: NOW + 400 });
+  await markRead(fake.ctx, FRIEND, { conversationId, readAt: NOW + 900 });
+  const access = await findAccess(fake.ctx, conversationId, ME);
+  assert.ok(access !== null);
+  const row = await toConversation(fake.ctx, access, ME, "all");
+  // Its own place, never anyone else's.
+  assert.equal(row.readAt, NOW + 400);
 });
 
 /** How many members `spaceMembers` pages through after `after`. */

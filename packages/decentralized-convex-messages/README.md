@@ -63,7 +63,10 @@ app can show every conversation in one inbox. Per-account settings live on
 the member row: `messages.setPinned` pins any conversation (`pinnedAt`), and
 `messages.setShowInInbox` leaves a channel out of that inbox while it stays
 in its space (`showInInbox`, on by default). Channels get a member row the
-first time one of these, or a read, is stored.
+first time one of these, or a read, is stored. Each conversation also says
+how far the caller has read it (`readAt`, which `messages.markRead`
+moves): only ever the caller's own place, so an app can mark where new
+messages start without anyone else learning what was read.
 
 `messages.createGroup` takes an optional `name`; apps title a group without
 one with its other members' names (`listNames`, in address order), and its

@@ -297,6 +297,8 @@ export function useListEvents({
     onLoadNewer: () => void;
     onNearLatest: (near: boolean) => void;
     onReady: () => void;
+    /** The rows on screen changed. */
+    onVisible: (rowIds: readonly string[]) => void;
   };
 }) {
   const { covered, cover } = useCover();
@@ -352,7 +354,8 @@ export function useListEvents({
         return;
       case "visible":
         // Read marks follow the newest message while it's open
-        // (`useMarkRead`).
+        // (`useMarkRead`); this says when you've seen "New messages".
+        pages.onVisible(event.rowIds);
         return;
       case "press":
       case "hold":

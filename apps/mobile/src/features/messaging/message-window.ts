@@ -16,6 +16,7 @@ import {
   pageKey,
   reusable,
   threadAnchoredView,
+  timeView,
   windowParts,
   withPage,
 } from "./window-model";
@@ -297,6 +298,12 @@ function windowActions(
         ...current,
         next: current.next ?? latestView(Date.now()),
       })),
+    /**
+     * Opens at a time instead, centered on `anchor` (see `timeView`),
+     * keeping what's shown until it's loaded.
+     */
+    openAtTime: (at: number, anchor: string) =>
+      setState((current) => ({ ...current, next: timeView(at, anchor) })),
     /**
      * Opens instead at the latest messages as they were at `openedAt`, as
      * saved then (see `features/saved`). Messages since then join below
