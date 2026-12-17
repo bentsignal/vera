@@ -12,6 +12,8 @@ import type { ComposerReport } from "./composer-height";
 import type { ComposerProps } from "./composer-props";
 import { GesturePressable } from "~/components/gesture-pressable";
 import { SymbolIcon } from "~/components/symbol-icon";
+import { useEmojiGap } from "~/features/dev/emoji-gap";
+import { EmojiGapPicker } from "~/features/dev/emoji-gap-picker";
 import { useSendProbe } from "~/features/dev/send-timing";
 import { ComposerLayout } from "~/features/native-list/composer-layout";
 import { cn } from "~/lib/cn";
@@ -134,11 +136,14 @@ export interface ComposerHandle {
 function Bar({
   bottomInset,
   report: { bar, onHeight },
+  above,
   children,
 }: {
   bottomInset: number;
   /** Its height, for the list (see `useComposerHeight`). */
   report: Pick<ComposerReport, "bar" | "onHeight">;
+  /** For now: the emoji gap picker, counted in the bar's height. */
+  above: ReactNode;
   children: ReactNode;
 }) {
   const sides = useSides();
@@ -147,7 +152,6 @@ function Bar({
       ref={bar}
       onLayout={(event) => onHeight(event.nativeEvent.layout.height)}
       className={cn(
-        "flex-row items-end gap-2",
         // No glass on Android: a solid bar, down through the navigation
         // bar, keeps messages from showing through behind the field or the
         // system buttons.
@@ -164,7 +168,8 @@ function Bar({
         sides,
       ]}
     >
-      {children}
+      {above}
+      <View className="flex-row items-end gap-2">{children}</View>
     </Animated.View>
   );
 }
@@ -209,6 +214,7 @@ export function Composer({
     staged.map((file) => file.id),
   );
   const fieldText = useFieldText(draft);
+  const gap = useEmojiGap();
   const entry = useEmojiEntry(draft, mention.cursor, emoji, { input, put });
   const canSend = canSendNow(draft, staged, editing);
   const saves = editing !== undefined;
@@ -229,7 +235,11 @@ export function Composer({
         owner={report.sendCommit.owner}
         sequence={submission.sequence}
       >
-        <Bar bottomInset={bottomInset} report={probe.report}>
+        <Bar
+          bottomInset={bottomInset}
+          report={probe.report}
+          above={<EmojiGapPicker shown={emoji !== undefined} />}
+        >
           {/* An edit changes only the text. */}
           {editing === undefined && <AttachMenu onPick={onPick} />}
           <GlassField {...glass} minHeight={CONTROL}>
@@ -258,7 +268,11 @@ export function Composer({
                 textContentType="none"
                 className="text-body text-foreground pl-4"
                 {...fieldText}
-                style={withEmojiButton(fieldText.style, emoji !== undefined)}
+                style={withEmojiButton(
+                  fieldText.style,
+                  emoji !== undefined,
+                  gap,
+                )}
                 placeholderTextColorClassName="accent-muted"
                 cursorColorClassName="accent-accent"
               />

@@ -4,7 +4,7 @@ import UIKit
 // Custom emoji in a message's text: an attachment in place of the
 // `:name:`, a little taller than the letters around it. Images are
 // decoded once at the size drawn and kept; text that drew one before it
-// loaded draws again when it does.
+// loaded draws again when it does, fading it in.
 
 /// A custom emoji drawn in text.
 final class InlineEmojiAttachment: NSTextAttachment {
@@ -29,6 +29,8 @@ enum InlineEmoji {
   /// Posted on the main thread when an image loads; text views draw again.
   static let loaded = Notification.Name("veraInlineEmojiLoaded")
   static let blank = UIImage()
+  /// Seconds an image that loaded after its text showed takes to fade in.
+  static let fade: TimeInterval = 0.18
 
   private static let cache = NSCache<NSString, UIImage>()
   private static var loading = Set<String>()

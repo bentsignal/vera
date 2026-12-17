@@ -12,9 +12,15 @@ final class TextView: UIView {
     }
   }
 
-  /// A custom emoji in the text loaded: draw it in.
+  /// A custom emoji in the text loaded: draw it in, fading from the text
+  /// drawn without it.
   @objc private func emojiLoaded() {
-    if let text, InlineEmoji.fill(text) { setNeedsDisplay() }
+    guard let text, InlineEmoji.fill(text) else { return }
+    let fade = CATransition()
+    fade.type = .fade
+    fade.duration = InlineEmoji.fade
+    layer.add(fade, forKey: "emojiLoaded")
+    setNeedsDisplay()
   }
 
   override var bounds: CGRect {

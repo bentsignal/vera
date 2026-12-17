@@ -113,7 +113,9 @@ compatible".
   field, just left of send, opens the emoji sheet to put one in at the
   cursor. The send button always shows, dimmed until there's something
   to send, so the bottom right is always send, as in other apps (Shawn
-  picked this after trying seven places in the real composer).
+  picked this after trying seven places in the real composer). For now the gap between the face and send is tried in five sizes
+  (2 to 18 points; Developer section, and a strip over the composer in
+  development builds), to be fixed at Shawn's pick and the setting removed.
 - The field draws them too (`fieldEmoji`), each as one character, so the
   cursor steps over it and delete takes it whole, like a Unicode emoji.
   In the field a custom emoji is a private use character (U+E000 on),
@@ -130,7 +132,8 @@ compatible".
   without `fieldEmoji` keep the `:name:` text.
 - Native: a text span can carry `imageUrl`, drawn in place of its
   `:name:` at about the text's size (iOS an `NSTextAttachment`, Android a
-  `ReplacementSpan`), loading once and redrawing. Only custom emoji (up to
+  `ReplacementSpan`), loading once and redrawing, fading in (about 0.18
+  seconds) when it loads after its text showed. Only custom emoji (up to
   three, with or without Unicode ones) are drawn large, like jumbo emoji.
   Binaries report `inlineEmoji`; on older ones the `:name:` shows and the
   message isn't drawn large.

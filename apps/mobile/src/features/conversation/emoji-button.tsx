@@ -2,6 +2,7 @@ import { View } from "react-native";
 
 import { GesturePressable } from "~/components/gesture-pressable";
 import { SymbolIcon } from "~/components/symbol-icon";
+import { useEmojiGap } from "~/features/dev/emoji-gap";
 import { CONTROL, SEND } from "./field-text";
 
 const FACE = { android: "add_reaction", ios: "face.smiling" } as const;
@@ -19,6 +20,7 @@ export function EmojiButton({
   shown: boolean;
   onPress: () => void;
 }) {
+  const gap = useEmojiGap();
   if (!shown) return null;
   return (
     <View
@@ -26,7 +28,8 @@ export function EmojiButton({
       style={{
         bottom: (CONTROL - SEND) / 2,
         position: "absolute",
-        right: SEND + 6,
+        // The send button's right inset (4), its width, then the gap.
+        right: 4 + SEND + gap,
       }}
     >
       <GesturePressable

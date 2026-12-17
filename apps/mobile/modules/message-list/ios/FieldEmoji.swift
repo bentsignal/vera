@@ -78,7 +78,7 @@ enum FieldEmoji {
       }
     }
     center.addObserver(forName: InlineEmoji.loaded, object: nil, queue: .main) { _ in
-      fields.allObjects.forEach(place)
+      for view in fields.allObjects { place(view, fadeIn: true) }
     }
     hookSetAttributedText()
   }()
@@ -204,6 +204,11 @@ enum FieldEmoji {
   /// Lays each emoji's image over its letters, reusing the views last used,
   /// and keeps what's typed next from looking like an emoji's letters.
   private static func place(_ view: UITextView) {
+    place(view, fadeIn: false)
+  }
+
+  /// `fadeIn`: an image that just loaded fades in over its empty place.
+  private static func place(_ view: UITextView, fadeIn: Bool) {
     let storage = view.textStorage
     let drawn = emojiIn(storage.string as NSString)
     let layout = Layout(view)
@@ -221,7 +226,14 @@ enum FieldEmoji {
       let line = layout.rect(emoji.range)
       let side = side(font)
       image.isHidden = line.isNull || line.isEmpty
-      image.image = InlineEmoji.image(emoji.url, side: side)
+      let loaded = InlineEmoji.image(emoji.url, side: side)
+      if fadeIn, image.image == nil, loaded != nil {
+        UIView.transition(with: image, duration: InlineEmoji.fade, options: .transitionCrossDissolve) {
+          image.image = loaded
+        }
+      } else {
+        image.image = loaded
+      }
       image.frame = CGRect(
         x: line.minX + (width(font) - side) / 2,
         y: line.midY - side / 2,

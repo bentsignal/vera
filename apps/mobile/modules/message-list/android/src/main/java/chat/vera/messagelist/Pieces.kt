@@ -465,7 +465,7 @@ class TapbacksView(context: Context, private val units: Units) : View(context) {
     if (url != null && !EmojiImages.failed(url, side)) {
       // A custom emoji: drawn once it's loaded (this view redraws then).
       EmojiImages.get(this, url, side)?.let {
-        EmojiImages.draw(canvas, it, cx, cy, side.toFloat(), alpha)
+        EmojiImages.draw(canvas, it, cx, cy, side.toFloat(), alpha * EmojiImages.opacity(this, url, side) / 255)
       }
     } else {
       val y = cy - (emojiPaint.descent() + emojiPaint.ascent()) / 2f

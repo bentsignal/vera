@@ -5,10 +5,11 @@ import android.graphics.Canvas
 import android.graphics.Paint
 import android.graphics.RectF
 import android.graphics.drawable.Drawable
+import android.os.SystemClock
 import android.text.Spannable
 import android.util.LruCache
 import android.view.View
-import android.widget.TextView
+import android.widget.EditText
 import com.bumptech.glide.Glide
 import com.bumptech.glide.request.target.CustomTarget
 import com.bumptech.glide.request.transition.Transition
@@ -18,12 +19,16 @@ import java.lang.ref.WeakReference
  * Custom emoji images for reactions, which chips and tapbacks draw by
  * hand: each decoded once at the size it's drawn, and kept for the next
  * row that shows it. A view asking for one that isn't ready is redrawn
- * when it is; one that can't load is drawn by its label instead.
+ * when it is, fading in; one that can't load is drawn by its label
+ * instead.
  */
 internal object EmojiImages {
   private val ready = LruCache<String, Bitmap>(96)
   private val failed = HashSet<String>()
   private val waiting = HashMap<String, MutableList<WeakReference<View>>>()
+  /** When each image that's still fading in loaded. */
+  private val loadedAt = HashMap<String, Long>()
+  private const val FADE_MS = 180f
   private val paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
 
   private fun key(url: String, size: Int) = "$size $url"
@@ -50,6 +55,7 @@ internal object EmojiImages {
         override fun onResourceReady(resource: Bitmap, transition: Transition<in Bitmap>?) {
           // A copy of its own: Glide may reuse the one it hands over.
           ready.put(key, resource.copy(resource.config ?: Bitmap.Config.ARGB_8888, false))
+          loadedAt[key] = SystemClock.uptimeMillis()
           redraw(key)
         }
 
@@ -61,6 +67,26 @@ internal object EmojiImages {
         override fun onLoadCleared(placeholder: Drawable?) {}
       })
     return null
+  }
+
+  /**
+   * How opaque to draw an image (0 to 255): one that just loaded fades in,
+   * and `view` draws again each frame until it's in. One already loaded
+   * when its row showed draws in full at once.
+   */
+  fun opacity(view: View, url: String, size: Int): Int {
+    val key = key(url, size)
+    val at = loadedAt[key] ?: return 255
+    val done = (SystemClock.uptimeMillis() - at) / FADE_MS
+    if (done >= 1f) {
+      loadedAt.remove(key)
+      return 255
+    }
+    view.postOnAnimation {
+      refreshSpans(view)
+      view.invalidate()
+    }
+    return (done * 255).toInt().coerceIn(0, 255)
   }
 
   private fun redraw(key: String) {
@@ -80,7 +106,8 @@ internal object EmojiImages {
    * each emoji's span again marks its text to redraw.
    */
   private fun refreshSpans(view: View) {
-    val text = (view as? TextView)?.text as? Spannable ?: return
+    // Only a field: setting a span again lays out a list row again.
+    val text = (view as? EditText)?.text as? Spannable ?: return
     for (span in text.getSpans(0, text.length, InlineEmojiSpan::class.java)) {
       text.setSpan(span, text.getSpanStart(span), text.getSpanEnd(span), text.getSpanFlags(span))
     }

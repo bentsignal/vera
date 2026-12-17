@@ -67,11 +67,12 @@ export function useFieldText(draft: string) {
 
 /**
  * The field's style, with room on the right for the emoji button beside
- * the send button where it shows.
+ * the send button where it shows, `gap` points apart.
  */
 export function withEmojiButton<Style extends object>(
   style: Style,
   shown: boolean,
+  gap: number,
 ) {
-  return shown ? { ...style, paddingRight: SEND * 2 + 10 } : style;
+  return shown ? { ...style, paddingRight: SEND * 2 + 8 + gap } : style;
 }

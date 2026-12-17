@@ -61,7 +61,8 @@ internal class InlineEmojiSpan(private val url: String) : ReplacementSpan() {
     // the image (jumbo emoji).
     val drawn = minOf(side, bottom - top).toFloat()
     val gap = paint.textSize * GAP
-    EmojiImages.draw(canvas, bitmap, x + gap / 2f + side / 2f, (top + bottom) / 2f, drawn)
+    val opacity = EmojiImages.opacity(view, url, side)
+    EmojiImages.draw(canvas, bitmap, x + gap / 2f + side / 2f, (top + bottom) / 2f, drawn, opacity)
   }
 
   companion object {

@@ -77,7 +77,7 @@ class ChipView(context: Context, private val units: Units) : View(context) {
     } else {
       val size = units.px(IMAGE)
       EmojiImages.get(this, url, size)?.let {
-        EmojiImages.draw(canvas, it, x + size / 2f, height / 2f, size.toFloat())
+        EmojiImages.draw(canvas, it, x + size / 2f, height / 2f, size.toFloat(), EmojiImages.opacity(this, url, size))
       }
     }
     x += glyphWidth(r) + units.pxf(4f)
