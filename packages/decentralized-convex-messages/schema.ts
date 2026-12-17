@@ -1,10 +1,13 @@
 import { defineSchema, defineTable } from "convex/server";
 import { v } from "convex/values";
 
+import { messageEmoji } from "./emojiShapes.ts";
+import { emojiTables } from "./emojiTables.ts";
 import {
   alertLevel,
   attachment,
   conversationKind,
+  customEmojiRef,
   inboxKind,
   linkCard,
   linkPreview,
@@ -141,6 +144,8 @@ export default defineSchema({
     linkPreview: v.optional(linkPreview),
     linkPreviews: v.optional(v.array(linkCard)),
     mentions: v.optional(v.array(mention)),
+    // The custom emoji its body writes as `:name:` (see `message`).
+    emoji: v.optional(v.array(messageEmoji)),
     messageId: v.string(),
     // Who it counts as @mentioning because it says their name or a keyword
     // (see `noteWords`), set once its push works that out. Only for this
@@ -262,6 +267,8 @@ export default defineSchema({
     // message itself (see `reaction` in the protocol).
     attachment: v.optional(v.number()),
     conversationId: v.string(),
+    // A custom emoji's ID and image; `emoji` is then its `:name:`.
+    custom: v.optional(customEmojiRef),
     emoji: v.string(),
     link: v.optional(v.number()),
     messageId: v.string(),
@@ -374,6 +381,7 @@ export default defineSchema({
     // Pushes for messages that say the account's name: off until turned on.
     yourName: v.optional(v.boolean()),
   }).index("by_account", ["accountId"]),
+  ...emojiTables,
   pushTokens: defineTable({
     accountId: v.string(),
     // The kinds of rows the device's Inbox lists, from apps whose Activity

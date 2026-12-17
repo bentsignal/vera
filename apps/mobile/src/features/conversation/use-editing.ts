@@ -1,4 +1,4 @@
-import type { Mention } from "@decentralized-convex/messages";
+import type { Mention, MessageEmoji } from "@decentralized-convex/messages";
 import type { RefObject } from "react";
 import { useState } from "react";
 import { Alert } from "react-native";
@@ -100,13 +100,18 @@ export function useEditing({
     /** Leaves the message as it was. */
     cancel: stop,
     /** Saves the field's text as the message's, if it changed. */
-    save: (text: string, mentions: readonly Mention[]) => {
+    save: (
+      text: string,
+      mentions: readonly Mention[],
+      emoji?: readonly MessageEmoji[],
+    ) => {
       if (message === undefined) return;
       if (
         text !== (message.body ?? "") ||
-        !sameMentions(message.mentions, mentions)
+        !sameMentions(message.mentions, mentions) ||
+        JSON.stringify(message.emoji) !== JSON.stringify(emoji)
       ) {
-        edits.edit(message.id, text, mentions);
+        edits.edit(message.id, text, mentions, emoji);
       }
       stop();
     },

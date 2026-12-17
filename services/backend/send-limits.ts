@@ -8,6 +8,7 @@ import { ConvexError } from "convex/values";
 // a choice for each mutation keeps new writes from silently opting out.
 const messageWrites: Readonly<Record<string, "home" | "shared">> = {
   acceptSpaceInvite: "shared",
+  addCustomEmoji: "shared",
   addGroupMembers: "shared",
   addSpaceMembers: "shared",
   clearBadge: "home",
@@ -29,6 +30,7 @@ const messageWrites: Readonly<Record<string, "home" | "shared">> = {
   prefetchLinkPreviews: "home",
   react: "shared",
   registerPushToken: "home",
+  removeCustomEmoji: "shared",
   removeSpaceMember: "shared",
   renameChannel: "shared",
   renameGroup: "shared",
@@ -38,6 +40,7 @@ const messageWrites: Readonly<Record<string, "home" | "shared">> = {
   setAlerts: "home",
   setMuted: "home",
   setNotificationSettings: "home",
+  setQuickReactions: "home",
   setPinned: "home",
   setShowInInbox: "home",
   setSpaceAlerts: "home",

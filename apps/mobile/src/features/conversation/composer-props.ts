@@ -6,6 +6,7 @@ import type { ComposerReport } from "./composer-height";
 import type { MentionCandidate } from "./mention-text";
 import type { ReplyingTo } from "./reply-bar";
 import type { EditSession } from "./use-editing";
+import type { ComposerEmoji } from "./use-emoji-entry";
 import type {
   AttachmentSource,
   StagedFile,
@@ -43,4 +44,6 @@ export interface ComposerProps {
    */
   edit?: EditSession;
   placeholder?: string;
+  /** The custom emoji its messages can use; undefined for no emoji button. */
+  emoji?: ComposerEmoji;
 }

@@ -111,6 +111,7 @@ open class ListText(context: Context) : TextView(context) {
     }
 
   override fun setText(text: CharSequence?, type: BufferType?) {
+    InlineEmojiSpan.attachAll(text, this)
     if (lineHeightPx <= 0 || text.isNullOrEmpty()) {
       super.setText(text, type)
       return
@@ -150,6 +151,7 @@ fun styledText(
     val end = out.length
     if (end == start) continue
     fun set(what: Any) = out.setSpan(what, start, end, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+    span.imageUrl?.let { set(InlineEmojiSpan(it)) }
     when (span.style) {
       "bold" -> set(WeightSpan(Fonts.bold))
       "italic" -> set(StyleSpan(Typeface.ITALIC))

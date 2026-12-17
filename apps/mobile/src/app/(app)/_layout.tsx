@@ -1,3 +1,4 @@
+import type { ComponentProps } from "react";
 import { Platform } from "react-native";
 import { Stack } from "expo-router";
 
@@ -40,6 +41,8 @@ const TOOLBAR_SHEET =
       }
     : { presentation: "modal" as const };
 
+const NEW_EMOJI_OPTIONS = { ...TOOLBAR_SHEET, title: "New Emoji" };
+
 /** Keeps one signed-in account's profile and notifications set up. */
 function AccountUpkeep() {
   useEnsureProfile();
@@ -65,6 +68,18 @@ export default function AppLayout() {
     </>
   );
 }
+
+/**
+ * Every emoji, to react with. It draws its own search and section bar, as
+ * the reactions sheet draws its tabs.
+ */
+const EMOJI_PICKER_OPTIONS = {
+  headerShown: false,
+  presentation: "formSheet",
+  sheetAllowedDetents: [0.6, 1],
+  sheetGrabberVisible: true,
+  title: "Emoji",
+} satisfies ComponentProps<typeof Stack.Screen>["options"];
 
 function AppStack() {
   const formScreen = useFormScreenOptions();
@@ -115,6 +130,7 @@ function AppStack() {
           title: "Reactions",
         }}
       />
+      <Stack.Screen name="emoji-picker" options={EMOJI_PICKER_OPTIONS} />
       <Stack.Screen name="dev-seed" options={{ headerShown: false }} />
       <Stack.Screen name="dev-native-list" options={{ headerShown: false }} />
       <Stack.Screen
@@ -150,6 +166,7 @@ function AppStack() {
         name="new-channel"
         options={{ ...TOOLBAR_SHEET, title: "New Channel" }}
       />
+      <Stack.Screen name="new-emoji" options={NEW_EMOJI_OPTIONS} />
       <Stack.Screen
         name="add-people"
         options={addPeopleOptions}

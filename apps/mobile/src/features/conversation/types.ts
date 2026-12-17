@@ -3,6 +3,7 @@ import type {
   LinkCard,
   LinkPreview,
   Mention,
+  MessageEmoji,
   Quote,
 } from "@decentralized-convex/messages";
 
@@ -47,6 +48,8 @@ export interface Message {
   linkPreviews?: readonly LinkCard[];
   /** Who it @mentions, by the name written after each `@`. */
   mentions?: readonly Mention[];
+  /** The custom emoji its body writes as `:name:`. */
+  emoji?: readonly MessageEmoji[];
   /** When its author last changed its text. */
   editedAt?: Date;
   /**

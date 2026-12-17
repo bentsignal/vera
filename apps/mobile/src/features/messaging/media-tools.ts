@@ -55,6 +55,12 @@ type MediaToolsModule = InstanceType<typeof EventEmitter<ToolEvents>> & {
     quality: number;
     uri: string;
   }) => Promise<Shrunk>;
+  /** A PNG keeping transparency; builds from before custom emoji lack it. */
+  shrinkEmojiAsync?: (options: {
+    maxSide: number;
+    quality: number;
+    uri: string;
+  }) => Promise<Shrunk>;
   shrinkVideoAsync: (options: {
     bitrate: number;
     id: string;
@@ -183,6 +189,19 @@ export async function fitForUpload<File extends Sendable>(
     uri: shrunk.uri,
     width: shrunk.width,
   };
+}
+
+/** A custom emoji's image's long side, at most, in pixels. */
+export const EMOJI_SIDE = 128;
+
+/**
+ * A custom emoji's image as a small PNG (`EMOJI_SIDE`), keeping its
+ * transparency, or null in a build that can't make one: it then goes as
+ * picked, if that fits (`MAX_EMOJI_BYTES`).
+ */
+export async function shrinkEmoji(uri: string) {
+  if (tools?.shrinkEmojiAsync === undefined) return null;
+  return tools.shrinkEmojiAsync({ maxSide: EMOJI_SIDE, quality: 1, uri });
 }
 
 /**

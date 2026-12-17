@@ -9,7 +9,7 @@ public class MessageListModule: Module {
   static let blockTypes = ["text", "media", "file", "linkCard", "quote", "deleted"]
   /// What this binary does beyond version 1's basics (contract.ts,
   /// `NativeSupport.features`).
-  static let features = ["lift", "customRows", "benchFling", "uploadPie"]
+  static let features = ["lift", "customRows", "benchFling", "uploadPie", "inlineEmoji", "fieldEmoji"]
 
   public func definition() -> ModuleDefinition {
     let composerReady = ComposerMounts.prepare(context: appContext)
@@ -97,6 +97,24 @@ public class MessageListModule: Module {
       Prop("sequence") { (view: MessageListComposerView, sequence: Double?) in
         let value = sequence ?? 0
         view.sequence = value.isFinite && value >= 0 && value.rounded() == value && value < Double(Int.max) ? Int(value) : -1
+      }
+    }
+
+    // Which custom emoji the message field draws (FieldEmoji.swift).
+    View(FieldEmojiView.self) {
+      ViewName("MessageListFieldEmoji")
+      Prop("field") { (view: FieldEmojiView, field: String?) in
+        view.field = field ?? ""
+      }
+      Prop("emoji") { (view: FieldEmojiView, emoji: [[String: String]]?) in
+        var urls: [String: URL] = [:]
+        for each in emoji ?? [] {
+          if let character = each["character"], let url = each["url"].flatMap(URL.init(string:)) { urls[character] = url }
+        }
+        view.emoji = urls
+      }
+      OnViewDidUpdateProps { view in
+        FieldEmoji.update(view)
       }
     }
 

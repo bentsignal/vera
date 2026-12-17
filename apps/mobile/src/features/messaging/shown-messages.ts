@@ -98,6 +98,7 @@ function unconfirmedMessage(
         linkPreview: null,
         linkPreviews: message.linkPreviews,
         mentions: message.mentions,
+        emoji: message.emoji?.slice(),
         messageId: message.messageId,
         quote: message.reply?.quote,
         sentAt: message.sentAt,

@@ -6,6 +6,7 @@ import {
 import { v } from "convex/values";
 
 import { activitySighting } from "./activityShapes.ts";
+import { customEmojiRef, messageEmoji, quickReaction } from "./emojiShapes.ts";
 import { decentralizedConvexPackage } from "./metadata.ts";
 import { queries } from "./queries.ts";
 import {
@@ -19,6 +20,7 @@ import {
 } from "./shapes.ts";
 
 export * from "./activityShapes.ts";
+export * from "./emojiShapes.ts";
 export * from "./inboxShapes.ts";
 export * from "./shapes.ts";
 
@@ -64,12 +66,15 @@ export const messagesProtocol = definePluginProtocol({
      * the thread come back with `threadOnly`.
      * `mentions` names who the body @mentions by the name after each `@`;
      * any not in the group or channel, or not in the body, is left out.
+     * `emoji` names the custom emoji the body writes as `:name:`; any not
+     * in the body, or past `MAX_MESSAGE_EMOJI`, is left out.
      */
     send: defineOperation({
       args: v.object({
         attachments: v.array(attachment),
         body: v.string(),
         conversationId: v.string(),
+        emoji: v.optional(v.array(messageEmoji)),
         mentions: v.optional(v.array(mention)),
         messageId: v.string(),
         threadId: v.optional(v.string()),
@@ -86,6 +91,7 @@ export const messagesProtocol = definePluginProtocol({
       args: v.object({
         body: v.string(),
         conversationId: v.string(),
+        emoji: v.optional(v.array(messageEmoji)),
         mentions: v.optional(v.array(mention)),
         messageId: v.string(),
       }),
@@ -141,11 +147,44 @@ export const messagesProtocol = definePluginProtocol({
       args: v.object({
         attachment: v.optional(v.number()),
         conversationId: v.string(),
+        /** A custom emoji, with `emoji` its `:name:` (see `customEmojiRef`). */
+        custom: v.optional(customEmojiRef),
         emoji: v.string(),
         link: v.optional(v.number()),
         messageId: v.string(),
         on: v.boolean(),
       }),
+      returns: v.null(),
+    }),
+    /**
+     * Adds a custom emoji to your set, or with `spaceId`, to a space's (its
+     * owners only): `name` (see `CUSTOM_EMOJI_NAME`) and the image's public
+     * address. Apps make `id` with `customEmojiId`. At most
+     * `MAX_ACCOUNT_EMOJI` an account and `MAX_SPACE_EMOJI` a space.
+     */
+    addCustomEmoji: defineOperation({
+      args: v.object({
+        id: v.string(),
+        name: v.string(),
+        spaceId: v.optional(v.string()),
+        url: v.string(),
+      }),
+      returns: v.null(),
+    }),
+    /**
+     * Removes one of your custom emoji, or a space's (its owners only).
+     * Reactions made with it keep showing it.
+     */
+    removeCustomEmoji: defineOperation({
+      args: v.object({ id: v.string() }),
+      returns: v.null(),
+    }),
+    /**
+     * Replaces your quick reactions (see `quickReactions`): at most
+     * `MAX_QUICK_REACTIONS`, each a valid reaction, without repeats.
+     */
+    setQuickReactions: defineOperation({
+      args: v.object({ reactions: v.array(quickReaction) }),
       returns: v.null(),
     }),
     /**

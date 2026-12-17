@@ -1,11 +1,14 @@
 import type { Lift } from "./contract";
 import {
-  BAR_HEIGHT,
-  BAR_WIDTH,
   MENU_WIDTH,
   menuHeight,
 } from "~/features/conversation/glass-menu-parts";
 import { menuLayout } from "~/features/conversation/menu-layout";
+import {
+  BAR_HEIGHT,
+  barWidth,
+} from "~/features/conversation/reaction-bar-layout";
+import { QUICK_REACTIONS } from "~/features/messaging/reactions";
 
 const ACTION_COUNT = 4;
 
@@ -37,7 +40,10 @@ export function devLift(
   const { frame } = hold;
   const layout = menuLayout({
     align,
-    bar: { height: BAR_HEIGHT, width: BAR_WIDTH },
+    bar: {
+      height: BAR_HEIGHT,
+      width: barWidth(screen.width, QUICK_REACTIONS.length),
+    },
     frame: hold.card
       ? {
           height: frame.height + 16,

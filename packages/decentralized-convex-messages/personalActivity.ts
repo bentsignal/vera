@@ -67,8 +67,9 @@ async function reactionItems(ctx: QueryCtx, scope: Scope) {
           key,
           kind: "reactions",
           message: toMessage(message),
-          reactions: shown.map(({ accountId, emoji, reactedAt }) => ({
+          reactions: shown.map(({ accountId, custom, emoji, reactedAt }) => ({
             accountId,
+            custom,
             emoji,
             messageId,
             reactedAt,

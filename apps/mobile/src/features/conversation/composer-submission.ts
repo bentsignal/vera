@@ -4,6 +4,7 @@ import type { useFieldGlass } from "./field-glass";
 import type { SendCommitStore } from "./send-commit";
 import type { EditSession } from "./use-editing";
 import type { StagedFile } from "~/features/messaging/attachments";
+import { outOfField } from "./field-emoji-text.ts";
 
 /** The press remains synchronous: clear, enqueue, and identify the local row. */
 export function composerSubmission(
@@ -41,7 +42,8 @@ export function composerSubmission(
       written.clear + 1,
       staged.map((file) => file.id),
     );
-    const text = written.draft.trim();
+    // Custom emoji go back to their `:name:` (`field-emoji-text.ts`).
+    const text = outOfField(written.draft.trim());
     try {
       if (edit?.editing === undefined) {
         const id = onSend(text, written.sent(text));

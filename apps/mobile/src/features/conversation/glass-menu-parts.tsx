@@ -6,19 +6,12 @@ import Animated, {
   useAnimatedStyle,
 } from "react-native-reanimated";
 
-import type { MenuTarget, TargetAlign } from "./glass-message-menu";
-import { Emoji } from "~/components/emoji";
+import type { TargetAlign } from "./glass-message-menu";
 import { GlassSurface } from "~/components/glass-surface";
 import { SymbolIcon } from "~/components/symbol-icon";
-import { QUICK_REACTIONS } from "~/features/messaging/reactions";
 import { cn } from "~/lib/cn";
-import { targetReactions } from "./menu-actions";
 import { TITLE_LINE_HEIGHT, TITLE_LINES } from "./menu-title";
 
-const EMOJI = 44;
-const BAR_PADDING = 5;
-export const BAR_HEIGHT = EMOJI + BAR_PADDING * 2;
-export const BAR_WIDTH = QUICK_REACTIONS.length * EMOJI + BAR_PADDING * 2;
 const ROW_HEIGHT = 46;
 /** The action menu's height for `rows` actions, inside its padding. */
 export function menuHeight(rows: number) {
@@ -36,7 +29,7 @@ const FADE_CONTENT = Platform.OS === "ios";
  * Pops out of the message's corner, then settles: `frame` grows the whole
  * surface, and `content` goes on what's inside it.
  */
-function usePopStyle(
+export function usePopStyle(
   progress: SharedValue<number>,
   from: "bottom" | "top",
   align: TargetAlign,
@@ -54,97 +47,6 @@ function usePopStyle(
       : 1,
   }));
   return { content, frame };
-}
-
-/** Your reaction's highlight, inset so two side by side never touch. */
-const HIGHLIGHT = EMOJI - 6;
-
-/**
- * One quick reaction. Yours sit on a tinted circle, as in Messages; who
- * reacted with what is in the panel under the message (double tap) and
- * the sheet.
- */
-function EmojiButton({
-  emoji,
-  mine,
-  onPress,
-}: {
-  emoji: string;
-  mine: boolean;
-  onPress: () => void;
-}) {
-  return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={`React ${emoji}`}
-      accessibilityState={{ selected: mine }}
-      onPress={onPress}
-      className="items-center justify-center"
-      style={({ pressed }) => ({
-        height: EMOJI,
-        transform: [{ scale: pressed ? 1.2 : 1 }],
-        width: EMOJI,
-      })}
-    >
-      {mine && (
-        <View
-          className="bg-accent/25 absolute rounded-full"
-          style={{ height: HIGHLIGHT, width: HIGHLIGHT }}
-        />
-      )}
-      <Emoji emoji={emoji} size={27} />
-    </Pressable>
-  );
-}
-
-export function ReactionBar({
-  target,
-  progress,
-  closing,
-  position,
-  onPick,
-}: {
-  target: MenuTarget;
-  progress: SharedValue<number>;
-  /** The menu is playing back into place. */
-  closing: boolean;
-  position: { left: number; top: number };
-  onPick: (emoji: string) => void;
-}) {
-  const { content, frame } = usePopStyle(progress, "top", target.align);
-  return (
-    <Animated.View
-      className="absolute"
-      style={[{ ...position, height: BAR_HEIGHT, width: BAR_WIDTH }, frame]}
-    >
-      <GlassSurface
-        isInteractive
-        materialize
-        shown={!closing}
-        className="flex-1 rounded-full"
-        androidClassName="bg-background-elevated"
-      >
-        <Animated.View
-          className="flex-1 flex-row items-center"
-          style={[{ paddingHorizontal: BAR_PADDING }, content]}
-        >
-          {QUICK_REACTIONS.map((emoji) => {
-            const reaction = targetReactions(target).find(
-              (item) => item.emoji === emoji,
-            );
-            return (
-              <EmojiButton
-                key={emoji}
-                emoji={emoji}
-                mine={reaction?.mine ?? false}
-                onPress={() => onPick(emoji)}
-              />
-            );
-          })}
-        </Animated.View>
-      </GlassSurface>
-    </Animated.View>
-  );
 }
 
 /** One row in the action menu under a lifted message. */
