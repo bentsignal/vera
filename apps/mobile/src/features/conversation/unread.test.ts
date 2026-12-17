@@ -87,3 +87,20 @@ void test("a channel counts what's loaded until it reaches your place", () => {
     { count: 2, firstId: "a", label: "2 unread", reached: true },
   );
 });
+
+void test("past 999 the pill stops counting", () => {
+  const place = readPlaceOf({ ...conversation, unreadCount: 4200 });
+  assert.equal(
+    unreadState([message("a", 300)], { hasOlder: true, place, self: ME }).label,
+    "999+ unread",
+  );
+});
+
+void test("a count the PDS stopped at says there may be more", () => {
+  const place = readPlaceOf({ ...conversation, unreadCount: 100 });
+  const messages = [message("a", 300), message("b", 350)];
+  assert.equal(
+    unreadState(messages, { hasOlder: true, place, self: ME }).label,
+    "100+ unread",
+  );
+});

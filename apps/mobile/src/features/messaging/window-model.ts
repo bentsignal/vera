@@ -131,6 +131,24 @@ export function threadAnchoredView(
   return asView({ ...anchoredView(messageId), initial: pages, pages });
 }
 
+/**
+ * A window at a time: the page up to it and the page after it, centered on
+ * `anchor`, a row the list draws between them (such as "New messages" at
+ * where you'd read up to).
+ */
+export function timeView(at: number, anchor: string) {
+  const opened = { before: at + 1 };
+  const pages = [opened, { after: at }];
+  return asView({
+    anchor,
+    followed: [],
+    initial: pages,
+    liveSince: undefined,
+    opened,
+    pages,
+  });
+}
+
 function domainOf(address: string | undefined) {
   return address?.slice(address.lastIndexOf("@") + 1);
 }

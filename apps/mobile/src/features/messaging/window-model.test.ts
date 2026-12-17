@@ -18,6 +18,7 @@ import {
   pageKey,
   reusable,
   threadAnchoredView,
+  timeView,
   windowParts,
   withPage,
 } from "./window-model.ts";
@@ -322,4 +323,21 @@ void test("a message ID reused by another author never replaces the real message
   assert.deepEqual(mergePages([page([real]), page([backdated])], "vera.chat"), [
     real,
   ]);
+});
+
+void test("a window at a time opens with what came up to it and what came after", () => {
+  const chat = conversation();
+  history(chat, 250);
+  const view = timeView(100, "unread");
+  assert.equal(view.anchor, "unread");
+  assert.deepEqual(view.pages, [{ before: 101 }, { after: 100 }]);
+  const ids = shown(chat, view);
+  assert.ok(ids.includes("m100"));
+  assert.ok(ids.includes("m101"));
+  assert.ok(!ids.includes("m250"));
+  const [before, after] = view.pages;
+  assert.ok(before && after);
+  assert.equal(chat.page(before).hasOlder, true);
+  assert.equal(chat.page(after).hasNewer, true);
+  assert.equal(advance(view, results(chat, view)), undefined);
 });

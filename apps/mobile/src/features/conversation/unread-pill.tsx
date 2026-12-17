@@ -8,6 +8,7 @@ import type { useMessages } from "~/features/messaging/messages";
 import type { UnreadDivider } from "~/features/native-list/list-props";
 import { SymbolIcon } from "~/components/symbol-icon";
 import { StatusPill, useAccountOffline } from "~/features/saved/offline-pill";
+import { UNREAD_ROW_ID } from "./build-rows";
 import { CONVERSATION_HEADER_HEIGHT } from "./conversation-header";
 import { readPlaceOf, unreadState } from "./unread";
 
@@ -25,28 +26,32 @@ function useReadPlace(conversation: Conversation | undefined) {
 }
 
 /**
- * Older pages loaded ahead of a tap on the pill while it's up, so the
- * jump usually only scrolls: adding a page lays out its rows, which is
- * best done while nothing moves. Past these, the tap loads the rest.
+ * Older pages loaded ahead of a tap on the pill while it's up, so a jump
+ * to an unread message among them only scrolls: adding a page lays out its
+ * rows, which is best done while nothing moves. Further back than these,
+ * the tap opens the conversation at your place instead (`openAtTime`).
  */
 const PRELOAD_PAGES = 2;
 
 /**
- * Loads older messages a page at a time, while `wanted` (or, ahead of
- * that, while `preload`, up to `PRELOAD_PAGES`), until the oldest unread
- * is in (`reached`).
+ * Loads older messages a page at a time while `preload`, up to
+ * `PRELOAD_PAGES`, until the oldest unread is in (`reached`).
  */
-function useLoadToUnread(
+function usePreloadToUnread(
   messages: ReturnType<typeof useMessages>,
   reached: boolean,
-  { preload, wanted }: { preload: boolean; wanted: boolean },
+  preload: boolean,
 ) {
   const oldest = messages.messages[0]?.sentAt.getTime();
   const [asked, setAsked] = useState<{ before?: number; pages: number }>({
     pages: 0,
   });
-  const loading = wanted || (preload && asked.pages < PRELOAD_PAGES);
-  if (loading && !reached && oldest !== asked.before) {
+  if (
+    preload &&
+    !reached &&
+    asked.pages < PRELOAD_PAGES &&
+    oldest !== asked.before
+  ) {
     setAsked({ before: oldest, pages: asked.pages + 1 });
     messages.loadOlder();
   }
@@ -54,11 +59,10 @@ function useLoadToUnread(
 
 /**
  * What you hadn't read when you opened the conversation: the pill saying
- * how many, which jumps up to the oldest of them, loading older messages
- * until it's there, and the list's "New messages" over it. The pill goes
- * once you've jumped, or once you've scrolled up to "New messages"
- * yourself. Only your own read place is used: nothing here tells anyone
- * else what you've read.
+ * how many, which jumps up to the oldest of them, and the list's "New
+ * messages" over it. The pill goes once you've jumped, or once you've
+ * scrolled up to "New messages" yourself. Only your own read place is
+ * used: nothing here tells anyone else what you've read.
  */
 export function useUnread(
   conversation: Conversation | undefined,
@@ -67,7 +71,10 @@ export function useUnread(
 ) {
   const place = useReadPlace(conversation);
   const state = unreadState(messages.messages, {
-    hasOlder: messages.hasOlder,
+    // A window about to reopen (at the latest, when it fell behind) may
+    // not say what's older yet: only messages back to your place say
+    // it's reached.
+    hasOlder: messages.hasOlder || messages.next !== undefined,
     place,
     self,
   });
@@ -78,14 +85,22 @@ export function useUnread(
   const [reveal, setReveal] = useState(false);
   const shown =
     messages.anchor === undefined && placed && !seen && state.count > 0;
-  useLoadToUnread(messages, state.reached, { preload: shown, wanted: reveal });
+  usePreloadToUnread(messages, state.reached, shown);
+  // What the pill says as it appears, kept while it's up: loading more
+  // only firms up a count, which shouldn't tick up as you read it.
+  const [label, setLabel] = useState<string>();
+  if (shown && label === undefined) setLabel(state.label);
   return {
     pill: {
-      label: state.label,
+      label: label ?? state.label,
       shown,
       onPress: () => {
         setSeen(true);
-        setReveal(true);
+        // Loaded: scroll up to it. Further back, open there instead, as
+        // a notification would, and load either way from there.
+        if (state.reached) setReveal(true);
+        else if (place !== null)
+          messages.openAtTime(place.readAt, UNREAD_ROW_ID);
       },
     },
     divider: {

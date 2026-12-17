@@ -14,9 +14,20 @@ export interface ReadPlace {
   readonly until: number;
   /** The PDS's count: how many in a direct message or a group. */
   readonly unreadCount: number;
-  /** A channel's count is only whether anything is unread (0 or 1). */
+  /**
+   * Whether `unreadCount` is all of them. A channel's is only whether
+   * anything is unread (0 or 1), and one not yet numbered stops counting
+   * at `SCANNED_UP_TO`.
+   */
   readonly counted: boolean;
 }
+
+/**
+ * Where a PDS stops counting a conversation it hasn't numbered yet, one
+ * message at a time (`MAX_UNREAD` + 1 in the messages package). Numbered
+ * ones are counted exactly, so only this many is unsure.
+ */
+const SCANNED_UP_TO = 100;
 
 /**
  * Your place in `conversation` to keep for while it's open, or null with
@@ -31,7 +42,7 @@ export function readPlaceOf(
   const { kind, readAt, unreadCount, updatedAt } = conversation;
   if (readAt === undefined || unreadCount === 0) return null;
   return {
-    counted: kind !== "channel",
+    counted: kind !== "channel" && unreadCount !== SCANNED_UP_TO,
     readAt,
     unreadCount,
     until: updatedAt,
@@ -66,8 +77,15 @@ function unreadAmong(
   });
 }
 
-/** "12 unread", or "50+ unread" while a channel's are only partly loaded. */
+/** The most the pill counts to: past it, "999+ unread". */
+const MAX_COUNTED = 999;
+
+/**
+ * "12 unread", or "50+ unread" while a channel's are only partly loaded,
+ * and "999+ unread" past `MAX_COUNTED`.
+ */
 function labelOf(count: number, exact: boolean) {
+  if (count > MAX_COUNTED) return `${String(MAX_COUNTED)}+ unread`;
   return `${String(count)}${exact ? "" : "+"} unread`;
 }
 
@@ -92,7 +110,7 @@ export function unreadState(
   const reached = !hasOlder || (oldest !== undefined && oldest <= place.readAt);
   // Until they're all loaded, a direct message's or group's count is the
   // PDS's; a channel's is what's loaded so far, and more (its PDS count
-  // is 1).
+  // is 1), as is one the PDS stopped counting.
   const count = reached
     ? unread.length
     : Math.max(place.unreadCount, unread.length);

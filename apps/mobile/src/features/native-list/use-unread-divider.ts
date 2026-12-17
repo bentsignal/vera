@@ -36,7 +36,8 @@ export function useUnreadDivider(
     const list = view.current;
     if (list === null) return;
     function glide() {
-      void list?.scrollToRow(UNREAD_ROW_ID, true);
+      // Rejected once the list has gone (it reopened elsewhere).
+      list?.scrollToRow(UNREAD_ROW_ID, true).catch(() => undefined);
     }
     if (near.current || approach === undefined) {
       requestAnimationFrame(glide);
