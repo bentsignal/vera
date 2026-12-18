@@ -243,6 +243,18 @@ PDS's own public root router (`pds:dispatchQuery` at `CONVEX_CLOUD_URL`), the
 same unauthenticated request any client makes. If that fails, the push uses
 the name stored on the message and no photo.
 
+Someone whose app has the conversation (or, for a reply kept in its thread,
+that thread) on screen doesn't get the push at once. Their app shows the
+message before the push could arrive, and if they put the app away a
+moment later the push would pop up for a message they'd just read. Apps
+say what's on screen with `messages.setReading` (when it opens, when the
+app comes back to it, and every `READING_REFRESH`; it lapses after
+`READING_TIMEOUT`), and mark read only what shows with the app in front,
+at once when it's put away. Their push waits 4 seconds and is sent only if
+they haven't marked the message read by then. Apps that don't call
+`setReading` get their pushes at once, as before, since they may mark
+read in the background.
+
 A new reaction sends the message's author a push too, 3 seconds later (if
 it's still there): the reactor as the title and sender, "Reacted ❤️ to
 “…”" as the body, and `data` like a message's with `kind: "reaction"` and

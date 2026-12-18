@@ -3,6 +3,7 @@ import { v } from "convex/values";
 
 import { messageEmoji } from "./emojiShapes.ts";
 import { emojiTables } from "./emojiTables.ts";
+import { presenceTables } from "./presenceTables.ts";
 import {
   alertLevel,
   attachment,
@@ -289,24 +290,7 @@ export default defineSchema({
     ])
     // Reactions since a time, for the newest messages (see `reactions`).
     .index("by_conversation_reacted", ["conversationId", "reactedAt"]),
-  // Who among this PDS's accounts is typing, one row per account and
-  // conversation, left behind once it times out (see `TYPING_TIMEOUT`).
-  typing: defineTable({
-    accountId: v.string(),
-    conversationId: v.string(),
-    startedAt: v.number(),
-    // Typing a reply in this thread rather than in the conversation.
-    threadId: v.optional(v.string()),
-    typedAt: v.number(),
-  })
-    .index("by_conversation", ["conversationId", "typedAt"])
-    // Who's typing in the conversation itself (no thread) or one thread.
-    .index("by_conversation_thread_typed", [
-      "conversationId",
-      "threadId",
-      "typedAt",
-    ])
-    .index("by_account_conversation", ["accountId", "conversationId"]),
+  ...presenceTables,
   // Each time an account saw an activity item (`key`) on screen, through
   // the newest activity in it then. Only the newest sighting older than a
   // day matters, so older ones are deleted.

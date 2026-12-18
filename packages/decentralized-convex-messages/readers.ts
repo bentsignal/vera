@@ -1,0 +1,126 @@
+import type { OperationArgs } from "@decentralized-convex/plugin";
+
+import type { Doc } from "./_generated/dataModel.js";
+import type { MutationCtx, QueryCtx } from "./_generated/server.js";
+import type { messagesProtocol } from "./protocol.ts";
+import { findAccess, requireAccess } from "./model.ts";
+import { READING_TIMEOUT } from "./protocol.ts";
+import { readPosition } from "./readStates.ts";
+import { threadMember } from "./threads.ts";
+
+// Who has a conversation (or a thread in it) on screen right now, as their
+// app says (`setReading`). The app shows a new message there before its
+// push arrives, and someone who reads it and puts the app away a moment
+// later would otherwise get a push for what they just read. Their push
+// waits for a read mark instead (`pushPlan`, notifications.ts).
+
+type Args = OperationArgs<(typeof messagesProtocol)["mutations"]["setReading"]>;
+
+/**
+ * A `setReading` this soon after the last one for the same place changes
+ * nothing, so opening and closing a chat doesn't write each time.
+ */
+const MIN_REFRESH_MS = 30_000;
+
+function readerRow(ctx: QueryCtx, accountId: string, conversationId: string) {
+  return ctx.db
+    .query("readers")
+    .withIndex("by_account_conversation", (index) =>
+      index.eq("accountId", accountId).eq("conversationId", conversationId),
+    )
+    .unique();
+}
+
+/** Notes that the caller has the conversation, or a thread in it, on screen. */
+export async function setReading(
+  ctx: MutationCtx,
+  self: string,
+  { conversationId, threadId }: Args,
+) {
+  await requireAccess(ctx, conversationId, self);
+  const now = Date.now();
+  const existing = await readerRow(ctx, self, conversationId);
+  if (existing === null) {
+    await ctx.db.insert("readers", {
+      accountId: self,
+      at: now,
+      conversationId,
+      threadId,
+    });
+  } else if (
+    existing.threadId !== threadId ||
+    existing.at <= now - MIN_REFRESH_MS
+  ) {
+    await ctx.db.patch(existing._id, { at: now, threadId });
+  }
+  return null;
+}
+
+/**
+ * Whether the account has the message's place on screen: its thread for
+ * a reply kept there, otherwise its conversation.
+ */
+async function isReading(
+  ctx: QueryCtx,
+  message: Doc<"messages">,
+  accountId: string,
+  now: number,
+) {
+  const row = await readerRow(ctx, accountId, message.conversationId);
+  const place = message.threadOnly === true ? message.threadId : undefined;
+  return (
+    row !== null && row.threadId === place && row.at > now - READING_TIMEOUT
+  );
+}
+
+/** Whether the account has marked the message read where it shows. */
+export async function hasRead(
+  ctx: QueryCtx,
+  message: Doc<"messages">,
+  accountId: string,
+) {
+  if (message.threadOnly === true && message.threadId !== undefined) {
+    const member = await threadMember(ctx, message.threadId, accountId);
+    return member !== null && member.lastReadAt >= message.sentAt;
+  }
+  const access = await findAccess(ctx, message.conversationId, accountId);
+  if (access === null) return false;
+  return (await readPosition(ctx, access, accountId)) >= message.sentAt;
+}
+
+/**
+ * When each listener's push for a message goes: `now`, `hold` (they have
+ * its conversation on screen, so it waits for them to read it), or `skip`
+ * (they've read it). `held` is the second look, once the hold is over:
+ * only those accounts, sent unless they read it meanwhile.
+ *
+ * Read marks count only for accounts whose app says what's on screen:
+ * apps from before `setReading` can mark read in the background, which
+ * mustn't cost anyone a push.
+ */
+export async function pushPlan(
+  ctx: QueryCtx,
+  message: Doc<"messages">,
+  accountIds: readonly string[],
+  held: readonly string[] | undefined,
+) {
+  const now = Date.now();
+  const plan = new Map<string, "hold" | "now" | "skip">();
+  for (const accountId of accountIds) {
+    if (held !== undefined) {
+      if (!held.includes(accountId)) continue;
+      plan.set(
+        accountId,
+        (await hasRead(ctx, message, accountId)) ? "skip" : "now",
+      );
+    } else if (await isReading(ctx, message, accountId, now)) {
+      plan.set(
+        accountId,
+        (await hasRead(ctx, message, accountId)) ? "skip" : "hold",
+      );
+    } else {
+      plan.set(accountId, "now");
+    }
+  }
+  return plan;
+}

@@ -82,6 +82,9 @@ const INDEXES: Record<string, Record<string, string[]>> = {
   readStates: {
     by_conversation_account: ["conversationId", "accountId"],
   },
+  readers: {
+    by_account_conversation: ["accountId", "conversationId"],
+  },
   spaceInviteLinks: { by_code: ["code"], by_space: ["spaceId"] },
   spaceInvites: {
     by_account: ["accountId"],

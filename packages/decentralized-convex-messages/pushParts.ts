@@ -4,6 +4,7 @@ import { accountsProtocol } from "@decentralized-convex/accounts";
 import type { Doc } from "./_generated/dataModel.js";
 import type { QueryCtx } from "./_generated/server.js";
 import { env } from "./_generated/server.js";
+import { saysWord } from "./mentions.ts";
 
 // What message, reaction, and invitation pushes share.
 
@@ -113,4 +114,29 @@ function field(value: unknown, key: string): unknown {
   return typeof value === "object" && value !== null
     ? Reflect.get(value, key)
     : undefined;
+}
+
+/**
+ * What a message says of the candidates' words (see `wordCandidates`):
+ * their keywords, and the display names of those who want to hear of
+ * theirs. A name that can't be looked up says nothing.
+ */
+export async function wordsSaid(words: {
+  keywords: readonly { accountId: string; keyword: string }[];
+  names: readonly string[];
+  text: string;
+}) {
+  const profiles = await Promise.all(words.names.map(accountProfile));
+  return [
+    ...words.keywords.map(({ accountId, keyword }) => ({
+      accountId,
+      said: { keyword, kind: "keyword" as const },
+    })),
+    ...words.names.flatMap((accountId, index) => {
+      const name = profiles[index]?.displayName;
+      return name !== undefined && saysWord(words.text, name)
+        ? [{ accountId, said: { kind: "name" as const } }]
+        : [];
+    }),
+  ];
 }

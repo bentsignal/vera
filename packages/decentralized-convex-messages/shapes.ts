@@ -481,6 +481,15 @@ export const TYPING_TIMEOUT = 6_000;
 export const TYPING_REFRESH = 3_000;
 
 /**
+ * How long a conversation or thread counts as on screen after the app
+ * last said so with `setReading`. Apps say so again every
+ * `READING_REFRESH` while it stays open with the app in front.
+ */
+export const READING_TIMEOUT = 90_000;
+/** How often an app repeats `setReading` while it shows a conversation. */
+export const READING_REFRESH = 60_000;
+
+/**
  * Someone typing in a conversation (or a thread of it). `expiresIn` is
  * how long they still show as typing, from when the PDS answered: apps
  * count it down from when the answer arrived, so their clock never has to

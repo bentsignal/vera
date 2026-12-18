@@ -14,9 +14,9 @@ import type { ThreadInfo } from "~/features/conversation/types";
 import { selectionTick } from "~/lib/native-extras";
 import { useAccount } from "./account";
 import { chunks } from "./reactions";
-import { useMarkUpTo } from "./read-marks";
 import { cachedSelected, pdsResult, pdsResultOr } from "./results";
 import { showThreadFollowed, showThreadRead } from "./thread-lists";
+import { useMarkUpTo } from "./use-mark-up-to";
 
 /**
  * Each thread's replies across every PDS that stores some: their counts

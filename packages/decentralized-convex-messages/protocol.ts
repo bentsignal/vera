@@ -217,6 +217,22 @@ export const messagesProtocol = definePluginProtocol({
       returns: v.null(),
     }),
     /**
+     * Says the conversation, or with `threadId`, that thread, is on
+     * screen with the app in front. Apps say so when it opens or the app
+     * comes back to it, and again every `READING_REFRESH`; it lapses
+     * `READING_TIMEOUT` after the last time. A push for a new message
+     * there waits a few seconds, and isn't sent if you read the message
+     * (`markRead`, `markThreadRead`) by then. Apps mark read only what's
+     * on screen with the app in front.
+     */
+    setReading: defineOperation({
+      args: v.object({
+        conversationId: v.string(),
+        threadId: v.optional(v.string()),
+      }),
+      returns: v.null(),
+    }),
+    /**
      * Clears the app icon badge: marks read, through now, everything it
      * counts (the conversations and threads it counts, and every Activity
      * item not yet seen). Pending space invitations still count until
