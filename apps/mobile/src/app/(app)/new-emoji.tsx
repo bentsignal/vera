@@ -76,11 +76,11 @@ function NewEmoji({
   const [typed, setTyped] = useState("");
   const name = typedName(typed);
   const valid = CUSTOM_EMOJI_NAME.test(name);
-  // What's wrong with the name shows once you leave the field or press
-  // Return (which keeps the field focused), then follows your typing until
-  // it's fixed.
+  // A character that isn't allowed shows its problem as you type it. Too
+  // short shows once you leave the field or press Return (which keeps the
+  // field focused), then follows your typing until it's fixed.
   const [left, setLeft] = useState(false);
-  const problem = left ? nameProblem(name) : undefined;
+  const problem = nameProblem(name, { length: left });
   const destructive = useCSSVariable("--color-destructive");
   // The sheet closes as it adds; a second tap must not add another.
   const added = useRef(false);
@@ -146,18 +146,19 @@ function NewEmoji({
               onChangeText={setTyped}
               onSubmitEditing={add}
             />
-            {problem !== undefined && (
-              <FieldGroup.SectionFooter>
-                <Text
-                  textStyle={{
-                    color:
-                      typeof destructive === "string" ? destructive : undefined,
-                  }}
-                >
-                  {problem}
-                </Text>
-              </FieldGroup.SectionFooter>
-            )}
+            {/* Always there, so the section never changes shape while you
+                type: adding or removing the footer rebuilt the field, which
+                dropped the keyboard and brought it back. */}
+            <FieldGroup.SectionFooter>
+              <Text
+                textStyle={{
+                  color:
+                    typeof destructive === "string" ? destructive : undefined,
+                }}
+              >
+                {problem ?? ""}
+              </Text>
+            </FieldGroup.SectionFooter>
           </FieldGroup.Section>
         </FieldGroup>
       </NativeHost>

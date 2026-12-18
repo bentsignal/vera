@@ -146,3 +146,11 @@ void test("a typed name's problem says what to fix", () => {
     "Names can be at most 32 characters.",
   );
 });
+
+void test("while typing, only characters that aren't allowed count", () => {
+  assert.equal(nameProblem("a", { length: false }), undefined);
+  assert.equal(
+    nameProblem("a!", { length: false }),
+    "Names can't have “!”. Use letters, numbers, and _.",
+  );
+});
