@@ -12,6 +12,7 @@ import {
 } from "@decentralized-convex/messages";
 
 import type { Picked, PickerItem, PickerSection } from "./emoji-catalog";
+import { domainOf } from "../compose/people-match.ts";
 
 // Never in an emoji, a name, an ID, or an image address (the PDS turns
 // away addresses with whitespace), and not a space, which reaction keys
@@ -148,4 +149,14 @@ export function searchCustom(
 /** A name typed in, as it's kept: lowercase, with `_` for spaces. */
 export function typedName(text: string) {
   return text.toLowerCase().replace(/\s+/gu, "_");
+}
+
+/**
+ * Whether `address`, a member, can add to a space's emoji. Any member may,
+ * but the image goes in the media of the space's host, which takes uploads
+ * only from its own accounts. A space's ID names its host
+ * (`space:<domain>:<uuid>`).
+ */
+export function addsToSpaceEmoji(address: string, spaceId: string) {
+  return spaceId.split(":")[1] === domainOf(address);
 }

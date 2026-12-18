@@ -26,21 +26,20 @@ function shown({
 }
 
 /**
- * Whose set the caller reads, or changes with `role: "owner"`. A visitor
- * has no set of their own here: it's on their home PDS.
+ * Whose set the caller reads or adds to: their own, or a space's they're
+ * in. A visitor has no set of their own here: it's on their home PDS.
  */
 async function setOwner(
   ctx: QueryCtx,
   self: string,
   spaceId: string | undefined,
-  role: "member" | "owner",
   visitor = false,
 ) {
   if (spaceId === undefined) {
     if (visitor) fail("HOME_ACCOUNT_REQUIRED");
     return self;
   }
-  await requireSpaceRole(ctx, spaceId, self, role);
+  await requireSpaceRole(ctx, spaceId, self, "member");
   return spaceId;
 }
 
@@ -64,7 +63,7 @@ export async function customEmoji(
   self: string,
   { spaceId }: { spaceId?: string },
 ) {
-  const owner = await setOwner(ctx, self, spaceId, "member");
+  const owner = await setOwner(ctx, self, spaceId);
   return { emoji: (await rowsOf(ctx, owner)).map(shown) };
 }
 
@@ -83,11 +82,11 @@ function checkNewEmoji(
 }
 
 /**
- * Adds a custom emoji to the caller's set, or to a space's (its owners
- * only). The app makes `id` (`customEmojiId`) so it can show the emoji at
- * once; a retry with the same one is fine. An account's own set lives on
- * its home PDS, so a `visitor` (an account of another PDS) adds only to a
- * space's here. Where the image may be is the host's to check, as it
+ * Adds a custom emoji to the caller's set, or to a space's (any member;
+ * `addedBy` keeps who, for permissions later). The app makes `id`
+ * (`customEmojiId`) so it can show the emoji at once; a retry with the
+ * same one is fine. An account's own set lives on its home PDS, so a
+ * `visitor` (an account of another PDS) adds only to a space's here. Where the image may be is the host's to check, as it
  * knows where its uploads go (the PDS router's `beforeMutation`).
  */
 export async function addCustomEmoji(
@@ -96,7 +95,7 @@ export async function addCustomEmoji(
   args: { id: string; name: string; spaceId?: string; url: string },
   { visitor = false }: { visitor?: boolean } = {},
 ) {
-  const owner = await setOwner(ctx, self, args.spaceId, "owner", visitor);
+  const owner = await setOwner(ctx, self, args.spaceId, visitor);
   checkNewEmoji(args, owner);
   const existing = await byId(ctx, args.id);
   if (existing !== null) {
@@ -119,8 +118,9 @@ export async function addCustomEmoji(
 }
 
 /**
- * Removes one of the caller's custom emoji, or a space's (its owners
- * only). Reactions already made with it keep their own copy of its image.
+ * Removes one of the caller's custom emoji, or a space's (its owner
+ * only, whoever added it). Reactions already made with it keep their own
+ * copy of its image.
  */
 export async function removeCustomEmoji(
   ctx: MutationCtx,

@@ -8,6 +8,7 @@ import { FieldList } from "~/components/field-list";
 import { ListItem } from "~/components/list-item";
 import { NativeHost } from "~/components/native-host";
 import { NavigationRow } from "~/components/navigation-row";
+import { addsToSpaceEmoji } from "~/features/emoji-picker/custom-emoji";
 import { useCustomEmoji } from "~/features/emoji-picker/use-custom-emoji";
 import { AccountScope, useAccount } from "~/features/messaging/account";
 import {
@@ -114,12 +115,15 @@ function Space({ name, spaceId }: { name?: string; spaceId: string }) {
   );
 }
 
-/** The space's emoji: the owner manages them; members see them once there are some. */
+/**
+ * The space's emoji: members on its host add to them, and the owner
+ * removes them. Members who can't add see them once there are some.
+ */
 function EmojiSection({ owner, spaceId }: { owner: boolean; spaceId: string }) {
   const router = useRouter();
   const { address } = useAccount();
   const emoji = useCustomEmoji(spaceId);
-  if (!owner && !emoji?.length) return null;
+  if (!addsToSpaceEmoji(address, spaceId) && !emoji?.length) return null;
   return (
     <FieldGroup.Section>
       <NavigationRow
