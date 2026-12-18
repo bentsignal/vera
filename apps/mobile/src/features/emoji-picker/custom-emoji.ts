@@ -152,6 +152,28 @@ export function typedName(text: string) {
 }
 
 /**
+ * What's wrong with a typed custom emoji name (after `typedName`), or
+ * undefined when it's fine or empty. Names are 2 to 32 lowercase letters,
+ * digits, and `_` (`CUSTOM_EMOJI_NAME`).
+ */
+export function nameProblem(name: string) {
+  if (name === "") return undefined;
+  const bad = [...new Set(name.match(/[^a-z0-9_]/gu))].map(
+    (each) => `“${each}”`,
+  );
+  if (bad.length > 0) {
+    const shown =
+      bad.length === 1
+        ? bad[0]
+        : `${bad.slice(0, -1).join(", ")} or ${bad.at(-1)}`;
+    return `Names can't have ${shown}. Use letters, numbers, and _.`;
+  }
+  if (name.length < 2) return "Names need at least 2 characters.";
+  if (name.length > 32) return "Names can be at most 32 characters.";
+  return undefined;
+}
+
+/**
  * Whether `address`, a member, can add to a space's emoji. Any member may,
  * but the image goes in the media of the space's host, which takes uploads
  * only from its own accounts. A space's ID names its host

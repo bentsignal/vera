@@ -7,6 +7,7 @@ import {
   customEmojiText,
 } from "@decentralized-convex/messages";
 import { FieldGroup, Text } from "@expo/ui";
+import { useCSSVariable } from "uniwind";
 
 import type { EmojiImage } from "~/features/emoji-picker/add-custom-emoji";
 import { ListItem } from "~/components/list-item";
@@ -19,7 +20,7 @@ import {
   pickEmojiImage,
   useAddCustomEmoji,
 } from "~/features/emoji-picker/add-custom-emoji";
-import { typedName } from "~/features/emoji-picker/custom-emoji";
+import { nameProblem, typedName } from "~/features/emoji-picker/custom-emoji";
 import {
   useCustomEmoji,
   usePendingEmoji,
@@ -75,10 +76,17 @@ function NewEmoji({
   const [typed, setTyped] = useState("");
   const name = typedName(typed);
   const valid = CUSTOM_EMOJI_NAME.test(name);
+  // What's wrong with the name shows once you leave the field or press
+  // Return (which keeps the field focused), then follows your typing until
+  // it's fixed.
+  const [left, setLeft] = useState(false);
+  const problem = left ? nameProblem(name) : undefined;
+  const destructive = useCSSVariable("--color-destructive");
   // The sheet closes as it adds; a second tap must not add another.
   const added = useRef(false);
 
   function add() {
+    if (!valid) setLeft(true);
     if (added.current || !valid) return;
     const taken = [...(set ?? []), ...pending].some(
       (each) => each.name === name,
@@ -134,9 +142,22 @@ function NewEmoji({
               defaultValue={typed}
               maxLength={32}
               placeholder="party_parrot"
+              onBlur={() => setLeft(true)}
               onChangeText={setTyped}
               onSubmitEditing={add}
             />
+            {problem !== undefined && (
+              <FieldGroup.SectionFooter>
+                <Text
+                  textStyle={{
+                    color:
+                      typeof destructive === "string" ? destructive : undefined,
+                  }}
+                >
+                  {problem}
+                </Text>
+              </FieldGroup.SectionFooter>
+            )}
           </FieldGroup.Section>
         </FieldGroup>
       </NativeHost>
