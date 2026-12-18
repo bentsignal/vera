@@ -55,6 +55,7 @@ import type * as paging from "../paging.js";
 import type * as pendingInvites from "../pendingInvites.js";
 import type * as personalActivity from "../personalActivity.js";
 import type * as prefetchLimits from "../prefetchLimits.js";
+import type * as presenceTables from "../presenceTables.js";
 import type * as previews from "../previews.js";
 import type * as protocol from "../protocol.js";
 import type * as pushBadges from "../pushBadges.js";
@@ -138,6 +139,7 @@ const fullApi: ApiFromModules<{
   pendingInvites: typeof pendingInvites;
   personalActivity: typeof personalActivity;
   prefetchLimits: typeof prefetchLimits;
+  presenceTables: typeof presenceTables;
   previews: typeof previews;
   protocol: typeof protocol;
   pushBadges: typeof pushBadges;
