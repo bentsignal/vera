@@ -51,3 +51,16 @@ void test("a binary that can't draw custom emoji doesn't draw them large", () =>
   assert.equal(withoutEmoji(block).jumbo, undefined);
   assert.equal(withoutEmoji({ ...block, spans: [{ text: "🔥" }] }).jumbo, true);
 });
+
+void test("a custom emoji that isn't well formed stays its :name:", () => {
+  for (const bad of [
+    { ...SHIPIT, url: "http://cdn.example.com/shipit.png" },
+    { ...SHIPIT, url: "javascript:alert(1)" },
+    { ...SHIPIT, id: "not-an-id" },
+    { ...SHIPIT, id: `me\t@vera.chat/${SHIPIT.id.split("/")[1] ?? ""}` },
+  ]) {
+    assert.deepEqual(emojiPieces("go :shipit:", [bad]), [
+      { text: "go :shipit:" },
+    ]);
+  }
+});

@@ -8,6 +8,7 @@ import {
   offeredIn,
   pickedOf,
   searchCustom,
+  shownToken,
   typedName,
 } from "./custom-emoji.ts";
 import { storedRecent, withRecent } from "./recent-emoji.ts";
@@ -39,21 +40,21 @@ void test("an emoji's token reads back as the emoji", () => {
 
 void test("custom emoji are offered to their owner and the space's members", () => {
   const none = new Set<string>();
-  const here = { self: ME, spaces: new Set([SPACE]) };
+  const known = new Set([mine.custom.id, spaces.custom.id]);
+  const here = { known, self: ME, spaces: new Set([SPACE]) };
   assert.equal(offeredIn({ emoji: "🔥" }, { self: ME, spaces: none }), true);
-  assert.equal(offeredIn(mine, { self: ME, spaces: none }), true);
+  assert.equal(offeredIn(mine, { known, self: ME, spaces: none }), true);
   assert.equal(
-    offeredIn(mine, { self: "other@vera.chat", spaces: none }),
+    offeredIn(mine, { known, self: "other@vera.chat", spaces: none }),
     false,
   );
-  assert.equal(offeredIn(spaces, { self: ME, spaces: none }), false);
+  assert.equal(offeredIn(spaces, { known, self: ME, spaces: none }), false);
   assert.equal(offeredIn(spaces, here), true);
   // Removed from its set.
   assert.equal(offeredIn(mine, { ...here, known: new Set() }), false);
-  assert.equal(
-    offeredIn(mine, { ...here, known: new Set([mine.custom.id]) }),
-    true,
-  );
+  // Not until the sets have loaded.
+  assert.equal(offeredIn(mine, { self: ME, spaces: none }), false);
+  assert.equal(offeredIn({ emoji: "🔥" }, { self: ME, spaces: none }), true);
 });
 
 void test("a set is a picker section, and its emoji are found by name", () => {
@@ -99,4 +100,19 @@ void test("recently used keeps custom emoji, once each", () => {
   assert.deepEqual(storedRecent([{ custom: { id: 1 }, emoji: ":x:" }]), [
     { emoji: ":x:" },
   ]);
+});
+
+void test("a reaction from another PDS shows by name unless its custom emoji is well formed", () => {
+  assert.equal(shownToken(mine), emojiToken(mine));
+  assert.equal(shownToken({ emoji: "👍" }), "👍");
+  for (const custom of [
+    { id: mine.custom.id, url: "http://media.vera.chat/party.png" },
+    { id: mine.custom.id, url: "https://media.vera.chat/a\tb.png" },
+    { id: `me\t@vera.chat/${UUID}`, url: URL },
+    { id: "not-an-id", url: URL },
+  ]) {
+    assert.equal(shownToken({ custom, emoji: ":party:" }), ":party:");
+  }
+  assert.equal(shownToken({ emoji: "a\tb" }), null);
+  assert.equal(shownToken({ emoji: "" }), null);
 });

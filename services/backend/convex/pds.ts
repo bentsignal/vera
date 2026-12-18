@@ -1,5 +1,6 @@
 import { definePdsRouter } from "@decentralized-convex/server";
 
+import { checkEmojiImage } from "../emoji-images";
 import { components } from "./_generated/api";
 import { mutation, query } from "./_generated/server";
 import { afterPdsMutation } from "./assistantHook";
@@ -11,8 +12,12 @@ export const { dispatchMutation, dispatchQuery } = definePdsRouter({
   accountDomain: () => requireEnvironment("FEDERATION_DOMAIN"),
   // Messages to Vera's assistant accounts start their replies.
   afterMutation: afterPdsMutation,
-  // How fast one person, and one visiting server, can send.
-  beforeMutation: limitSends,
+  // A custom emoji's image must be this PDS's own media; and how fast one
+  // person, and one visiting server, can send.
+  beforeMutation: async (ctx, request) => {
+    checkEmojiImage(request, optionalEnvironment);
+    await limitSends(ctx, request);
+  },
   components,
   mutation,
   query,

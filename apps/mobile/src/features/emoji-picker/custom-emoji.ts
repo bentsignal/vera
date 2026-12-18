@@ -7,6 +7,8 @@ import {
   customEmojiOwner,
   customEmojiText,
   isSpaceOwner,
+  validEmoji,
+  validReactionEmoji,
 } from "@decentralized-convex/messages";
 
 import type { Picked, PickerItem, PickerSection } from "./emoji-catalog";
@@ -26,6 +28,18 @@ export function emojiToken({ custom, emoji }: Picked) {
   return custom === undefined
     ? emoji
     : [emoji, custom.id, custom.url].join(SEPARATOR);
+}
+
+/**
+ * A reaction's `emojiToken`, checked again as it may come from another
+ * PDS: a custom one that isn't well formed is its `:name:`, as apps that
+ * don't know custom emoji show it, and one that isn't an emoji is null.
+ */
+export function shownToken({ custom, emoji }: Picked) {
+  if (validReactionEmoji(emoji, custom)) {
+    return custom === undefined ? emoji : emojiToken({ custom, emoji });
+  }
+  return validEmoji(emoji) ? emoji : null;
 }
 
 /** The emoji an `emojiToken` stands for. */
@@ -70,14 +84,15 @@ export interface CustomScope {
 
 /**
  * Whether to offer an emoji here: any Unicode emoji; a custom one if it's
- * the account's own or a space's it's in, and still in its set.
+ * the account's own or a space's it's in, and still in its set (none
+ * while the sets load).
  */
 export function offeredIn(picked: Picked, scope: CustomScope) {
   if (picked.custom === undefined) return true;
   const owner = customEmojiOwner(picked.custom.id);
   if (owner === null) return false;
   if (owner !== scope.self && !scope.spaces.has(owner)) return false;
-  return scope.known?.has(picked.custom.id) ?? true;
+  return scope.known?.has(picked.custom.id) ?? false;
 }
 
 function itemOf(emoji: CustomEmoji) {

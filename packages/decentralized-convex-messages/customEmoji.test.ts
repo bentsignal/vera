@@ -10,6 +10,7 @@ import {
   customEmojiId,
   customEmojiName,
   customEmojiOwner,
+  emojiImageUnder,
   MAX_ACCOUNT_EMOJI,
 } from "./customEmojiNames.ts";
 import { fakeCtx } from "./fakeCtx.ts";
@@ -211,4 +212,61 @@ void test("quick reactions take custom emoji, distinct by ID", async () => {
       ],
     }),
   );
+});
+
+void test("an account of another PDS adds only to a space's set here", async () => {
+  const { ctx } = setup();
+  const visitor = { visitor: true };
+  await assert.rejects(
+    addCustomEmoji(
+      ctx,
+      ME,
+      { id: customEmojiId(ME, uuid(1)), name: "party", url: URL },
+      visitor,
+    ),
+    /HOME_ACCOUNT_REQUIRED/,
+  );
+  await addCustomEmoji(
+    ctx,
+    ME,
+    {
+      id: customEmojiId(SPACE, uuid(1)),
+      name: "books",
+      spaceId: SPACE,
+      url: URL,
+    },
+    visitor,
+  );
+  assert.deepEqual(
+    (await customEmoji(ctx, ME, { spaceId: SPACE })).emoji.map(
+      ({ name }) => name,
+    ),
+    ["books"],
+  );
+});
+
+void test("an image is checked against where a PDS keeps its uploads", () => {
+  const bases = [
+    "https://media.vera.chat/prod/",
+    "https://deployment.convex.cloud/api/storage/",
+  ];
+  for (const url of [
+    URL,
+    "https://deployment.convex.cloud/api/storage/0b6c3f52-55a8-4f0e-9a8c-0d8e2c1a7f10",
+  ]) {
+    assert.equal(emojiImageUnder(url, bases), true, url);
+  }
+  for (const url of [
+    "https://media.vera.chat/dev/party.png",
+    "https://media.vera.chat/prod",
+    "https://media.vera.chat/prod/../dev/party.png",
+    "https://media.vera.chat.example/prod/party.png",
+    "https://someone@media.vera.chat/prod/party.png",
+    "http://media.vera.chat/prod/party.png",
+    "https://elsewhere.example/prod/party.png",
+    "https://deployment.convex.cloud/api/other/1",
+  ]) {
+    assert.equal(emojiImageUnder(url, bases), false, url);
+  }
+  assert.equal(emojiImageUnder(URL, []), false);
 });

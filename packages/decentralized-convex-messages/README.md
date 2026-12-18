@@ -179,6 +179,14 @@ anywhere and a space's in its channels. A removed emoji leaves its set;
 reactions made with it keep showing it. Quick reactions take custom emoji
 too, distinct by ID.
 
+An account's own set lives on its home PDS: a visitor adds only to a
+space's set (`HOME_ACCOUNT_REQUIRED`). The host decides where an added
+emoji's image may be, since it knows where its uploads go: Vera's PDS
+router takes only its own media addresses (`emojiImageUnder`). Apps check
+custom emoji from other PDSs again before drawing them (`validCustomRef`,
+`validReactionEmoji`, and the queries' `trust`): one that isn't well
+formed shows as its `:name:`.
+
 Typing follows the same rule: `messages.setTyping` stores that you're
 typing in a conversation (or with `threadId`, a reply in that thread) on
 your home PDS, and `messages.typing` gathers who else is from every

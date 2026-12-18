@@ -4,7 +4,7 @@ import type { OperationHandlerContext } from "@decentralized-convex/server";
 import type { MutationCtx, QueryCtx } from "./_generated/server.js";
 import type { messagesProtocol } from "./protocol.ts";
 import * as customEmoji from "./customEmoji.ts";
-import { requireAccountId } from "./model.ts";
+import { isVisitor, requireAccountId } from "./model.ts";
 import * as quick from "./quickReactions.ts";
 
 // The dispatcher's handlers for emoji: custom emoji sets and quick
@@ -20,7 +20,10 @@ export const emojiMutations = {
   addCustomEmoji: (
     ctx: MutationCtx,
     { args, identity }: Request<"addCustomEmoji">,
-  ) => customEmoji.addCustomEmoji(ctx, requireAccountId(identity), args),
+  ) =>
+    customEmoji.addCustomEmoji(ctx, requireAccountId(identity), args, {
+      visitor: isVisitor(identity),
+    }),
   removeCustomEmoji: (
     ctx: MutationCtx,
     { args, identity }: Request<"removeCustomEmoji">,

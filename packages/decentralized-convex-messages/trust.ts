@@ -7,13 +7,20 @@ import type {
   ThreadSummary,
   Typist,
 } from "./shapes.ts";
+import {
+  messageEmojiIn,
+  validEmoji,
+  validReactionEmoji,
+} from "./customEmojiNames.ts";
 
 // What each member's PDS is believed about when a conversation's messages,
 // reactions, typing, and threads are gathered from all of them (see
 // `Operation.trust` in `@decentralized-convex/plugin`). Each PDS stores
 // its own accounts' messages and reactions, so it speaks only for those:
 // anything it sends about another server's accounts is left out before
-// the app sees it.
+// the app sees it. Custom emoji are checked again too, as the PDS that
+// stored them checked them: one that isn't well formed shows as its
+// `:name:`.
 
 type Source = PdsAnswerSource<{ conversationId: string }>;
 
@@ -38,12 +45,13 @@ function participant({ args, home, owns, routes }: Source, accountId: string) {
  * are the replier's PDS's copy, which it could make up. The app shows the
  * quoted message itself when it opens it.
  */
-function ownMessage(message: Message, source: Source): Message | null {
+function ownMessage(stored: Message, source: Source): Message | null {
   if (
-    message.conversationId !== source.args.conversationId ||
-    !participant(source, message.authorId)
+    stored.conversationId !== source.args.conversationId ||
+    !participant(source, stored.authorId)
   )
     return null;
+  const message = withWellFormedEmoji(stored);
   const { quote } = message;
   if (quote === undefined || participant(source, quote.authorId))
     return message;
@@ -56,6 +64,15 @@ function ownMessage(message: Message, source: Source): Message | null {
       ...(quote.messageId === undefined ? {} : { messageId: quote.messageId }),
     },
   };
+}
+
+/** A message with only the custom emoji it may draw (`messageEmojiIn`). */
+function withWellFormedEmoji(message: Message): Message {
+  if (message.emoji === undefined) return message;
+  const emoji = messageEmojiIn(message.body, message.emoji);
+  if (emoji?.length === message.emoji.length) return message;
+  const { emoji: _dropped, ...rest } = message;
+  return emoji === undefined ? rest : { ...rest, emoji };
 }
 
 function ownMessages(messages: readonly Message[], source: Source) {
@@ -86,10 +103,17 @@ export function trustThreadPage<
   };
 }
 
+/**
+ * A PDS's reactions: its own accounts' only. A custom one that isn't well
+ * formed shows as its `:name:`, as in apps that don't know custom emoji.
+ */
 export function trustReactions(reactions: readonly Reaction[], source: Source) {
-  return reactions.filter((reaction) =>
-    participant(source, reaction.accountId),
-  );
+  return reactions.flatMap((reaction) => {
+    if (!participant(source, reaction.accountId)) return [];
+    if (validReactionEmoji(reaction.emoji, reaction.custom)) return [reaction];
+    const { custom: _dropped, ...plain } = reaction;
+    return validEmoji(plain.emoji) ? [plain] : [];
+  });
 }
 
 export function trustTypists(typists: readonly Typist[], source: Source) {

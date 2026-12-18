@@ -8,7 +8,7 @@ import { pds } from "@vera/backend/pds";
 
 import type { ReactionPart } from "./reaction-part";
 import type { Pending } from "./reaction-toggles";
-import { emojiToken, pickedOf } from "~/features/emoji-picker/custom-emoji";
+import { pickedOf, shownToken } from "~/features/emoji-picker/custom-emoji";
 import { reactionPart } from "./reaction-part";
 import {
   overrideKey,
@@ -98,9 +98,10 @@ function summarize(
   );
   for (const reaction of earliestFirst) {
     const { accountId, messageId } = reaction;
-    tally(messageId, reactionPart(reaction), emojiToken(reaction)).add(
-      accountId,
-    );
+    const token = shownToken(reaction);
+    if (token !== null) {
+      tally(messageId, reactionPart(reaction), token).add(accountId);
+    }
   }
   for (const [key, { on }] of overrides) {
     const { emoji, messageId, part } = parseOverrideKey(key);
