@@ -1,5 +1,7 @@
 /** One piece of a snippet, marked when it's part of a searched word. */
 export interface SnippetPart {
+  /** Where the part starts in the snippet's text, unique within it. */
+  readonly at: number;
   readonly match: boolean;
   readonly text: string;
 }
@@ -56,13 +58,14 @@ export function snippetOf(body: string, words: readonly string[]) {
   const marks = marksIn(text, words);
   const from = startOf(text, marks[0]?.start ?? 0);
   const parts = new Array<SnippetPart>();
-  if (from > 0) parts.push({ match: false, text: "…" });
+  if (from > 0) parts.push({ at: -1, match: false, text: "…" });
   let at = from;
   for (const { end, start } of marks) {
-    if (start > at) parts.push({ match: false, text: text.slice(at, start) });
-    parts.push({ match: true, text: text.slice(start, end) });
+    if (start > at)
+      parts.push({ at, match: false, text: text.slice(at, start) });
+    parts.push({ at: start, match: true, text: text.slice(start, end) });
     at = end;
   }
-  if (at < text.length) parts.push({ match: false, text: text.slice(at) });
+  if (at < text.length) parts.push({ at, match: false, text: text.slice(at) });
   return parts;
 }

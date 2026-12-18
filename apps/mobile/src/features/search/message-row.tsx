@@ -46,13 +46,9 @@ export function MessageHitRow({
         </View>
         <Text numberOfLines={2} className="text-subhead text-muted">
           {!inConversation && `${hit.author}: `}
-          {parts.map((part, index) =>
+          {parts.map((part) =>
             part.match ? (
-              <Text
-                // Parts are fixed for a row's text, in order.
-                key={index}
-                className="text-foreground font-semibold"
-              >
+              <Text key={part.at} className="text-foreground font-semibold">
                 {part.text}
               </Text>
             ) : (
