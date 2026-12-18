@@ -7,7 +7,9 @@ import { FadingEdges, useFadingEdgeLength } from "~/components/fading-edges";
 import { useSearchText } from "~/features/search/use-search-query";
 import { cn } from "~/lib/cn";
 import { selectionTick } from "~/lib/native-extras";
+import { useAccount } from "~/features/messaging/account";
 import {
+  addsToSpaceEmoji,
   customSection,
   emojiToken,
   offeredIn,
@@ -169,15 +171,25 @@ function usePickerSections(
   addable: boolean,
 ) {
   const { recent, tone } = useEmojiMemory();
+  const { address } = useAccount();
   const custom = useCustomScope(space?.id);
   const options = { maxVersion: MAX_VERSION, tone };
+  // A space's emoji take adds from accounts on its host (`addsToSpaceEmoji`).
+  // The channel's space shows its add cell even with no emoji yet; your
+  // other spaces only once they have some, so empty ones don't pile up.
+  const addsTo = (id: string) => addable && addsToSpaceEmoji(address, id);
   const sections = [
     ...customSection("mine", "Your Emojis", custom.mine, addable),
     ...(space === undefined
       ? []
-      : customSection(space.id, space.name, custom.space)),
+      : customSection(space.id, space.name, custom.space, addsTo(space.id))),
     ...custom.others.flatMap(({ emoji, id, name }) =>
-      customSection(id, name, emoji ?? []).map((section) => ({
+      customSection(
+        id,
+        name,
+        emoji ?? [],
+        addsTo(id) && (emoji?.length ?? 0) > 0,
+      ).map((section) => ({
         ...section,
         group: "Your Spaces",
         icon: SPACES_ICON,
@@ -223,8 +235,11 @@ export function EmojiPicker({
   /** A channel's space, whose custom emoji are offered too. */
   space?: PickerSpace;
   onPick: (picked: Picked) => void;
-  /** Adds one of your custom emoji, from a cell at the end of them. */
-  onAdd?: () => void;
+  /**
+   * Adds a custom emoji to yours (no `spaceId`) or a space's, from the cell
+   * at the end of that set, which has `count` emoji.
+   */
+  onAdd?: (spaceId: string | undefined, count: number) => void;
   /** Your quick reactions, which the picker can edit. */
   quick: QuickReactions;
 }) {
@@ -299,7 +314,16 @@ export function EmojiPicker({
                 onPick={
                   editing ? (picked) => toggleQuick(edited, picked) : onPick
                 }
-                onAdd={editing ? undefined : onAdd}
+                onAdd={
+                  editing || onAdd === undefined
+                    ? undefined
+                    : (key) =>
+                        onAdd(
+                          key === "mine" ? undefined : key,
+                          sections.find((each) => each.key === key)?.items
+                            .length ?? 0,
+                        )
+                }
               />
             )}
             ListEmptyComponent={NO_RESULTS}

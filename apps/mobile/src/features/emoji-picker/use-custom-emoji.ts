@@ -186,6 +186,11 @@ export function dropPending(id: string) {
 }
 
 /** The emoji still uploading into a set. */
+/** The uploads still adding to `owner`'s set, read outside rendering. */
+export function pendingFor(owner: string) {
+  return pending.filter((each) => each.owner === owner);
+}
+
 export function usePendingEmoji(owner: string) {
   const all = useSyncExternalStore(
     (listener) => {

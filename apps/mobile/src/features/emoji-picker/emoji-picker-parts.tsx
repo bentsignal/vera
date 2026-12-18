@@ -63,7 +63,7 @@ function Cell({
   );
 }
 
-/** The cell at the end of your custom emoji that adds one. */
+/** The cell at the end of a set of custom emoji that adds one to it. */
 function AddCell({ onAdd }: { onAdd: () => void }) {
   return (
     <Pressable
@@ -104,8 +104,8 @@ export function GridLine({
   inset: number;
   chosen: ReadonlySet<string>;
   onPick: (picked: Picked) => void;
-  /** Adds a custom emoji; no add cell without it. */
-  onAdd?: () => void;
+  /** Adds a custom emoji to the line's section; no add cell without it. */
+  onAdd?: (section: string) => void;
 }) {
   if (line.kind === "header") {
     return (
@@ -135,7 +135,9 @@ export function GridLine({
           onPick={onPick}
         />
       ))}
-      {line.adds && onAdd !== undefined && <AddCell onAdd={onAdd} />}
+      {line.adds && onAdd !== undefined && (
+        <AddCell onAdd={() => onAdd(line.section)} />
+      )}
     </View>
   );
 }
