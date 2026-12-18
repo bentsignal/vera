@@ -5,9 +5,10 @@ import type {
 } from "@tanstack/react-query";
 import { useState } from "react";
 // eslint-disable-next-line no-restricted-imports -- Searches follow typing, so there is no route loader to preload them from.
-import { keepPreviousData, useQuery } from "@tanstack/react-query";
+import { keepPreviousData, useQueries, useQuery } from "@tanstack/react-query";
 
-import { createDebouncer, shownAnswer } from "./debounce";
+import type { SearchAnswer } from "./debounce";
+import { createDebouncer, sameAnswers, shownAnswer } from "./debounce";
 
 /**
  * A search field's query, updated once typing pauses (see
@@ -87,5 +88,55 @@ export function useSearchQuery<
   ) {
     setSettled(current);
   }
+  return shownAnswer({ current, isLoading, settled });
+}
+
+/**
+ * `useSearchQuery` for several PDS queries that answer one search
+ * together, such as one per account: the previous answers stay up, all of
+ * them, until every enabled query has answered the new search, so one
+ * account's results never show beside another's for an older search.
+ * `data` has each query's answer, in order.
+ */
+export function useSearchQueries<
+  QueryFnData,
+  Data = QueryFnData,
+  Key extends QueryKey = QueryKey,
+>({
+  query,
+  queries,
+}: {
+  query: string;
+  queries: readonly UseQueryOptions<QueryFnData, DefaultError, Data, Key>[];
+}) {
+  const results = useQueries({
+    queries: queries.map(
+      (options): UseQueryOptions<QueryFnData, DefaultError, Data, Key> => ({
+        ...options,
+        placeholderData: keepPreviousData,
+      }),
+    ),
+  });
+  const enabled = queries.map((options) => options.enabled !== false);
+  const isLoading = results.some(
+    (result, index) =>
+      enabled[index] === true &&
+      !result.isError &&
+      (result.isPlaceholderData || result.data === undefined),
+  );
+  const current = {
+    data: results.map((result, index) =>
+      enabled[index] === true ? result.data : undefined,
+    ),
+    query,
+  };
+  // Nothing has answered before the first answer arrives.
+  const [settled, setSettled] = useState<SearchAnswer<typeof current.data>>({
+    data: undefined,
+    query,
+  });
+  // As in `useSearchQuery`; the list is new each render, so its answers
+  // are compared one by one.
+  if (!isLoading && !sameAnswers(settled, current)) setSettled(current);
   return shownAnswer({ current, isLoading, settled });
 }

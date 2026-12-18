@@ -147,6 +147,7 @@ What the Messages and Accounts plugins believe from whom:
 | Thread summaries and lists (counts, repliers) | Each PDS for the replies it stores, naming only its own repliers; a count with none of its own repliers is dropped        |
 | Profiles (names, photos, `affiliated`)        | The account's own PDS, and only as the profile asked for                                                                  |
 | Conversations, inbox, members, names, spaces  | The home PDS only (these queries aren't gathered from other PDSs)                                                         |
+| Message search                                | The home PDS only, over the messages it stores (`.plans/message-search.md`)                                               |
 | The verified check                            | Only `@vera.chat` accounts show it in the Vera app, whatever another PDS says (`apps/mobile/src/features/profile/verified.ts`) |
 
 Not checkable this way: a PDS can still overstate how many replies it

@@ -11,12 +11,13 @@ const SEARCH_FUNCTION = /^search|search$|^lookup/i;
 const SEARCH_ARGUMENT = /^(query|search|searchText|term|text|prefix|needle)$/;
 
 const searchMessage =
-  "Run PDS searches through `useSearchQuery` with the query from `useSearchText` (~/features/search/use-search-query), so typing is debounced and earlier results stay up while the next ones load.";
+  "Run PDS searches through `useSearchQuery` (or `useSearchQueries`) with the query from `useSearchText` (~/features/search/use-search-query), so typing is debounced and earlier results stay up while the next ones load.";
 
 /**
  * Searches run as people type, so each one must be debounced and keep its
  * previous results while the next load, or results flicker. The shared
- * hooks do both; this rule keeps PDS searches inside `useSearchQuery(...)`.
+ * hooks do both; this rule keeps PDS searches inside `useSearchQuery(...)`
+ * or `useSearchQueries(...)`.
  * It flags a `pds.<module>.<search function>` reference, or a `pdsQuery`
  * whose args carry search text, anywhere else.
  */
@@ -34,7 +35,8 @@ const debouncedSearch: Rule.RuleModule = {
           (ancestor) =>
             ancestor.type === "CallExpression" &&
             ancestor.callee.type === "Identifier" &&
-            ancestor.callee.name === "useSearchQuery",
+            (ancestor.callee.name === "useSearchQuery" ||
+              ancestor.callee.name === "useSearchQueries"),
         );
     }
     return {
