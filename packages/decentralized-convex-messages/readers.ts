@@ -3,10 +3,10 @@ import type { OperationArgs } from "@decentralized-convex/plugin";
 import type { Doc } from "./_generated/dataModel.js";
 import type { MutationCtx, QueryCtx } from "./_generated/server.js";
 import type { messagesProtocol } from "./protocol.ts";
-import { findAccess, requireAccess } from "./model.ts";
+import { fail, findAccess, requireAccess } from "./model.ts";
 import { READING_TIMEOUT } from "./protocol.ts";
 import { readPosition } from "./readStates.ts";
-import { threadMember } from "./threads.ts";
+import { threadMember, threadRow } from "./threads.ts";
 
 // Who has a conversation (or a thread in it) on screen right now, as their
 // app says (`setReading`). The app shows a new message there before its
@@ -17,10 +17,20 @@ import { threadMember } from "./threads.ts";
 type Args = OperationArgs<(typeof messagesProtocol)["mutations"]["setReading"]>;
 
 /**
- * A `setReading` this soon after the last one for the same place changes
- * nothing, so opening and closing a chat doesn't write each time.
+ * A `setReading` for the same place this soon after the last one changes
+ * nothing, so a chat left open doesn't write on every report.
  */
 const MIN_REFRESH_MS = 30_000;
+
+/**
+ * A move to another place (the chat, or one of its threads) this soon
+ * after the last write waits for the app's next report, so going back
+ * and forth writes at most this often.
+ */
+const MIN_MOVE_MS = 2_000;
+
+/** The longest thread ID `setReading` takes. */
+const MAX_THREAD_ID_LENGTH = 320;
 
 function readerRow(ctx: QueryCtx, accountId: string, conversationId: string) {
   return ctx.db
@@ -38,6 +48,15 @@ export async function setReading(
   { conversationId, threadId }: Args,
 ) {
   await requireAccess(ctx, conversationId, self);
+  if (threadId !== undefined) {
+    if (threadId.length > MAX_THREAD_ID_LENGTH) fail("INVALID_THREAD");
+    // A thread this PDS stores must be in the conversation. One it
+    // doesn't (no replies here yet) can't be checked, and is taken as is.
+    const thread = await threadRow(ctx, threadId);
+    if (thread !== null && thread.conversationId !== conversationId) {
+      fail("INVALID_THREAD");
+    }
+  }
   const now = Date.now();
   const existing = await readerRow(ctx, self, conversationId);
   if (existing === null) {
@@ -48,8 +67,8 @@ export async function setReading(
       threadId,
     });
   } else if (
-    existing.threadId !== threadId ||
-    existing.at <= now - MIN_REFRESH_MS
+    existing.at <= now - MIN_REFRESH_MS ||
+    (existing.threadId !== threadId && existing.at <= now - MIN_MOVE_MS)
   ) {
     await ctx.db.patch(existing._id, { at: now, threadId });
   }

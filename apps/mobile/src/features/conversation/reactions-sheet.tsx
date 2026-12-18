@@ -12,7 +12,7 @@ import { pds } from "@vera/backend/pds";
 
 import type { ReactionPart } from "~/features/messaging/reactions";
 import { Avatar } from "~/components/avatar";
-import { emojiLabel, emojiToken } from "~/features/emoji-picker/custom-emoji";
+import { emojiLabel, shownToken } from "~/features/emoji-picker/custom-emoji";
 import { ReactionEmoji } from "~/features/emoji-picker/reaction-emoji";
 import { useAccount } from "~/features/messaging/account";
 import { loadedBatchWith } from "~/features/messaging/loaded-batch";
@@ -38,10 +38,9 @@ function byPerson(reactions: readonly Reaction[]) {
     (a, b) => a.reactedAt - b.reactedAt,
   )) {
     const { accountId } = reaction;
-    people.set(accountId, [
-      ...(people.get(accountId) ?? []),
-      emojiToken(reaction),
-    ]);
+    const token = shownToken(reaction);
+    if (token === null) continue;
+    people.set(accountId, [...(people.get(accountId) ?? []), token]);
   }
   return [...people].map(([address, emojis]) => ({ address, emojis }));
 }

@@ -45,9 +45,12 @@ export function customEmojiName(text: string) {
   return name !== undefined && CUSTOM_EMOJI_NAME.test(name) ? name : null;
 }
 
+/** Whitespace or a control character, which no emoji, ID, or address has. */
+const UNSAFE = /[\s\p{Cc}]/u;
+
 /** An https address without whitespace, as a custom emoji's image. */
 export function validEmojiUrl(url: string) {
-  if (url.length > MAX_EMOJI_URL_LENGTH || /\s/.test(url)) return false;
+  if (url.length > MAX_EMOJI_URL_LENGTH || UNSAFE.test(url)) return false;
   try {
     return new URL(url).protocol === "https:";
   } catch {
@@ -86,7 +89,45 @@ export function validCustomRef(custom: { id: string; url: string }) {
   return (
     owner !== null &&
     owner.length <= 320 &&
-    !/\s/.test(owner) &&
+    !UNSAFE.test(owner) &&
     validEmojiUrl(custom.url)
   );
+}
+
+/** The longest emoji a reaction takes. */
+const MAX_EMOJI_LENGTH = 16;
+
+/** What a reaction may be: up to `MAX_EMOJI_LENGTH`, without whitespace. */
+export function validEmoji(emoji: string) {
+  return (
+    emoji.length > 0 && emoji.length <= MAX_EMOJI_LENGTH && !UNSAFE.test(emoji)
+  );
+}
+
+/**
+ * A reaction's emoji: any emoji, or with `custom`, a custom emoji's
+ * `:name:`. The PDS checks its shape, not whose emoji it is or where it
+ * may be used: it speaks for the reacting account, as it does for any
+ * emoji, and apps offer custom emoji only where they belong.
+ */
+export function validReactionEmoji(
+  emoji: string,
+  custom: { id: string; url: string } | undefined,
+) {
+  return custom === undefined
+    ? validEmoji(emoji)
+    : customEmojiName(emoji) !== null && validCustomRef(custom);
+}
+
+/**
+ * Whether an image address is under one of `bases`: the addresses a PDS
+ * keeps its own uploads at (such as `https://media.example/prod/`). Its
+ * host checks a custom emoji's image against them when one is added.
+ */
+export function emojiImageUnder(url: string, bases: readonly string[]) {
+  if (!validEmojiUrl(url)) return false;
+  const parsed = new URL(url);
+  if (parsed.username !== "" || parsed.password !== "") return false;
+  const at = `${parsed.origin}${parsed.pathname}`;
+  return bases.some((base) => base.endsWith("/") && at.startsWith(base));
 }

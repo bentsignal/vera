@@ -15,11 +15,15 @@ export {
   customEmojiName,
   customEmojiOwner,
   customEmojiText,
+  emojiImageUnder,
   isSpaceOwner,
   MAX_ACCOUNT_EMOJI,
   MAX_MESSAGE_EMOJI,
   MAX_SPACE_EMOJI,
   messageEmojiIn,
+  validCustomRef,
+  validEmoji,
+  validReactionEmoji,
 } from "./customEmojiNames.ts";
 export {
   channelName,

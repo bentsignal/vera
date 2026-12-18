@@ -25,14 +25,21 @@ function shown({
   return { addedAt: _creationTime, addedBy, id: emojiId, name, url };
 }
 
-/** Whose set the caller reads, or changes with `role: "owner"`. */
+/**
+ * Whose set the caller reads, or changes with `role: "owner"`. A visitor
+ * has no set of their own here: it's on their home PDS.
+ */
 async function setOwner(
   ctx: QueryCtx,
   self: string,
   spaceId: string | undefined,
   role: "member" | "owner",
+  visitor = false,
 ) {
-  if (spaceId === undefined) return self;
+  if (spaceId === undefined) {
+    if (visitor) fail("HOME_ACCOUNT_REQUIRED");
+    return self;
+  }
   await requireSpaceRole(ctx, spaceId, self, role);
   return spaceId;
 }
@@ -61,21 +68,36 @@ export async function customEmoji(
   return { emoji: (await rowsOf(ctx, owner)).map(shown) };
 }
 
+/** Refuses an emoji whose name, image, or ID (`owner`'s) isn't well formed. */
+function checkNewEmoji(
+  { id, name, url }: { id: string; name: string; url: string },
+  owner: string,
+) {
+  if (
+    !CUSTOM_EMOJI_NAME.test(name) ||
+    !validEmojiUrl(url) ||
+    customEmojiOwner(id) !== owner
+  ) {
+    fail("INVALID_CUSTOM_EMOJI");
+  }
+}
+
 /**
  * Adds a custom emoji to the caller's set, or to a space's (its owners
  * only). The app makes `id` (`customEmojiId`) so it can show the emoji at
- * once; a retry with the same one is fine.
+ * once; a retry with the same one is fine. An account's own set lives on
+ * its home PDS, so a `visitor` (an account of another PDS) adds only to a
+ * space's here. Where the image may be is the host's to check, as it
+ * knows where its uploads go (the PDS router's `beforeMutation`).
  */
 export async function addCustomEmoji(
   ctx: MutationCtx,
   self: string,
   args: { id: string; name: string; spaceId?: string; url: string },
+  { visitor = false }: { visitor?: boolean } = {},
 ) {
-  const owner = await setOwner(ctx, self, args.spaceId, "owner");
-  if (!CUSTOM_EMOJI_NAME.test(args.name) || !validEmojiUrl(args.url)) {
-    fail("INVALID_CUSTOM_EMOJI");
-  }
-  if (customEmojiOwner(args.id) !== owner) fail("INVALID_CUSTOM_EMOJI");
+  const owner = await setOwner(ctx, self, args.spaceId, "owner", visitor);
+  checkNewEmoji(args, owner);
   const existing = await byId(ctx, args.id);
   if (existing !== null) {
     if (existing.name === args.name && existing.url === args.url) return null;

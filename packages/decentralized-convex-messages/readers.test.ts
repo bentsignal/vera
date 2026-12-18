@@ -119,3 +119,51 @@ void test("an app that doesn't say what's on screen gets its pushes, read or not
   await mayaMarks(fake, sent.sentAt);
   assert.equal((await plan(fake, "hi"))[MAYA], "now");
 });
+
+void test("the same place is written at most every 30 seconds, a new one every 2", async (t) => {
+  const fake = setup(t);
+  await fake.say(ME, "root");
+  await fake.say(MAYA, "first", "root");
+  async function row() {
+    const found = await fake.ctx.db
+      .query("readers")
+      .withIndex("by_account_conversation", (index) =>
+        index.eq("accountId", MAYA).eq("conversationId", GROUP),
+      )
+      .unique();
+    assert.ok(found !== null);
+    return { at: found.at, threadId: found.threadId };
+  }
+  await mayaReads(fake);
+  const first = await row();
+  // Too soon for anything.
+  await mayaReads(fake, "root");
+  await mayaReads(fake);
+  assert.deepEqual(await row(), first);
+  // A move to the thread counts after 2 seconds.
+  t.mock.timers.tick(2_000);
+  await mayaReads(fake, "root");
+  assert.deepEqual(await row(), { at: first.at + 2_000, threadId: "root" });
+  // Staying there doesn't write again until 30 seconds have passed.
+  t.mock.timers.tick(2_000);
+  await mayaReads(fake, "root");
+  assert.deepEqual(await row(), { at: first.at + 2_000, threadId: "root" });
+  t.mock.timers.tick(28_000);
+  await mayaReads(fake, "root");
+  assert.deepEqual(await row(), { at: first.at + 32_000, threadId: "root" });
+});
+
+void test("a thread on screen must be the conversation's", async (t) => {
+  const fake = setup(t);
+  await fake.say(ME, "root");
+  await fake.say(MAYA, "first", "root");
+  const thread = await fake.ctx.db
+    .query("threads")
+    .withIndex("by_thread", (index) => index.eq("threadId", "root"))
+    .unique();
+  assert.ok(thread !== null);
+  // As if it were another conversation's thread.
+  await fake.ctx.db.patch(thread._id, { conversationId: "group:vera.chat:2" });
+  await assert.rejects(mayaReads(fake, "root"), /INVALID_THREAD/);
+  await assert.rejects(mayaReads(fake, "x".repeat(321)), /INVALID_THREAD/);
+});

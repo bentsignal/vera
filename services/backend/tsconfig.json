@@ -19,6 +19,8 @@
     "./bug-reports.test.ts",
     "./dev-tools.ts",
     "./dev-tools.test.ts",
+    "./emoji-images.ts",
+    "./emoji-images.test.ts",
     "./function-bundles.test.ts",
     "./issue-closures.ts",
     "./known-bugs.ts",

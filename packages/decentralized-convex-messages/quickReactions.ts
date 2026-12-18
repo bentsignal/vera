@@ -1,8 +1,8 @@
 import type { MutationCtx, QueryCtx } from "./_generated/server.js";
 import type { QuickReaction } from "./emojiShapes.ts";
+import { validReactionEmoji } from "./customEmojiNames.ts";
 import { MAX_QUICK_REACTIONS } from "./emojiShapes.ts";
 import { fail } from "./model.ts";
-import { validReactionEmoji } from "./reactions.ts";
 
 function row(ctx: QueryCtx, accountId: string) {
   return ctx.db

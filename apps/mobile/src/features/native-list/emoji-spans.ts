@@ -2,6 +2,10 @@
 // their images. Plain functions, so they're tested on their own.
 
 import type { MessageEmoji } from "@decentralized-convex/messages";
+import {
+  CUSTOM_EMOJI_NAME,
+  validCustomRef,
+} from "@decentralized-convex/messages";
 
 import type { Block } from "./contract.ts";
 
@@ -11,13 +15,22 @@ export interface EmojiPiece {
   readonly imageUrl?: string;
 }
 
-/** `text` split around the custom emoji it writes as `:name:`. */
+/**
+ * `text` split around the custom emoji it writes as `:name:`. One that
+ * isn't well formed stays its `:name:`.
+ */
 export function emojiPieces(
   text: string,
   emoji: readonly MessageEmoji[] | undefined,
 ) {
   if (emoji === undefined || emoji.length === 0) return [{ text }];
-  const urls = new Map(emoji.map(({ name, url }) => [`:${name}:`, url]));
+  const urls = new Map(
+    emoji
+      .filter(
+        (each) => CUSTOM_EMOJI_NAME.test(each.name) && validCustomRef(each),
+      )
+      .map(({ name, url }) => [`:${name}:`, url]),
+  );
   const pieces = new Array<EmojiPiece>();
   let at = 0;
   for (const found of text.matchAll(/:[a-z0-9_]{2,32}:/gu)) {

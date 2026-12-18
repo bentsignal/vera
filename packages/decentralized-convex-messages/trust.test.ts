@@ -211,10 +211,13 @@ void test("remote rows must name participants routed by home, including in large
     messages: [genuine],
     root: null,
   });
-  const accounts = [{ accountId: member }, { accountId: other }];
+  const accounts = [
+    { accountId: member, emoji: "👍" },
+    { accountId: other, emoji: "👍" },
+  ];
   for (const name of ["typing", "reactions"] as const) {
     assert.deepEqual(trust(name, accounts, args, routes), [
-      { accountId: member },
+      { accountId: member, emoji: "👍" },
     ]);
   }
   const summary = { repliers: [other, member], threadId: "t" };
@@ -248,4 +251,58 @@ void test("home keeps its departed members' history and summoned assistants", ()
     trust("thread", page, args, new Set(["current@liar.test"]), true),
     { messages: [departed, assistant], root: departed },
   );
+});
+
+void test("custom emoji a PDS sends are checked again, and shown by name if they aren't well formed", () => {
+  const author = "zed@liar.test";
+  const id = `${author}/00000000-0000-4000-8000-000000000001`;
+  const url = "https://media.liar.test/party.png";
+  const good = { custom: { id, url }, emoji: ":party:" };
+  const reaction = { accountId: author, messageId: "m", reactedAt: 1 };
+  const bad = [
+    {
+      custom: { id, url: "http://media.liar.test/party.png" },
+      emoji: ":party:",
+    },
+    { custom: { id, url: "javascript:alert(1)" }, emoji: ":party:" },
+    {
+      custom: { id: `zed\t@liar.test/${id.split("/")[1] ?? ""}`, url },
+      emoji: ":party:",
+    },
+    {
+      custom: { id, url: "https://media.liar.test/a\u0007.png" },
+      emoji: ":party:",
+    },
+  ];
+  assert.deepEqual(
+    trust("reactions", [
+      { ...reaction, ...good },
+      ...bad.map((each) => ({ ...reaction, ...each })),
+      // Not an emoji at all.
+      { ...reaction, emoji: "a\tb" },
+      { ...reaction, custom: { id, url: "http://x.test/a.png" }, emoji: "a b" },
+    ]),
+    [
+      { ...reaction, ...good },
+      ...bad.map(() => ({ ...reaction, emoji: ":party:" })),
+    ],
+  );
+  const party = { id, name: "party", url };
+  const sent = message(author, {
+    body: "hi :party: :cool: :odd:",
+    emoji: [
+      party,
+      { id, name: "cool", url: "http://media.liar.test/cool.png" },
+      { id: "not an id", name: "odd", url },
+    ],
+  });
+  assert.deepEqual(trust("list", { messages: [sent] }).messages, [
+    { ...sent, emoji: [party] },
+  ]);
+  const none = message(author, {
+    body: ":cool:",
+    emoji: [{ id, name: "cool", url: "data:image/png;base64,AA" }],
+  });
+  const { emoji: _left, ...plain } = none;
+  assert.deepEqual(trust("list", { messages: [none] }).messages, [plain]);
 });
