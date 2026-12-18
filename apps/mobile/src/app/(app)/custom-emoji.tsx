@@ -4,6 +4,7 @@ import { Stack, useLocalSearchParams } from "expo-router";
 
 import { FieldList } from "~/components/field-list";
 import { NativeHost } from "~/components/native-host";
+import { addsToSpaceEmoji } from "~/features/emoji-picker/custom-emoji";
 import {
   AddEmojiSection,
   EmojiSetSection,
@@ -17,18 +18,19 @@ import {
 import { AccountScope, useAccount } from "~/features/messaging/account";
 
 /**
- * Your custom emoji, or a space's (`spaceId`), and for whoever can change
- * the set (`canManage`: you, or the space's owner), a way to add and
- * remove them.
+ * Your custom emoji, or a space's (`spaceId`). You add to and remove from
+ * your own. In a space, members on its host add (`addsToSpaceEmoji`), and
+ * its owner (`canRemove`) removes.
  */
 function EmojiSet({
-  canManage,
+  canRemove,
   spaceId,
 }: {
-  canManage: boolean;
+  canRemove: boolean;
   spaceId?: string;
 }) {
   const { address } = useAccount();
+  const canAdd = spaceId === undefined || addsToSpaceEmoji(address, spaceId);
   const emoji = useCustomEmoji(spaceId);
   const pending = usePendingEmoji(spaceId ?? address);
   const { remove } = useCustomEmojiActions(spaceId);
@@ -39,12 +41,12 @@ function EmojiSet({
     <Animated.View entering={FadeIn.duration(220)} style={{ flex: 1 }}>
       <NativeHost style={{ flex: 1 }}>
         <FieldList>
-          {canManage && <AddEmojiSection onAdd={() => void add()} />}
+          {canAdd && <AddEmojiSection onAdd={() => void add()} />}
           <EmojiSetSection
             emoji={emoji}
             pending={pending}
             onRemove={
-              canManage
+              canRemove
                 ? (each) =>
                     remove.mutate(
                       { id: each.id },
@@ -69,7 +71,7 @@ export default function CustomEmojiScreen() {
   const { account, manage, spaceId } = useLocalSearchParams<{
     /** The signed-in account it's opened as. */
     account?: string;
-    /** "1" when the account can change a space's set (its owner). */
+    /** "1" when the account owns the space, so removes from its set. */
     manage?: string;
     spaceId?: string;
   }>();
@@ -78,7 +80,7 @@ export default function CustomEmojiScreen() {
       <Stack.Screen options={{ headerLargeTitleEnabled: false }} />
       <Stack.Title>Emojis</Stack.Title>
       <EmojiSet
-        canManage={spaceId === undefined || manage === "1"}
+        canRemove={spaceId === undefined || manage === "1"}
         spaceId={spaceId}
       />
     </AccountScope>

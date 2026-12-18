@@ -157,8 +157,8 @@ export const messagesProtocol = definePluginProtocol({
       returns: v.null(),
     }),
     /**
-     * Adds a custom emoji to your set, or with `spaceId`, to a space's (its
-     * owners only): `name` (see `CUSTOM_EMOJI_NAME`) and the image's public
+     * Adds a custom emoji to your set, or with `spaceId`, to a space's (any
+     * member): `name` (see `CUSTOM_EMOJI_NAME`) and the image's public
      * address. Apps make `id` with `customEmojiId`. At most
      * `MAX_ACCOUNT_EMOJI` an account and `MAX_SPACE_EMOJI` a space.
      */
@@ -172,7 +172,7 @@ export const messagesProtocol = definePluginProtocol({
       returns: v.null(),
     }),
     /**
-     * Removes one of your custom emoji, or a space's (its owners only).
+     * Removes one of your custom emoji, or a space's (its owner only).
      * Reactions made with it keep showing it.
      */
     removeCustomEmoji: defineOperation({

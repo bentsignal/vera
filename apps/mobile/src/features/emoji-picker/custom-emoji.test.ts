@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 
 import {
+  addsToSpaceEmoji,
   customSection,
   emojiLabel,
   emojiToken,
@@ -115,4 +116,10 @@ void test("a reaction from another PDS shows by name unless its custom emoji is 
   }
   assert.equal(shownToken({ emoji: "a\tb" }), null);
   assert.equal(shownToken({ emoji: "" }), null);
+});
+
+void test("only accounts of a space's host add to its emoji", () => {
+  assert.equal(addsToSpaceEmoji(ME, SPACE), true);
+  assert.equal(addsToSpaceEmoji("maya@other.example", SPACE), false);
+  assert.equal(addsToSpaceEmoji("maya@chat.vera.chat", SPACE), false);
 });

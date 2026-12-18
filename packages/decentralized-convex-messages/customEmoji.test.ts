@@ -118,35 +118,74 @@ void test("adding checks the name, image, ID, and limit", async () => {
   );
 });
 
-void test("only a space's owner changes its emoji; members read them", async () => {
+void test("any member adds to a space's emoji; only its owner removes them", async () => {
   const { ctx } = setup();
-  const id = customEmojiId(SPACE, uuid(1));
-  await assert.rejects(
-    addCustomEmoji(ctx, MAYA, { id, name: "books", spaceId: SPACE, url: URL }),
-    /SPACE_OWNER_REQUIRED/,
-  );
-  await addCustomEmoji(ctx, ME, {
-    id,
+  const books = customEmojiId(SPACE, uuid(1));
+  const shelf = customEmojiId(SPACE, uuid(2));
+  // A member adds one, and who added it is kept.
+  await addCustomEmoji(ctx, MAYA, {
+    id: books,
     name: "books",
     spaceId: SPACE,
     url: URL,
   });
+  await addCustomEmoji(ctx, ME, {
+    id: shelf,
+    name: "shelf",
+    spaceId: SPACE,
+    url: URL,
+  });
+  // Names stay unique within the set, whoever adds.
+  await assert.rejects(
+    addCustomEmoji(ctx, ME, {
+      id: customEmojiId(SPACE, uuid(3)),
+      name: "books",
+      spaceId: SPACE,
+      url: URL,
+    }),
+    /EMOJI_NAME_TAKEN/,
+  );
   const read = await customEmoji(ctx, MAYA, { spaceId: SPACE });
   assert.deepEqual(
-    read.emoji.map(({ name }) => name),
-    ["books"],
+    read.emoji.map(({ addedBy, name }) => ({ addedBy, name })),
+    [
+      { addedBy: MAYA, name: "books" },
+      { addedBy: ME, name: "shelf" },
+    ],
+  );
+  // Someone outside the space neither adds nor reads.
+  await assert.rejects(
+    addCustomEmoji(ctx, LEO, {
+      id: customEmojiId(SPACE, uuid(4)),
+      name: "outside",
+      spaceId: SPACE,
+      url: URL,
+    }),
+    /SPACE_NOT_FOUND/,
   );
   await assert.rejects(
     customEmoji(ctx, LEO, { spaceId: SPACE }),
     /SPACE_NOT_FOUND/,
   );
+  // A member can't remove one, even one they added.
   await assert.rejects(
-    removeCustomEmoji(ctx, MAYA, { id }),
+    removeCustomEmoji(ctx, MAYA, { id: books }),
     /SPACE_OWNER_REQUIRED/,
+  );
+  await assert.rejects(
+    removeCustomEmoji(ctx, MAYA, { id: shelf }),
+    /SPACE_OWNER_REQUIRED/,
+  );
+  await assert.rejects(
+    removeCustomEmoji(ctx, LEO, { id: shelf }),
+    /SPACE_NOT_FOUND/,
   );
   // A space's emoji isn't anyone's own.
   assert.deepEqual(await customEmoji(ctx, ME, {}), { emoji: [] });
-  await removeCustomEmoji(ctx, ME, { id });
+  assert.deepEqual(await customEmoji(ctx, MAYA, {}), { emoji: [] });
+  // The owner removes any of them, whoever added it.
+  await removeCustomEmoji(ctx, ME, { id: books });
+  await removeCustomEmoji(ctx, ME, { id: shelf });
   assert.deepEqual(await customEmoji(ctx, MAYA, { spaceId: SPACE }), {
     emoji: [],
   });
