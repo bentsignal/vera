@@ -67,9 +67,9 @@ API the JavaScript needs, not what native code a binary has:
 - **Native change, compatible** (most of them): Swift or Kotlin fixes and
   polish, or a new native feature the JavaScript checks for before using.
   The runtime version stays. Every binary on it keeps getting every update,
-  and the native change reaches people in the next store build, whenever
-  that is. Over the air and store releases are separate: ship the
-  JavaScript now, and the store build when it's worth one.
+  and the native change reaches people in the next store build. A
+  release with native changes waiting ships the update and the store
+  build together, unless Shawn holds the store build back.
 - **New runtime**: the JavaScript needs native code older binaries don't
   have, and can't check for it. That's a new native module, prop, event,
   or method the JavaScript calls unconditionally; native code that
@@ -286,13 +286,13 @@ the release a PR removes the finished steps.
      Review. On Android, `pnpm release build production --android` builds
      an app bundle and submits it to Play internal testing, where testers
      get it with no review.
-   - **Over the air and store builds are separate releases.** When native
-     changes are waiting but the runtime didn't change, the update goes
-     out to everyone now, and the store build (which carries the same
-     JavaScript plus the native changes) ships when Shawn wants it: in
-     the same sitting, or later with more native work. Both are on the
-     same runtime, so every later update reaches the old binaries and the
-     new build alike. Only a raised runtime makes a store build required:
+   - **A release includes the store builds.** When native changes are
+     waiting but the runtime didn't change, the update goes out to
+     everyone, and the store build for each platform with native changes
+     waiting (the same JavaScript plus the native changes) ships in the
+     same sitting, under the same go-ahead, unless Shawn holds it back.
+     Both are on the same runtime, so every later update reaches the old
+     binaries and the new build alike. Only a raised runtime makes a store build required:
      then `plan` says so, and the update reaches only the new build.
    - After it's out, Shawn reinstalls main's dev clients for feature work
      (`scripts/phone.sh main`, `scripts/phone.sh --android main`).

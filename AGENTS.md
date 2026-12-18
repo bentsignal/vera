@@ -89,8 +89,9 @@ can check, and ship only after he approves.
 Over-the-air updates are the default, and they reach every binary on the
 same runtime version (`RUNTIME_VERSION` in `apps/mobile/app.config.ts`),
 so everyone runs JavaScript that matches the newest backend. Native
-changes reach people in a store build, a separate release Shawn times;
-it's required only when a PR raised the runtime, or Apple requires one
+changes reach people in a store build; a release ships store builds
+(TestFlight and Play) for every platform with native changes waiting,
+along with the update, unless Shawn says to hold them
 (docs/releasing.md → Runtime versions).
 
 **Extra release steps go in [docs/next-release.md](docs/next-release.md),
