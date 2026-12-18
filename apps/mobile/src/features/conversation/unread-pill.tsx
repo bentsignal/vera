@@ -73,8 +73,12 @@ export function useUnread(
   const state = unreadState(messages.messages, {
     // A window about to reopen (at the latest, when it fell behind) may
     // not say what's older yet: only messages back to your place say
-    // it's reached.
-    hasOlder: messages.hasOlder || messages.next !== undefined,
+    // it's reached. Nor does one whose oldest page is still loading, as
+    // an older page reopening a conversation seen earlier can be.
+    hasOlder:
+      messages.hasOlder ||
+      messages.next !== undefined ||
+      (messages.pages[0] !== undefined && messages.pages[0].data === undefined),
     place,
     self,
   });
