@@ -177,7 +177,9 @@ function usePickerSections(
   // A space's emoji take adds from accounts on its host (`addsToSpaceEmoji`).
   // The channel's space shows its add cell even with no emoji yet; your
   // other spaces only once they have some, so empty ones don't pile up.
-  const addsTo = (id: string) => addable && addsToSpaceEmoji(address, id);
+  function addsTo(id: string) {
+    return addable && addsToSpaceEmoji(address, id);
+  }
   const sections = [
     ...customSection("mine", "Your Emojis", custom.mine, addable),
     ...(space === undefined
@@ -215,6 +217,18 @@ function usePickerSections(
     sections,
     shown: searching ? [resultsSection(results)] : sections,
     tone,
+  };
+}
+
+/** What an add cell does: adds to its section's set ("mine" is yours). */
+function adderOf(
+  sections: readonly PickerSection[],
+  onAdd: ((spaceId: string | undefined, count: number) => void) | undefined,
+) {
+  if (onAdd === undefined) return undefined;
+  return (key: string) => {
+    const count = sections.find((each) => each.key === key)?.items.length;
+    onAdd(key === "mine" ? undefined : key, count ?? 0);
   };
 }
 
@@ -257,6 +271,7 @@ export function EmojiPicker({
   const [current, setCurrent] = useState<string>();
   const { columns, inset } = gridOf(width);
   const { lines, offsets, starts } = linesOf(shown, columns);
+  const addTo = adderOf(sections, onAdd);
   const selected = new Set(editing ? quick.reactions.map(emojiToken) : chosen);
 
   function jump(key: string) {
@@ -314,16 +329,7 @@ export function EmojiPicker({
                 onPick={
                   editing ? (picked) => toggleQuick(edited, picked) : onPick
                 }
-                onAdd={
-                  editing || onAdd === undefined
-                    ? undefined
-                    : (key) =>
-                        onAdd(
-                          key === "mine" ? undefined : key,
-                          sections.find((each) => each.key === key)?.items
-                            .length ?? 0,
-                        )
-                }
+                onAdd={editing ? undefined : addTo}
               />
             )}
             ListEmptyComponent={NO_RESULTS}
