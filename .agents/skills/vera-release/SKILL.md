@@ -53,9 +53,9 @@ Write up for Shawn:
     update reaches every binary on it;
   - native changes waiting: the runtime is unchanged, but merged native
     changes ("Native change: yes, compatible") reach people only in a
-    store build. The update still goes out to everyone now; the store
-    build is a separate release Shawn times (the same sitting, or later
-    with more native work). Recommend one and say why;
+    store build. The release ships both: the update to everyone, and
+    store builds (TestFlight and Play) for every platform with native
+    changes waiting;
   - store build required (`kind: store-build`): a merged PR raised the
     runtime ("yes, new runtime", labeled "⛔ New Runtime"), so the update
     reaches only the new build, and older binaries keep their last update
@@ -265,11 +265,12 @@ pnpm release ota production "<release notes, one paragraph>"
 current runtime version (`RUNTIME_VERSION` in `app.config.ts`), and says
 which it skipped. Every older binary on that runtime gets it too.
 
-**OTA now, store build later.** When `plan` says native changes are
-waiting but the runtime is unchanged, the update and the store build are
-separate releases: ship the update, and the store build when Shawn wants
-it, which needs no further OTA, since it carries the same JavaScript. Each
-needs its own go-ahead.
+**A release includes the store builds.** When `plan` says native changes
+are waiting on a platform, Shawn's go-ahead to release covers that
+platform's store build too: ship the update, then run the store build
+steps below right away, without asking again. Skip a platform's store
+build only when Shawn says to (for example, to hold native work for a
+later build).
 
 Shawn's TestFlight app gets an OTA at the same moment as everyone else, so
 his check of the real app happens after it's out. Tell him it's live and
