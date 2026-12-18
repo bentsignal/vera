@@ -4,10 +4,10 @@ import { FlatList, Platform, Text, View } from "react-native";
 import type { Picked, PickerSection, SkinTone } from "./emoji-catalog";
 import type { useQuickReactions } from "./quick-reactions";
 import { FadingEdges, useFadingEdgeLength } from "~/components/fading-edges";
+import { useAccount } from "~/features/messaging/account";
 import { useSearchText } from "~/features/search/use-search-query";
 import { cn } from "~/lib/cn";
 import { selectionTick } from "~/lib/native-extras";
-import { useAccount } from "~/features/messaging/account";
 import {
   addsToSpaceEmoji,
   customSection,
