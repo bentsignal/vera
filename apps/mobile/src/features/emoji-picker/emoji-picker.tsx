@@ -4,10 +4,12 @@ import { FlatList, Platform, Text, View } from "react-native";
 import type { Picked, PickerSection, SkinTone } from "./emoji-catalog";
 import type { useQuickReactions } from "./quick-reactions";
 import { FadingEdges, useFadingEdgeLength } from "~/components/fading-edges";
+import { useAccount } from "~/features/messaging/account";
 import { useSearchText } from "~/features/search/use-search-query";
 import { cn } from "~/lib/cn";
 import { selectionTick } from "~/lib/native-extras";
 import {
+  addsToSpaceEmoji,
   customSection,
   emojiToken,
   offeredIn,
@@ -169,15 +171,27 @@ function usePickerSections(
   addable: boolean,
 ) {
   const { recent, tone } = useEmojiMemory();
+  const { address } = useAccount();
   const custom = useCustomScope(space?.id);
   const options = { maxVersion: MAX_VERSION, tone };
+  // A space's emoji take adds from accounts on its host (`addsToSpaceEmoji`).
+  // The channel's space shows its add cell even with no emoji yet; your
+  // other spaces only once they have some, so empty ones don't pile up.
+  function addsTo(id: string) {
+    return addable && addsToSpaceEmoji(address, id);
+  }
   const sections = [
     ...customSection("mine", "Your Emojis", custom.mine, addable),
     ...(space === undefined
       ? []
-      : customSection(space.id, space.name, custom.space)),
+      : customSection(space.id, space.name, custom.space, addsTo(space.id))),
     ...custom.others.flatMap(({ emoji, id, name }) =>
-      customSection(id, name, emoji ?? []).map((section) => ({
+      customSection(
+        id,
+        name,
+        emoji ?? [],
+        addsTo(id) && (emoji?.length ?? 0) > 0,
+      ).map((section) => ({
         ...section,
         group: "Your Spaces",
         icon: SPACES_ICON,
@@ -206,6 +220,18 @@ function usePickerSections(
   };
 }
 
+/** What an add cell does: adds to its section's set ("mine" is yours). */
+function adderOf(
+  sections: readonly PickerSection[],
+  onAdd: ((spaceId: string | undefined, count: number) => void) | undefined,
+) {
+  if (onAdd === undefined) return undefined;
+  return (key: string) => {
+    const count = sections.find((each) => each.key === key)?.items.length;
+    onAdd(key === "mine" ? undefined : key, count ?? 0);
+  };
+}
+
 /**
  * Every emoji, to react with: your custom emoji, a channel's space's, and
  * your other spaces' first, then recently used and Unicode's groups, with a search, a skin
@@ -223,8 +249,11 @@ export function EmojiPicker({
   /** A channel's space, whose custom emoji are offered too. */
   space?: PickerSpace;
   onPick: (picked: Picked) => void;
-  /** Adds one of your custom emoji, from a cell at the end of them. */
-  onAdd?: () => void;
+  /**
+   * Adds a custom emoji to yours (no `spaceId`) or a space's, from the cell
+   * at the end of that set, which has `count` emoji.
+   */
+  onAdd?: (spaceId: string | undefined, count: number) => void;
   /** Your quick reactions, which the picker can edit. */
   quick: QuickReactions;
 }) {
@@ -242,6 +271,7 @@ export function EmojiPicker({
   const [current, setCurrent] = useState<string>();
   const { columns, inset } = gridOf(width);
   const { lines, offsets, starts } = linesOf(shown, columns);
+  const addTo = adderOf(sections, onAdd);
   const selected = new Set(editing ? quick.reactions.map(emojiToken) : chosen);
 
   function jump(key: string) {
@@ -299,7 +329,7 @@ export function EmojiPicker({
                 onPick={
                   editing ? (picked) => toggleQuick(edited, picked) : onPick
                 }
-                onAdd={editing ? undefined : onAdd}
+                onAdd={editing ? undefined : addTo}
               />
             )}
             ListEmptyComponent={NO_RESULTS}
