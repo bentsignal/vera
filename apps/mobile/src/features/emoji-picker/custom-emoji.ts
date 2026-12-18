@@ -154,9 +154,11 @@ export function typedName(text: string) {
 /**
  * What's wrong with a typed custom emoji name (after `typedName`), or
  * undefined when it's fine or empty. Names are 2 to 32 lowercase letters,
- * digits, and `_` (`CUSTOM_EMOJI_NAME`).
+ * digits, and `_` (`CUSTOM_EMOJI_NAME`). A character that isn't allowed
+ * counts at once; the length only when `length` is set, so a name you've
+ * only started typing isn't too short yet.
  */
-export function nameProblem(name: string) {
+export function nameProblem(name: string, { length = true } = {}) {
   if (name === "") return undefined;
   const bad = [...new Set(name.match(/[^a-z0-9_]/gu))].map(
     (each) => `“${each}”`,
@@ -168,6 +170,7 @@ export function nameProblem(name: string) {
         : `${bad.slice(0, -1).join(", ")} or ${bad.at(-1)}`;
     return `Names can't have ${shown}. Use letters, numbers, and _.`;
   }
+  if (!length) return undefined;
   if (name.length < 2) return "Names need at least 2 characters.";
   if (name.length > 32) return "Names can be at most 32 characters.";
   return undefined;
