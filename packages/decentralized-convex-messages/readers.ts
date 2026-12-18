@@ -17,12 +17,17 @@ import { threadMember, threadRow } from "./threads.ts";
 type Args = OperationArgs<(typeof messagesProtocol)["mutations"]["setReading"]>;
 
 /**
- * A `setReading` this soon after the last one for the same conversation
- * changes nothing, whichever thread it names, so opening and closing a
- * chat or its threads doesn't write each time. A thread opened sooner
- * counts once the app says so again (`READING_REFRESH`).
+ * A `setReading` for the same place this soon after the last one changes
+ * nothing, so a chat left open doesn't write on every report.
  */
 const MIN_REFRESH_MS = 30_000;
+
+/**
+ * A move to another place (the chat, or one of its threads) this soon
+ * after the last write waits for the app's next report, so going back
+ * and forth writes at most this often.
+ */
+const MIN_MOVE_MS = 2_000;
 
 /** The longest thread ID `setReading` takes. */
 const MAX_THREAD_ID_LENGTH = 320;
@@ -61,7 +66,10 @@ export async function setReading(
       conversationId,
       threadId,
     });
-  } else if (existing.at <= now - MIN_REFRESH_MS) {
+  } else if (
+    existing.at <= now - MIN_REFRESH_MS ||
+    (existing.threadId !== threadId && existing.at <= now - MIN_MOVE_MS)
+  ) {
     await ctx.db.patch(existing._id, { at: now, threadId });
   }
   return null;

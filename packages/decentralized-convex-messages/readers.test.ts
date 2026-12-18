@@ -120,7 +120,7 @@ void test("an app that doesn't say what's on screen gets its pushes, read or not
   assert.equal((await plan(fake, "hi"))[MAYA], "now");
 });
 
-void test("what's on screen is written at most every 30 seconds, whichever thread it names", async (t) => {
+void test("the same place is written at most every 30 seconds, a new one every 2", async (t) => {
   const fake = setup(t);
   await fake.say(ME, "root");
   await fake.say(MAYA, "first", "root");
@@ -136,12 +136,21 @@ void test("what's on screen is written at most every 30 seconds, whichever threa
   }
   await mayaReads(fake);
   const first = await row();
+  // Too soon for anything.
   await mayaReads(fake, "root");
-  await mayaReads(fake, "other");
+  await mayaReads(fake);
   assert.deepEqual(await row(), first);
-  t.mock.timers.tick(30_000);
+  // A move to the thread counts after 2 seconds.
+  t.mock.timers.tick(2_000);
   await mayaReads(fake, "root");
-  assert.deepEqual(await row(), { at: first.at + 30_000, threadId: "root" });
+  assert.deepEqual(await row(), { at: first.at + 2_000, threadId: "root" });
+  // Staying there doesn't write again until 30 seconds have passed.
+  t.mock.timers.tick(2_000);
+  await mayaReads(fake, "root");
+  assert.deepEqual(await row(), { at: first.at + 2_000, threadId: "root" });
+  t.mock.timers.tick(28_000);
+  await mayaReads(fake, "root");
+  assert.deepEqual(await row(), { at: first.at + 32_000, threadId: "root" });
 });
 
 void test("a thread on screen must be the conversation's", async (t) => {
