@@ -6,6 +6,7 @@ import {
   customSection,
   emojiLabel,
   emojiToken,
+  nameProblem,
   offeredIn,
   pickedOf,
   searchCustom,
@@ -122,4 +123,26 @@ void test("only accounts of a space's host add to its emoji", () => {
   assert.equal(addsToSpaceEmoji(ME, SPACE), true);
   assert.equal(addsToSpaceEmoji("maya@other.example", SPACE), false);
   assert.equal(addsToSpaceEmoji("maya@chat.vera.chat", SPACE), false);
+});
+
+void test("a typed name's problem says what to fix", () => {
+  assert.equal(nameProblem(""), undefined);
+  assert.equal(nameProblem("party_parrot2"), undefined);
+  assert.equal(
+    nameProblem(typedName("party-parrot!")),
+    "Names can't have “-” or “!”. Use letters, numbers, and _.",
+  );
+  assert.equal(
+    nameProblem(typedName("a-b-c")),
+    "Names can't have “-”. Use letters, numbers, and _.",
+  );
+  assert.equal(
+    nameProblem("a.b!c-d."),
+    "Names can't have “.”, “!” or “-”. Use letters, numbers, and _.",
+  );
+  assert.equal(nameProblem("a"), "Names need at least 2 characters.");
+  assert.equal(
+    nameProblem("a".repeat(33)),
+    "Names can be at most 32 characters.",
+  );
 });
