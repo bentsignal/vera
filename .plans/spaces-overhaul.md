@@ -1,6 +1,7 @@
 # Spaces overhaul
 
-Status: plan, waiting for Shawn's OK. Nothing is built yet.
+Status: plan. Shawn answered the open questions on 2026-12-18 (folded in
+below); waiting for his OK to build.
 
 Shawn's view: spaces feel like a placeholder. A space's page lists
 everything it knows at once, so nobody goes there. This push gives spaces
@@ -15,7 +16,7 @@ and channel defaults for people who join later.
 | #169 collapse the members list   | Yes: Members becomes its own page                                                                                                | 2 (landing page)     |
 | #237 muted bell too far left     | Yes: the channel row is redone for the Channels page                                                                             | 2 (landing page)     |
 | #262 icons and banners           | Space photo, banner, channel photos: yes. Group chat photos, a personal picture override, personal channel nicknames: no (below) | none; stays open     |
-| #177 big hashtags in the Inbox   | Yes, if Shawn agrees with the fallback in "Channel photos"                                                                       | 5 (channel photos)   |
+| #177 big hashtags in the Inbox   | Partly: a channel with a photo shows it instead. Channels without one keep today's gray hashtag (Shawn's call, may revisit)      | none; stays open     |
 | #240 vote to delete a message    | No (below)                                                                                                                       | none                 |
 
 **Out, and why:**
@@ -62,42 +63,50 @@ space writes go to the host (a later change; nothing here blocks it).
 
 ### Permissions
 
-| Permission       | Lets you                                                                                                 | Members (default) |
-| ---------------- | -------------------------------------------------------------------------------------------------------- | ----------------- |
-| `editSpace`      | Change the space's name, photo and banner                                                                | no                |
-| `manageChannels` | Add, rename and delete channels; set their photos; pin them to the space's page; set new-member defaults | no                |
-| `invite`         | Invite people and make invite links                                                                      | **yes**           |
-| `manageInvites`  | See and delete everyone's invite links                                                                   | no                |
-| `addEmoji`       | Add to the space's custom emoji                                                                          | **yes**           |
-| `manageEmoji`    | Remove anyone's custom emoji                                                                             | no                |
-| `removeMembers`  | Remove people from the space                                                                             | no                |
-| `manageRoles`    | Make, change and hand out roles below your own                                                           | no                |
+| Permission       | Lets you                                                                                                 | Everyone (default) |
+| ---------------- | -------------------------------------------------------------------------------------------------------- | ------------------ |
+| `editSpace`      | Change the space's name, photo and banner                                                                | no                 |
+| `manageChannels` | Add, rename and delete channels; set their photos; pin them to the space's page; set new-member defaults | no                 |
+| `invite`         | Invite people and make invite links                                                                      | **yes**            |
+| `manageInvites`  | See and delete everyone's invite links                                                                   | no                 |
+| `addEmoji`       | Add to the space's custom emoji                                                                          | **yes**            |
+| `manageEmoji`    | Remove anyone's custom emoji                                                                             | no                 |
+| `removeMembers`  | Remove people from the space                                                                             | no                 |
+| `manageRoles`    | Make, change and hand out roles below your own                                                           | no                 |
 
-#396's rule becomes the defaults: Members have `addEmoji`, and removal
+#396's rule becomes the defaults: Everyone has `addEmoji`, and removal
 needs `manageEmoji` (the owner has every permission). Today's invite
-rule ("any member") becomes the Members default for `invite`, which the
-owner can turn off.
+rule ("any member") becomes Everyone's default `invite`, which the owner
+can turn off.
 
 ### Roles
 
+Like Discord: an Everyone section, and roles stacked on top of it.
+
 - **Owner**: the creator. Every permission, always. One per space; can't
-  leave or be removed. Not a role you edit.
-- **Members**: everyone. Its permissions are the space's base set
-  (`memberPermissions`), editable by the owner and by anyone with
+  leave or be removed. Shown as a badge on the member, not a role you
+  edit.
+- **Everyone**: every member. Its permissions are the space's base set
+  (`everyonePermissions`), editable by the owner and by anyone with
   `manageRoles` (within what they hold). This is where "anyone can
   invite" is turned off.
-- **Custom roles**: a name and a set of permissions, ordered. New spaces
-  start with one, **Admin**, holding every permission, with nobody in it.
-  Older spaces start with none; the owner adds them.
-- **One role per member** (or none). One role keeps the screens simple
-  ("Role: Admin") and the rules easy to follow. A member's permissions are
-  their role's plus Members'.
+- **Roles**: a name and a set of permissions, in order. New spaces start
+  with one, **Admin**, with nobody in it. Older spaces start with none.
+- **Several roles per member.** A member's permissions are Everyone's
+  plus every role they have.
+- **Administrator switch.** Each role has one at the top of its
+  permissions. Turning it on turns every other switch on; turning it off
+  turns them all off; turning any one off turns it off. So the switches
+  always show what the role can actually do. A role with it on (`admin`)
+  also gets any permission added in a later version. Admin starts with it
+  on.
 
-Rank: Owner, then custom roles in order, then everyone else. With
-`manageRoles` you can change, delete, and hand out only roles below your
-own, and grant only permissions you hold. With `removeMembers` you can
-remove only people ranked below you. Two admins can't remove each other;
-the owner can remove anyone.
+Rank comes from the role list's order: Owner, then each member's highest
+role, then people with no role. With `manageRoles` you can change,
+delete, and hand out only roles below your highest, and grant only
+permissions you hold (Administrator only if you have it). With
+`removeMembers` you can remove only people ranked below you. Two admins
+can't remove each other; the owner can remove anyone.
 
 ### Data model (Messages plugin)
 
@@ -106,39 +115,42 @@ spaceRoles: defineTable({
   spaceId: v.string(),
   roleId: v.string(),          // app-made (createdId), so it shows at once
   name: v.string(),
+  admin: v.optional(v.boolean()),   // every permission, later ones too
   permissions: v.array(v.string()),
-  position: v.number(),        // 0 ranks highest
+  position: v.number(),             // 0 ranks highest
 })
   .index("by_role", ["roleId"])
   .index("by_space_position", ["spaceId", "position"]),
 
 spaces: { ...,
-  memberPermissions: v.optional(v.array(v.string())), // absent: invite, addEmoji
+  everyonePermissions: v.optional(v.array(v.string())), // absent: invite, addEmoji
   photoUrl: v.optional(v.string()),
   bannerUrl: v.optional(v.string()),
 }
 
-spaceMembers: { ..., roleId: v.optional(v.string()) } // `role` stays owner|member
+spaceMembers: { ..., roleIds: v.optional(v.array(v.string())) } // `role` stays owner|member
 ```
 
 One helper replaces `requireSpaceRole(…, "owner")` in every write:
 `requirePermission(ctx, spaceId, self, permission)`, failing with
-`SPACE_PERMISSION_REQUIRED`. It reads the member, their role, and the
-space, which the write already reads.
+`SPACE_PERMISSION_REQUIRED`. It reads the member, their roles, and the
+space. A space has few roles, so it reads them all with one index range.
+Deleting a role takes it off its members in a batch job, like leaving a
+space.
 
 ### Protocol
 
 All additions; nothing removed or renamed.
 
-- `space` gains `permissions` (the caller's own, as names), `roleId`,
-  `photoUrl`, `bannerUrl`, and for those who can see them
-  `memberPermissions`. `spaceMember` gains `roleId`.
+- `space` gains `permissions` (the caller's own, as names), `roleIds`,
+  `photoUrl`, `bannerUrl`, and `everyonePermissions`. `spaceMember` gains
+  `roleIds`.
 - New query `spaceRoles({ spaceId })`: the roles in order (members only).
 - New mutations: `updateSpace({ spaceId, name?, photoUrl?, bannerUrl? })`
   (null clears a picture; `renameSpace` stays for older apps),
-  `setMemberPermissions`, `createSpaceRole`, `updateSpaceRole` (name,
-  permissions, position), `deleteSpaceRole` (its members fall back to
-  Members), and `setSpaceMemberRole({ spaceId, accountId, roleId | null })`.
+  `setEveryonePermissions`, `createSpaceRole`, `updateSpaceRole` (name,
+  admin, permissions, position), `deleteSpaceRole`, and
+  `setSpaceMemberRole({ spaceId, accountId, roleId, on })`.
 - Permission names are `v.array(v.string())`, not a union of literals, so
   a newer server can add a permission without older apps failing to read
   a space. Servers refuse names they don't know on writes; apps ignore
@@ -159,14 +171,15 @@ compatible. No `BREAKING_VERSION` raise is expected in any PR.
 - An older app offers Create Invite Link and invites to every member.
   If the owner turned invites off, the server refuses, and the app shows
   its existing "Couldn't Create Link" alert.
-- An older app's channel defaults: `createChannel` without the new fields
-  makes a channel shown and unmuted for new members, as today.
+- A channel an older app makes has no new-member settings, so it starts
+  hidden from new members' Inboxes and muted, like any channel that
+  hasn't chosen (see "Channel defaults").
 - Photos, banners and pinned channels: older apps don't show them.
 
 **A newer app on an older server** (any host that hasn't updated, or the
 moments during a release): `permissions` is missing, so the app works
 them out from `role` as the rules stand today: the owner has everything,
-members can invite and add emoji. Space screens look as they do now,
+everyone else can invite and add emoji. Space screens look as they do now,
 with no Roles row and no photos.
 
 **A newer server than the app knows**: unknown permission names are
@@ -235,8 +248,9 @@ and Delete for managers.
 ### Channel settings (managers)
 
 Reached from the channel's menu or its info screen. Name, photo, Pin to
-Space Page, and **For New Members**: Show in Inbox, and Start Muted. The
-new-channel screen has the same New Member toggles.
+Space Page, and **For New Members**: Show in Inbox (at most three
+channels; see below) and Start Muted. The new-channel screen has the same
+toggles, starting at hidden and muted.
 
 ### Members
 
@@ -244,8 +258,9 @@ A search field (the host matches addresses; names of members already
 loaded match too, since names live on each member's own server), then
 members with their role under the address, and invited people. Add
 People in the header for `invite`. Tapping someone opens a sheet:
-View Profile, Role (for `manageRoles`, roles below your own), Remove
-from Space (for `removeMembers`, people below you). Closes #169.
+View Profile, Roles (for `manageRoles`: switch on or off each role below
+your own), Remove from Space (for `removeMembers`, people below you).
+Closes #169.
 
 ### Notifications
 
@@ -260,9 +275,10 @@ opening today's link screen. A Create Invite Link row at the top.
 
 ### Roles
 
-Owner (not editable), the custom roles in order, and Members. Tapping a
-role opens its name, its permissions as switches, and its members (with
-Add). New Role in the header. Drag to reorder roles you rank above.
+Everyone at the top, then the roles in order. Tapping one opens its name,
+the Administrator switch, its permissions as switches, and (for a role)
+its members with Add. New Role in the header. Drag to reorder roles you
+rank above.
 
 ### Space Settings
 
@@ -282,16 +298,30 @@ Name, photo, banner (pick, crop, remove).
 `conversation` results carry it, and `conversation` also carries the
 space's photo for channels (`spacePhotoUrl`).
 
-Inbox row, channel header and Activity show, in order: the channel's
-photo, else the space's photo with a small hashtag badge, else today's
-hashtag. With a space photo set, no channel row shows the big bare
-hashtag, which is what #177 asks.
+Inbox row, channel header and Activity show the channel's photo, or
+without one today's gray circle with a hashtag (Shawn's call; a space
+photo fallback may come later). #177 stays open.
 
 ## Channel defaults for new members
 
-Each channel has two settings, `joinShowsInInbox` (default yes) and
-`joinMuted` (default no; new channels from the updated app default to
-muted, #general to unmuted).
+Spaces are meant to stand in for a Discord server, which can have
+dozens of channels. Joining one must not flood your Inbox: you'd have to
+hide and mute two dozen channels by hand. So a new member starts with
+only a few channels in their Inbox, and finds the rest on the space's
+page, where they can add any of them to their Inbox themselves.
+
+Each channel has two settings for new members:
+
+- **Show in Inbox** (`joinShowsInInbox`): **at most three channels** in a
+  space. The server refuses a fourth (`TOO_MANY_INBOX_CHANNELS`); the app
+  says to turn one off first. A new space has #general on.
+- **Start Muted** (`joinMuted`): any number. Muted means Nothing (`none`),
+  as everywhere in Vera.
+
+A channel that hasn't chosen (every channel today, and any an older app
+makes) starts hidden and muted, except the space's first channel by
+position, which shows and isn't muted. New channels from the updated app
+start hidden and muted until a manager changes them.
 
 - **They apply when someone joins.** The join job (`inboxMembers.join`)
   already writes one Inbox row per channel for the new member; it now
@@ -317,7 +347,7 @@ later one needs an earlier one.
 
 1. **Space permissions** (backend and app). Permissions, roles tables,
    `requirePermission` in every space write, `permissions` in `space`,
-   the fallback for older servers, Members defaults, emoji folded in.
+   the fallback for older servers, Everyone's defaults, emoji folded in.
    App: every owner check becomes a permission check (Add Channel,
    rename and delete, emoji Remove, member Remove, link management). No
    new screens. This plan goes in with it.
@@ -325,31 +355,29 @@ later one needs an earlier one.
    host, and pinned channels). The header without photos, Create Invite,
    pinned channels, rows that push Text Channels, Members, Notifications,
    Invite Links. Fixes #169 and #237.
-3. **Roles** (app, on 1). Roles page, role editor, the member sheet's Role
-   choice, Members permissions (turning invites off). Fixes #168.
+3. **Roles** (app, on 1). Roles page, role editor with the Administrator
+   switch, the member sheet's Roles, Everyone's permissions (turning
+   invites off). Fixes #168.
 4. **Space photo and banner** (backend and app). Upload purposes, the
    router's media check, Space Settings, the banner header, photos on
    Home, the join sheet and invitations.
 5. **Channel photos** (backend and app, on 4's upload work). Channel
    settings photo, channel rows, Inbox rows, conversation header,
-   Activity. Fixes #177 if Shawn agrees.
+   Activity.
 6. **Channel defaults for new members** (backend and app). The two
-   settings, the join and new-channel jobs, the toggles in channel
-   settings and the new-channel screen.
+   settings and the three-channel limit, the join and new-channel jobs,
+   the toggles in channel settings and the new-channel screen.
 
 Each one ships on its own: after 1, nothing looks different but admins
 exist on the server; after 2, the page is reorganized; and so on.
 
-## Open questions for Shawn
+## Decided with Shawn (2026-12-18)
 
-These have defaults above; say if any should change.
-
-1. **"Start muted" means Nothing (`none`) or Mentions only?** Vera's
-   muted hides @mentions too. The plan uses Nothing, since that's what
-   muted means elsewhere in Vera. Mentions only would let a new member
-   still hear when someone @mentions them in a quiet channel.
-2. **One role per member**, rather than several stacked roles.
-3. **New spaces start with an empty Admin role** holding every
-   permission. Older spaces start with none.
-4. **Channels without a photo** fall back to the space's photo with a
-   small hashtag badge (#177).
+- Start Muted means Nothing (`none`).
+- Only a few channels reach a new member's Inbox: at most three per
+  space. Members add others themselves.
+- Several roles per member, under an Everyone section, as in Discord.
+- New spaces start with an empty Admin role. Its Administrator switch
+  turns every other permission on or off, so no switch shows something
+  the role can't do.
+- Channels without a photo keep the gray hashtag for now.
