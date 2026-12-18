@@ -172,7 +172,12 @@ export default defineSchema({
       "quote.authorId",
       "conversationId",
       "sentAt",
-    ]),
+    ])
+    // Searching a conversation's messages by their words (search.ts).
+    .searchIndex("search_body", {
+      filterFields: ["conversationId"],
+      searchField: "body",
+    }),
   // Each message a conversation shows (not one kept in its thread), with
   // its number in sent order, so unread messages are counted without
   // reading them (see sequences.ts).

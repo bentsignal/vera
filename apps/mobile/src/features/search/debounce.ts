@@ -66,3 +66,18 @@ export function shownAnswer<Data>({
 }) {
   return isLoading ? settled : current;
 }
+
+/**
+ * Whether two answers of several queries are the same: the same query,
+ * with each query's data the same object.
+ */
+export function sameAnswers<Data>(
+  left: SearchAnswer<readonly Data[]>,
+  right: SearchAnswer<readonly Data[]>,
+) {
+  return (
+    left.query === right.query &&
+    left.data?.length === right.data?.length &&
+    (left.data ?? []).every((data, index) => data === right.data?.[index])
+  );
+}

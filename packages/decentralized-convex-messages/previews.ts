@@ -1,12 +1,16 @@
-import type { DispatcherIdentity } from "@decentralized-convex/server";
+import type {
+  DispatcherIdentity,
+  OperationHandlerContext,
+} from "@decentralized-convex/server";
 import { v } from "convex/values";
 
-import type { MutationCtx } from "./_generated/server.js";
+import type { MutationCtx, QueryCtx } from "./_generated/server.js";
 import type { Expiry } from "./linkCache.ts";
 import type { LinkPreview } from "./protocol.ts";
 import { internal } from "./_generated/api.js";
 import { internalAction, internalMutation } from "./_generated/server.js";
 import {
+  cachedCards,
   expire as expireEntry,
   giveUp as giveUpWaits,
   storeResult,
@@ -89,3 +93,14 @@ export const fetchLink = internalAction({
     await ctx.runMutation(internal.previews.store, { preview, url });
   },
 });
+
+/** The dispatcher's handler for `linkPreviews`: what's cached so far. */
+export const previewQueries = {
+  linkPreviews: (
+    ctx: QueryCtx,
+    { args, identity }: OperationHandlerContext<{ urls: string[] }>,
+  ) => {
+    requireAccountId(identity);
+    return cachedCards(ctx, args.urls, Date.now());
+  },
+};

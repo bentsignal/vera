@@ -2,10 +2,12 @@ import type { Conversation } from "@decentralized-convex/messages";
 import { Text, View } from "react-native";
 import Animated, { FadeIn } from "react-native-reanimated";
 import { useLocalSearchParams, useRouter } from "expo-router";
+import { FieldGroup } from "@expo/ui";
 
 import type { AvatarGlyph } from "~/components/avatar";
 import { FieldList } from "~/components/field-list";
 import { NativeHost } from "~/components/native-host";
+import { NavigationRow } from "~/components/navigation-row";
 import {
   InboxSection,
   LeaveSection,
@@ -77,6 +79,18 @@ function Details({
       <NativeHost style={{ flex: 1 }}>
         <FieldList clearsNavigationBar>
           <ProfileCard {...card} />
+          <FieldGroup.Section>
+            <NavigationRow
+              icon={{ android: "search", ios: "magnifyingglass" }}
+              label="Search Messages"
+              onPress={() =>
+                router.push({
+                  params: { account, conversationId, title: card.name },
+                  pathname: "/conversation-search/[conversationId]",
+                })
+              }
+            />
+          </FieldGroup.Section>
           <InboxSection conversation={conversation} />
           <ThreadsSection
             conversationId={conversationId}
