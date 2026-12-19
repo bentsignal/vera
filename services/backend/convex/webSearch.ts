@@ -115,7 +115,16 @@ export function webTools(turn: Turn) {
           return "No more searches in this reply. Answer from what you found, or say what you couldn't find.";
         }
         searches += 1;
-        const results = await parallelSearch(apiKey, question, queries);
+        // A failed search (Parallel out of credit, down, rate limiting)
+        // would otherwise reach the model as the raw error, which it then
+        // repeats to the person, and nothing would show in the logs.
+        const results = await parallelSearch(apiKey, question, queries).catch(
+          (error: unknown) => {
+            console.error("Web search failed", error);
+            return null;
+          },
+        );
+        if (results === null) return "Web search isn't available right now.";
         lastFound = results.length;
         const searchId: string = await turn.ctx.runMutation(
           internal.webSearch.keep,
