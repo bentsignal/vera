@@ -25,6 +25,7 @@ import { arrivedAfter } from "../conversation/build-rows.ts";
 import { linkPart } from "../conversation/message-parts.ts";
 import { linkCardsOf, visibleBody } from "../conversation/message-text.ts";
 import { quoteText } from "../conversation/reply-parts.ts";
+import { unreadLabel } from "../conversation/unread.ts";
 import { attachmentPart } from "../messaging/reaction-part.ts";
 import { typingLabel } from "../messaging/typing-state.ts";
 import { withoutEmoji } from "./emoji-spans.ts";
@@ -260,7 +261,7 @@ function nativeRow(built: BuiltRow, context: RowContext) {
     // Drawn like a day separator, a label between two faint rules, in
     // either layout.
     case "unread":
-      return headerRow(built.key, "New messages", "day");
+      return headerRow(built.key, unreadLabel(built, context.now), "day");
     case "time": {
       const { day, time } = formatTimeHeader(built.date, context.now);
       return headerRow(built.key, `${day} · ${time}`, "time");
