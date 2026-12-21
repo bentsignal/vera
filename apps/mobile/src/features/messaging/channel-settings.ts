@@ -6,8 +6,8 @@ import { pdsMutation } from "@decentralized-convex/tanstack-query";
 import { pds } from "@vera/backend/pds";
 
 import { useAccount } from "./account";
-import { removeFromInboxLists } from "./inbox-rows";
 import { showPin, updateChannel } from "./channel-cache";
+import { removeFromInboxLists } from "./inbox-rows";
 import { updateSpace } from "./space-cache";
 
 // A channel's own settings (Show in Inbox, its alerts, its name, pinning

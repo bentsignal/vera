@@ -47,3 +47,16 @@ export function canRemove(
   if (member.role === "owner" || !can(space, "removeMembers")) return false;
   return rankOf(member, roles) > rankOf(space, roles);
 }
+
+/**
+ * Whether you may give `member` roles or take them away: with
+ * `manageRoles`, only people ranked below you, and never the owner.
+ */
+export function canAssignRoles(
+  space: Access,
+  member: Access,
+  roles: readonly SpaceRoleInfo[],
+) {
+  if (member.role === "owner" || !can(space, "manageRoles")) return false;
+  return space.role === "owner" || rankOf(member, roles) > rankOf(space, roles);
+}

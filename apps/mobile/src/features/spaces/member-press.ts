@@ -1,20 +1,24 @@
 import type { Space } from "@decentralized-convex/messages";
 import { Alert } from "react-native";
+import { useRouter } from "expo-router";
 
 import { showActionSheet } from "~/components/action-sheet";
+import { useAccount } from "~/features/messaging/account";
 import { useProfiles } from "~/features/messaging/profiles";
 import { useSpaceActions, useSpaceRoles } from "~/features/messaging/spaces";
-import { canRemove } from "./permissions";
+import { canAssignRoles, canRemove } from "./permissions";
 
 /**
- * What tapping a member of `space` does: with `removeMembers`, a choice
- * between their profile and removing them (only people ranked below you);
- * otherwise their profile.
+ * What tapping a member of `space` does: a choice of their profile, their
+ * Roles (`manageRoles`), and removing them (`removeMembers`), each only for
+ * people ranked below you; with neither, their profile.
  */
 export function useMemberPress(
   space: Space,
   openProfile: (accountId: string) => void,
 ) {
+  const router = useRouter();
+  const { address: account } = useAccount();
   const { removeMember } = useSpaceActions();
   const roles = useSpaceRoles(space.spaceId);
   const profileOf = useProfiles(
@@ -41,21 +45,38 @@ export function useMemberPress(
     ]);
   }
 
+  function openRoles(accountId: string) {
+    router.push({
+      params: { account, accountId, spaceId: space.spaceId },
+      pathname: "/spaces/[spaceId]/member-roles",
+    });
+  }
+
   function onMemberPress(member: Space["members"][number]) {
-    if (!canRemove(space, member, roles)) {
-      openProfile(member.accountId);
+    const { accountId } = member;
+    const assigns = canAssignRoles(space, member, roles);
+    const removes = canRemove(space, member, roles);
+    if (!assigns && !removes) {
+      openProfile(accountId);
       return;
     }
     showActionSheet(
       [
-        { label: "View Profile", onPress: () => openProfile(member.accountId) },
-        {
-          destructive: true,
-          label: "Remove from Space",
-          onPress: () => confirmRemove(member.accountId),
-        },
+        { label: "View Profile", onPress: () => openProfile(accountId) },
+        ...(assigns
+          ? [{ label: "Roles", onPress: () => openRoles(accountId) }]
+          : []),
+        ...(removes
+          ? [
+              {
+                destructive: true,
+                label: "Remove from Space",
+                onPress: () => confirmRemove(accountId),
+              },
+            ]
+          : []),
       ],
-      profileOf(member.accountId).displayName,
+      profileOf(accountId).displayName,
     );
   }
 

@@ -141,17 +141,13 @@ function CreateInvite({ spaceId }: { spaceId: string }) {
 
 /**
  * Rows to the space's other pages: Text Channels, Members, Notifications,
- * Invite Links (for people who can invite or have links), and Emojis
- * (members on its host with `addEmoji` add to them; others see them once
- * there are some).
+ * Invite Links (for people who can invite or have links), Roles (for
+ * `manageRoles`), and Emojis.
  */
 function PageRows({ links, space }: { links: number; space: SpaceInfo }) {
   const router = useRouter();
   const { address: account } = useAccount();
   const { spaceId } = space;
-  const emoji = useCustomEmoji(spaceId);
-  const addsEmoji =
-    addsToSpaceEmoji(account, spaceId) && can(space, "addEmoji");
   const alerts = ALERT_CHOICES.find(
     (choice) => choice.value === spaceAlerts(space),
   );
@@ -192,13 +188,41 @@ function PageRows({ links, space }: { links: number; space: SpaceInfo }) {
           }
         />
       )}
-      {(addsEmoji || (emoji?.length ?? 0) > 0) && (
+      {can(space, "manageRoles") && (
         <NavigationRow
-          icon={{ android: "add_reaction", ios: "face.smiling.inverse" }}
-          label="Emojis"
-          onPress={() => router.push({ params, pathname: "/custom-emoji" })}
+          icon={{
+            android: "shield_person",
+            ios: "person.badge.shield.checkmark",
+          }}
+          label="Roles"
+          onPress={() =>
+            router.push({ params, pathname: "/spaces/[spaceId]/roles" })
+          }
         />
       )}
+      <EmojisRow space={space} />
     </FieldGroup.Section>
+  );
+}
+
+/**
+ * The space's emoji: members on its host with `addEmoji` add to them;
+ * others see them once there are some.
+ */
+function EmojisRow({ space }: { space: SpaceInfo }) {
+  const router = useRouter();
+  const { address: account } = useAccount();
+  const { spaceId } = space;
+  const emoji = useCustomEmoji(spaceId);
+  const adds = addsToSpaceEmoji(account, spaceId) && can(space, "addEmoji");
+  if (!adds && !emoji?.length) return null;
+  return (
+    <NavigationRow
+      icon={{ android: "add_reaction", ios: "face.smiling.inverse" }}
+      label="Emojis"
+      onPress={() =>
+        router.push({ params: { account, spaceId }, pathname: "/custom-emoji" })
+      }
+    />
   );
 }

@@ -1,0 +1,213 @@
+import type {
+  Space,
+  SpacePermission,
+  SpaceRoleInfo,
+} from "@decentralized-convex/messages";
+import { useRef } from "react";
+import { Alert } from "react-native";
+import { useLocalSearchParams, useRouter } from "expo-router";
+import {
+  DEFAULT_EVERYONE_PERMISSIONS,
+  SPACE_PERMISSIONS,
+} from "@decentralized-convex/messages";
+import { FieldGroup, Text } from "@expo/ui";
+
+import { FieldList } from "~/components/field-list";
+import { ListItem } from "~/components/list-item";
+import { NativeHost } from "~/components/native-host";
+import { OptimisticSwitch } from "~/components/optimistic-switch";
+import { TextInput } from "~/components/text-input";
+import { useSpaceRoleActions } from "~/features/messaging/space-roles";
+import { useSpaceRoles } from "~/features/messaging/spaces";
+import {
+  EVERYONE,
+  PERMISSION_LABELS,
+} from "~/features/spaces/permission-labels";
+import { SpaceSubpage } from "~/features/spaces/space-subpage";
+import { nativeColors } from "~/lib/colors";
+
+/** A failed change rolls its switch back, and says so. */
+function reported<T>(change: Promise<T>) {
+  return change.catch((error: unknown) => {
+    Alert.alert("Couldn't Change Role", "Try again in a moment.");
+    throw error;
+  });
+}
+
+/**
+ * One role: its name, the Administrator switch (every permission, later
+ * ones too), its permissions, and Delete. For Everyone, only the
+ * permissions everyone in the space has.
+ */
+export default function RoleScreen() {
+  const { roleId } = useLocalSearchParams<{ roleId: string }>();
+  const roles = useRoleList();
+  const role = roles.find((item) => item.roleId === roleId);
+  const title = roleId === EVERYONE ? "Everyone" : (role?.name ?? "");
+  return (
+    <SpaceSubpage title={title}>
+      {(space) =>
+        roleId === EVERYONE ? (
+          <Everyone space={space} />
+        ) : (
+          <Role roleId={roleId} space={space} />
+        )
+      }
+    </SpaceSubpage>
+  );
+}
+
+function useRoleList() {
+  const { spaceId } = useLocalSearchParams<{ spaceId: string }>();
+  return useSpaceRoles(spaceId);
+}
+
+function Everyone({ space }: { space: Space }) {
+  const { setEveryone } = useSpaceRoleActions();
+  const granted = space.everyonePermissions ?? DEFAULT_EVERYONE_PERMISSIONS;
+  return (
+    <NativeHost style={{ flex: 1 }}>
+      <FieldList clearsTabBar>
+        <PermissionSwitches
+          has={(permission) => granted.includes(permission)}
+          onChange={(permission, on) =>
+            reported(
+              setEveryone.mutateAsync({
+                permissions: toggle(granted, permission, on),
+                spaceId: space.spaceId,
+              }),
+            )
+          }
+        />
+      </FieldList>
+    </NativeHost>
+  );
+}
+
+/** `permissions` with `permission` turned on or off, in their order. */
+function toggle(
+  permissions: readonly string[],
+  permission: SpacePermission,
+  on: boolean,
+) {
+  return SPACE_PERMISSIONS.filter((item) =>
+    item === permission ? on : permissions.includes(item),
+  );
+}
+
+function PermissionSwitches({
+  has,
+  onChange,
+}: {
+  has: (permission: SpacePermission) => boolean;
+  onChange: (permission: SpacePermission, on: boolean) => Promise<unknown>;
+}) {
+  return (
+    <FieldGroup.Section title="Permissions">
+      {SPACE_PERMISSIONS.map((permission) => (
+        <OptimisticSwitch
+          key={permission}
+          label={PERMISSION_LABELS[permission]}
+          value={has(permission)}
+          onChange={(on) => onChange(permission, on)}
+        />
+      ))}
+    </FieldGroup.Section>
+  );
+}
+
+function Role({ roleId, space }: { roleId: string; space: Space }) {
+  const router = useRouter();
+  const roles = useSpaceRoles(space.spaceId);
+  const role = roles.find((item) => item.roleId === roleId);
+  const { deleteRole, updateRole } = useSpaceRoleActions();
+  // The name as typed, saved when the field is left or submitted.
+  const typed = useRef<string>(undefined);
+  if (role === undefined) return null;
+  const { admin } = role;
+
+  function rename() {
+    const name = typed.current?.trim() ?? "";
+    if (name.length === 0 || name === role?.name) return;
+    void updateRole
+      .mutateAsync({ name, roleId })
+      .catch(() =>
+        Alert.alert("Couldn't Rename Role", "Try again in a moment."),
+      );
+  }
+
+  function confirmDelete(current: SpaceRoleInfo) {
+    Alert.alert(`Delete ${current.name}?`, undefined, [
+      { style: "cancel", text: "Cancel" },
+      {
+        onPress: () => {
+          void deleteRole
+            .mutateAsync({ roleId })
+            .catch(() =>
+              Alert.alert("Couldn't Delete Role", "Try again in a moment."),
+            );
+          router.back();
+        },
+        style: "destructive",
+        text: "Delete",
+      },
+    ]);
+  }
+
+  return (
+    <NativeHost style={{ flex: 1 }}>
+      <FieldList clearsTabBar>
+        <FieldGroup.Section title="Name">
+          <TextInput
+            defaultValue={role.name}
+            placeholder="Role Name"
+            onChangeText={(text) => {
+              typed.current = text;
+            }}
+            onBlur={rename}
+            onSubmitEditing={rename}
+          />
+        </FieldGroup.Section>
+        <FieldGroup.Section>
+          <OptimisticSwitch
+            label="Administrator"
+            value={admin}
+            onChange={(on) =>
+              reported(
+                updateRole.mutateAsync({
+                  admin: on,
+                  permissions: on ? [...SPACE_PERMISSIONS] : [],
+                  roleId,
+                }),
+              )
+            }
+          />
+        </FieldGroup.Section>
+        <PermissionSwitches
+          has={(permission) => admin || role.permissions.includes(permission)}
+          onChange={(permission, on) =>
+            reported(
+              updateRole.mutateAsync({
+                // Turning one off takes the role off Administrator.
+                ...(admin && !on ? { admin: false } : {}),
+                permissions: toggle(
+                  admin ? SPACE_PERMISSIONS : role.permissions,
+                  permission,
+                  on,
+                ),
+                roleId,
+              }),
+            )
+          }
+        />
+        <FieldGroup.Section>
+          <ListItem onPress={() => confirmDelete(role)}>
+            <Text textStyle={{ color: nativeColors.destructive }}>
+              Delete Role
+            </Text>
+          </ListItem>
+        </FieldGroup.Section>
+      </FieldList>
+    </NativeHost>
+  );
+}
