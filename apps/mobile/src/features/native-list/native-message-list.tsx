@@ -130,7 +130,7 @@ function useRows({
   const now = useToday();
   const built = newestFirst(messages, context.layout, thread, {
     notices,
-    unreadFrom: unread?.from,
+    unreadFrom: unread?.drawn === true ? unread.from : undefined,
   });
   const byId = new Map<string, Message>();
   for (const row of built) {

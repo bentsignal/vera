@@ -66,13 +66,18 @@ export interface MessageListProps {
 
 /** "New messages" over the oldest message you hadn't read on opening. */
 export interface UnreadDivider {
-  /** The message it goes over, once it's loaded. */
+  /** The oldest message you hadn't read, once it's loaded. */
   from: string | undefined;
+  /**
+   * Whether the list draws "New messages" over `from`: not when all of
+   * them were on screen as it opened.
+   */
+  drawn: boolean;
   /** Scrolls to it, now or as soon as it's in the list. */
   reveal: boolean;
   /**
-   * What's on screen changed: `seen` says whether that's the divider, or
-   * anything older.
+   * What's on screen changed: `seen` says whether that's the divider (or
+   * `from`), or anything older.
    */
   onShown: (seen: boolean) => void;
 }
