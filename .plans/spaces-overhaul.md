@@ -1,7 +1,7 @@
 # Spaces overhaul
 
-Status: plan. Shawn answered the open questions on 2026-12-18 (folded in
-below); waiting for his OK to build.
+Status: plan. Shawn's answers from 2026-12-18 and 2026-12-20 are folded in below;
+waiting for his OK on #177 before building.
 
 Shawn's view: spaces feel like a placeholder. A space's page lists
 everything it knows at once, so nobody goes there. This push gives spaces
@@ -171,9 +171,8 @@ compatible. No `BREAKING_VERSION` raise is expected in any PR.
 - An older app offers Create Invite Link and invites to every member.
   If the owner turned invites off, the server refuses, and the app shows
   its existing "Couldn't Create Link" alert.
-- A channel an older app makes has no new-member settings, so it starts
-  hidden from new members' Inboxes and muted, like any channel that
-  hasn't chosen (see "Channel defaults").
+- A channel an older app makes starts hidden from new members' Inboxes
+  and muted, as every new channel does (see "Channel defaults").
 - Photos, banners and pinned channels: older apps don't show them.
 
 **A newer app on an older server** (any host that hasn't updated, or the
@@ -314,14 +313,23 @@ Each channel has two settings for new members:
 
 - **Show in Inbox** (`joinShowsInInbox`): **at most three channels** in a
   space. The server refuses a fourth (`TOO_MANY_INBOX_CHANNELS`); the app
-  says to turn one off first. A new space has #general on.
+  says to turn one off first. The limit is a start: easier to lift later
+  if people complain than to add once spaces rely on more.
 - **Start Muted** (`joinMuted`): any number. Muted means Nothing (`none`),
   as everywhere in Vera.
 
-A channel that hasn't chosen (every channel today, and any an older app
-makes) starts hidden and muted, except the space's first channel by
-position, which shows and isn't muted. New channels from the updated app
-start hidden and muted until a manager changes them.
+**Every channel that exists today is grandfathered**: it keeps showing in
+new members' Inboxes, unmuted, as now (absent settings mean shown and
+unmuted). Grandfathered channels count toward the three, so a space with
+more can't turn on another until it's under three, but nothing it has is
+turned off.
+
+**New channels start out of the Inbox and muted.** The new-channel screen
+shows both switches plainly, so whoever creates it can turn Show in Inbox
+on right there (within the three). `createChannel` stores both settings
+on every new channel, so one from an older app (which can't send them)
+starts hidden and muted too; a manager can change it from the updated
+app. A new space's #general shows and isn't muted.
 
 - **They apply when someone joins.** The join job (`inboxMembers.join`)
   already writes one Inbox row per channel for the new member; it now
@@ -330,11 +338,11 @@ start hidden and muted until a manager changes them.
   exactly the rows the member would have written by changing those
   settings themselves, so every app, older ones included, shows them
   correctly and the member can change them any time.
-- **A new channel** applies its defaults to everyone in the space at the
+- **A new channel** applies its settings to everyone in the space at the
   time (the channel is new to them too); the batch job that lists it in
   their Inboxes (`addChannel`) writes them.
-- **Changing a default changes nobody's settings.** It only changes what
-  later joiners start with. Nothing reads the default after the join.
+- **Changing a setting changes nobody's own settings.** It only changes
+  what later joiners start with. Nothing reads it after the join.
 - A channel's own setting wins over the member's space-wide level, so a
   default-muted channel stays muted if the member later sets the whole
   space to All. That matches how a channel muted by hand behaves today.
@@ -375,7 +383,9 @@ exist on the server; after 2, the page is reorganized; and so on.
 
 - Start Muted means Nothing (`none`).
 - Only a few channels reach a new member's Inbox: at most three per
-  space. Members add others themselves.
+  space, for now. Members add others themselves. Today's channels are
+  grandfathered (still shown, unmuted); new channels start hidden and
+  muted, with Show in Inbox easy to turn on when creating one.
 - Several roles per member, under an Everyone section, as in Discord.
 - New spaces start with an empty Admin role. Its Administrator switch
   turns every other permission on or off, so no switch shows something
