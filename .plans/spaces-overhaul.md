@@ -246,7 +246,8 @@ and Delete for managers.
 
 ### Channel settings (managers)
 
-Reached from the channel's menu or its info screen. Name, photo, Pin to
+Reached from the channel's menu (not the info screen: that's outside the
+Home stack, so it would jump tabs). Name, photo, Pin to
 Space Page, and **For New Members**: Show in Inbox (at most three
 channels; see below) and Start Muted. The new-channel screen has the same
 toggles, starting at hidden and muted.
@@ -278,6 +279,12 @@ Everyone at the top, then the roles in order. Tapping one opens its name,
 the Administrator switch, its permissions as switches, and (for a role)
 its members with Add. New Role in the header. Drag to reorder roles you
 rank above.
+
+As built in #405: a role's page has its name, Administrator, and
+permissions; members get roles from their own Roles page (tap them in
+Members). Listing a role's members and dragging to reorder are left for
+later; the server already supports reordering (`updateSpaceRole`'s
+`position`).
 
 ### Space Settings
 
