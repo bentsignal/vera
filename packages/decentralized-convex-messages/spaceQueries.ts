@@ -5,6 +5,7 @@ import { chosenAlerts } from "./alertChoice.ts";
 import { unreadCount } from "./chatMessages.ts";
 import { getMember, getSpace, getSpaceMember } from "./model.ts";
 import {
+  MAX_PINNED_CHANNELS,
   MAX_SPACES_LISTED,
   SPACE_PAGE_SIZE,
   SPACE_PERMISSIONS,
@@ -59,6 +60,7 @@ async function channelRow(
     conversationId: conversation.conversationId,
     muted: chosen === "none",
     name: conversation.name ?? "",
+    ...(conversation.pinned === true ? { pinned: true } : {}),
     position: conversation.position ?? 0,
     showInInbox: member?.hiddenFromInbox !== true,
     unreadCount: await unreadCount(
@@ -117,6 +119,60 @@ async function channelPage(
   };
 }
 
+/** The channels pinned to a space's page, by position. */
+async function pinnedChannels(ctx: QueryCtx, self: Doc<"spaceMembers">) {
+  const pinned = await ctx.db
+    .query("conversations")
+    .withIndex("by_space_pinned", (index) =>
+      index.eq("spaceId", self.spaceId).eq("pinned", true),
+    )
+    .take(MAX_PINNED_CHANNELS);
+  return Promise.all(
+    pinned.map((conversation) => channelRow(ctx, conversation, self)),
+  );
+}
+
+/** A search, trimmed; undefined when there's nothing to search for. */
+function searchText(search: string | undefined) {
+  const text = search?.trim() ?? "";
+  return text.length === 0 ? undefined : text;
+}
+
+/** A space's channels whose names match `text`, best first. */
+async function searchChannels(
+  ctx: QueryCtx,
+  self: Doc<"spaceMembers">,
+  text: string,
+) {
+  const found = await ctx.db
+    .query("conversations")
+    .withSearchIndex("search_name", (search) =>
+      search.search("name", text).eq("spaceId", self.spaceId),
+    )
+    .take(SPACE_PAGE_SIZE);
+  return {
+    channels: await Promise.all(
+      found.map((conversation) => channelRow(ctx, conversation, self)),
+    ),
+    next: null,
+  };
+}
+
+/** A space's members whose addresses match `text`, best first. */
+async function searchMembers(ctx: QueryCtx, spaceId: string, text: string) {
+  const found = await ctx.db
+    .query("spaceMembers")
+    .withSearchIndex("search_account", (search) =>
+      search.search("accountId", text).eq("spaceId", spaceId),
+    )
+    .take(SPACE_PAGE_SIZE);
+  return { members: found.map(toMember), next: null };
+}
+
+function toMember({ accountId, role, roleIds }: Doc<"spaceMembers">) {
+  return { accountId, role, ...(roleIds === undefined ? {} : { roleIds }) };
+}
+
 /** A page of a space's members by address, after `after`. */
 async function memberPage(
   ctx: QueryCtx,
@@ -131,11 +187,7 @@ async function memberPage(
       return after === undefined ? scoped : scoped.gt("accountId", after);
     })
     .take(size + 1);
-  const members = found.slice(0, size).map(({ accountId, role, roleIds }) => ({
-    accountId,
-    role,
-    ...(roleIds === undefined ? {} : { roleIds }),
-  }));
+  const members = found.slice(0, size).map(toMember);
   return {
     members,
     next: found.length > size ? (members.at(-1)?.accountId ?? null) : null,
@@ -146,21 +198,27 @@ async function memberPage(
 export async function spaceMembers(
   ctx: QueryCtx,
   self: string,
-  args: { after?: string; spaceId: string },
+  args: { after?: string; search?: string; spaceId: string },
 ) {
   if ((await getSpaceMember(ctx, args.spaceId, self)) === null) return null;
-  return memberPage(ctx, args.spaceId, args.after, SPACE_PAGE_SIZE);
+  const text = searchText(args.search);
+  return text === undefined
+    ? memberPage(ctx, args.spaceId, args.after, SPACE_PAGE_SIZE)
+    : searchMembers(ctx, args.spaceId, text);
 }
 
 /** The next page of a space's channels (see `spaceChannels`). */
 export async function spaceChannels(
   ctx: QueryCtx,
   self: string,
-  args: { after?: number; spaceId: string },
+  args: { after?: number; search?: string; spaceId: string },
 ) {
   const member = await getSpaceMember(ctx, args.spaceId, self);
   if (member === null) return null;
-  return channelPage(ctx, member, args.after, SPACE_PAGE_SIZE);
+  const text = searchText(args.search);
+  return text === undefined
+    ? channelPage(ctx, member, args.after, SPACE_PAGE_SIZE)
+    : searchChannels(ctx, member, text);
 }
 
 /**
@@ -175,18 +233,20 @@ export async function toSpace(
 ): Promise<Space | null> {
   const self = await getSpaceMember(ctx, space.spaceId, accountId);
   if (self === null) return null;
-  const [members, invites, channels, settings, roles] = await Promise.all([
-    memberPage(ctx, space.spaceId, undefined, size),
-    ctx.db
-      .query("spaceInvites")
-      .withIndex("by_space_account", (index) =>
-        index.eq("spaceId", space.spaceId),
-      )
-      .take(size + 1),
-    channelPage(ctx, self, undefined, size),
-    notificationSettings(ctx, accountId),
-    spaceRoles(ctx, space.spaceId),
-  ]);
+  const [members, invites, channels, settings, roles, pinned] =
+    await Promise.all([
+      memberPage(ctx, space.spaceId, undefined, size),
+      ctx.db
+        .query("spaceInvites")
+        .withIndex("by_space_account", (index) =>
+          index.eq("spaceId", space.spaceId),
+        )
+        .take(size + 1),
+      channelPage(ctx, self, undefined, size),
+      notificationSettings(ctx, accountId),
+      spaceRoles(ctx, space.spaceId),
+      pinnedChannels(ctx, self),
+    ]);
   const alerts = chosenAlerts(self) ?? settings.channelAlerts;
   const access = memberAccess(space, self, roles);
   return {
@@ -201,6 +261,7 @@ export async function toSpace(
     ...(members.next === null ? {} : { moreMembers: true }),
     muted: alerts === "none",
     name: space.name,
+    pinnedChannels: pinned,
     permissions: SPACE_PERMISSIONS.filter((permission) =>
       access.permissions.has(permission),
     ),

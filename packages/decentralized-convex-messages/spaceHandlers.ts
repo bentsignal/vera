@@ -7,8 +7,10 @@ import * as invites from "./invites.ts";
 import { requireAccountId } from "./model.ts";
 import * as spaceQueries from "./spaceQueries.ts";
 import * as roles from "./spaceRoles.ts";
+import * as spaces from "./spaces.ts";
 
-// The dispatcher's handlers for reading spaces and changing their roles.
+// The dispatcher's handlers for reading spaces, changing their roles, and
+// pinning their channels.
 
 type Operations = (typeof messagesProtocol)["mutations"] &
   (typeof messagesProtocol)["queries"];
@@ -21,6 +23,8 @@ export const spaceMutationHandlers = {
     ctx: MutationCtx,
     { args, identity }: Request<"createSpaceRole">,
   ) => roles.createSpaceRole(ctx, requireAccountId(identity), args),
+  pinChannel: (ctx: MutationCtx, { args, identity }: Request<"pinChannel">) =>
+    spaces.pinChannel(ctx, requireAccountId(identity), args),
   deleteSpaceRole: (
     ctx: MutationCtx,
     { args, identity }: Request<"deleteSpaceRole">,

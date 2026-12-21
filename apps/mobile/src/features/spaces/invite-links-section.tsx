@@ -1,4 +1,5 @@
 import type { Space, SpaceInviteLink } from "@decentralized-convex/messages";
+import { useRef } from "react";
 import { Alert } from "react-native";
 import { useRouter } from "expo-router";
 import { FieldGroup, Text } from "@expo/ui";
@@ -21,10 +22,46 @@ const LINK_ICON = { android: "link", ios: "link" } as const;
 
 /**
  * The space's live invite links (everyone's with `manageInvites`, else
- * your own), under a row that makes one for anyone who may `invite`.
+ * your own), under a row that makes one for anyone who may `invite`
+ * (the Invite Links page).
  * Tapping a link opens it to copy, share, change how long it lasts, or
  * delete it.
  */
+/**
+ * Making an invite link: it's made right away (lasting a week until
+ * changed) and opened to share. Waits for the server, which alone makes
+ * the link's code.
+ */
+export function useCreateInviteLink(spaceId: string) {
+  const router = useRouter();
+  const { address: account } = useAccount();
+  const { createInviteLink } = useSpaceActions();
+  // One link per tap, however fast the taps come.
+  const making = useRef(false);
+  return () => {
+    if (making.current) return;
+    making.current = true;
+    const { ms } =
+      EXPIRATIONS.find((choice) => choice.value === DEFAULT_EXPIRATION) ??
+      EXPIRATIONS[0];
+    createInviteLink.mutate(
+      { expiresIn: ms, spaceId },
+      {
+        onError: () =>
+          Alert.alert("Couldn't Create Link", "Try again in a moment."),
+        onSettled: () => {
+          making.current = false;
+        },
+        onSuccess: (link) =>
+          router.push({
+            params: { account, code: link.code, spaceId },
+            pathname: "/invite-link",
+          }),
+      },
+    );
+  };
+}
+
 export function InviteLinksSection({
   links,
   space,
@@ -34,7 +71,7 @@ export function InviteLinksSection({
 }) {
   const router = useRouter();
   const { address: account } = useAccount();
-  const { createInviteLink } = useSpaceActions();
+  const create = useCreateInviteLink(space.spaceId);
   const profileOf = useProfiles(links.map((link) => link.createdBy));
 
   function open(code: string) {
@@ -44,25 +81,10 @@ export function InviteLinksSection({
     });
   }
 
-  /** Makes a link right away (it lasts a week until changed) and opens it. */
-  function create() {
-    const { ms } =
-      EXPIRATIONS.find((choice) => choice.value === DEFAULT_EXPIRATION) ??
-      EXPIRATIONS[0];
-    createInviteLink.mutate(
-      { expiresIn: ms, spaceId: space.spaceId },
-      {
-        onError: () =>
-          Alert.alert("Couldn't Create Link", "Try again in a moment."),
-        onSuccess: (link) => open(link.code),
-      },
-    );
-  }
-
   const invites = can(space, "invite");
   if (!invites && links.length === 0) return null;
   return (
-    <FieldGroup.Section title="Invite Links">
+    <FieldGroup.Section>
       {invites && (
         <ListItem
           leading={
@@ -72,9 +94,7 @@ export function InviteLinksSection({
               tintColorClassName="accent-accent"
             />
           }
-          onPress={() => {
-            if (!createInviteLink.isPending) create();
-          }}
+          onPress={create}
         >
           Create Invite Link
         </ListItem>

@@ -81,7 +81,6 @@ function NewSpacePeople({ name }: { name: string }) {
           <PeoplePicker
             search={search}
             selected={members}
-            footer="Invite people now, or later from the space. They join once they accept."
             onPress={toggle}
           />
         </FieldList>

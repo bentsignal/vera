@@ -199,22 +199,23 @@ export function createSpace(self: string) {
     const { generalChannelId, spaceId } = args;
     if (spaceId === undefined || generalChannelId === undefined) return;
     const name = args.name.trim();
+    const general = {
+      conversationId: generalChannelId,
+      name: "general",
+      pinned: true,
+      position: 0,
+      showInInbox: true,
+      unreadCount: 0,
+    };
     const space = {
-      channels: [
-        {
-          conversationId: generalChannelId,
-          name: "general",
-          position: 0,
-          showInInbox: true,
-          unreadCount: 0,
-        },
-      ],
+      channels: [general],
       invited: [],
       joinedAt: Date.now(),
       everyonePermissions: [...DEFAULT_EVERYONE_PERMISSIONS],
       members: [{ accountId: self, role: "owner" }],
       name,
       permissions: [...SPACE_PERMISSIONS],
+      pinnedChannels: [general],
       role: "owner",
       spaceId,
       unreadCount: 0,

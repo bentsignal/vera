@@ -81,7 +81,6 @@ function InviteToSpace({ spaceId }: { spaceId: string }) {
           <PeoplePicker
             search={search}
             selected={members}
-            footer="They join once they accept."
             onPress={toggle}
           />
         </FieldList>
@@ -127,7 +126,6 @@ function AddToGroup({ conversationId }: { conversationId: string }) {
           <PeoplePicker
             search={search}
             selected={members}
-            footer="They'll see the group's earlier messages too."
             onPress={toggle}
           />
         </FieldList>

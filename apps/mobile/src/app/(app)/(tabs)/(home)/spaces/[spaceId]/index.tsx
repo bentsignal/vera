@@ -3,7 +3,7 @@ import { useState } from "react";
 import { Alert } from "react-native";
 import Animated, { FadeIn } from "react-native-reanimated";
 import { Stack, useLocalSearchParams, useRouter } from "expo-router";
-import { FieldGroup, Text } from "@expo/ui";
+import { Button, FieldGroup, Text } from "@expo/ui";
 
 import { FieldList } from "~/components/field-list";
 import { ListItem } from "~/components/list-item";
@@ -12,18 +12,19 @@ import { NavigationRow } from "~/components/navigation-row";
 import { addsToSpaceEmoji } from "~/features/emoji-picker/custom-emoji";
 import { useCustomEmoji } from "~/features/emoji-picker/use-custom-emoji";
 import { AccountScope, useAccount } from "~/features/messaging/account";
+import { ALERT_CHOICES, spaceAlerts } from "~/features/messaging/alerts";
 import {
+  memberCount,
   useSpace,
   useSpaceActions,
   useSpaceInviteLinks,
 } from "~/features/messaging/spaces";
-import { AlertsSection } from "~/features/spaces/alerts-section";
-import { ChannelsSection } from "~/features/spaces/channels-section";
-import { InviteLinksSection } from "~/features/spaces/invite-links-section";
-import { MembersSection } from "~/features/spaces/members-section";
+import { ChannelRows, pinnedChannels } from "~/features/spaces/channel-rows";
+import { useCreateInviteLink } from "~/features/spaces/invite-links-section";
 import { can } from "~/features/spaces/permissions";
 import { markLeaving } from "~/features/spaces/removal";
 import { nativeColors } from "~/lib/colors";
+import { fillWidth, plainRow, prominentButton } from "~/lib/ui-modifiers";
 
 export default function SpaceScreen() {
   const { account, name, spaceId } = useLocalSearchParams<{
@@ -95,11 +96,11 @@ function Space({ name, spaceId }: { name?: string; spaceId: string }) {
       <Animated.View entering={FadeIn.duration(220)} style={{ flex: 1 }}>
         <NativeHost style={{ flex: 1 }}>
           <FieldList clearsTabBar>
-            <ChannelsSection space={space} />
-            <AlertsSection space={space} />
-            <MembersSection space={space} />
-            <InviteLinksSection links={links.links} space={space} />
-            <EmojiSection space={space} />
+            {can(space, "invite") && <CreateInvite spaceId={spaceId} />}
+            <FieldGroup.Section>
+              <ChannelRows channels={pinnedChannels(space)} space={space} />
+            </FieldGroup.Section>
+            <PageRows links={links.links.length} space={space} />
             {space.role !== "owner" && (
               <FieldGroup.Section>
                 {/* The whole row takes the tap, like Create Invite Link. */}
@@ -117,30 +118,87 @@ function Space({ name, spaceId }: { name?: string; spaceId: string }) {
   );
 }
 
+/** Makes an invite link and opens it to share. */
+function CreateInvite({ spaceId }: { spaceId: string }) {
+  const create = useCreateInviteLink(spaceId);
+  return (
+    <FieldGroup.Section>
+      <Button
+        variant="filled"
+        modifiers={[...prominentButton, ...plainRow]}
+        onPress={create}
+      >
+        <Text
+          modifiers={fillWidth}
+          textStyle={{ fontSize: 17, fontWeight: "600", textAlign: "center" }}
+        >
+          Create Invite
+        </Text>
+      </Button>
+    </FieldGroup.Section>
+  );
+}
+
 /**
- * The space's emoji: members on its host with `addEmoji` add to them, and
- * `manageEmoji` removes them. Members who can't add see them once there
- * are some.
+ * Rows to the space's other pages: Text Channels, Members, Notifications,
+ * Invite Links (for people who can invite or have links), and Emojis
+ * (members on its host with `addEmoji` add to them; others see them once
+ * there are some).
  */
-function EmojiSection({ space }: { space: SpaceInfo }) {
+function PageRows({ links, space }: { links: number; space: SpaceInfo }) {
   const router = useRouter();
-  const { address } = useAccount();
+  const { address: account } = useAccount();
   const { spaceId } = space;
   const emoji = useCustomEmoji(spaceId);
-  const adds = addsToSpaceEmoji(address, spaceId) && can(space, "addEmoji");
-  if (!adds && !emoji?.length) return null;
+  const addsEmoji =
+    addsToSpaceEmoji(account, spaceId) && can(space, "addEmoji");
+  const alerts = ALERT_CHOICES.find(
+    (choice) => choice.value === spaceAlerts(space),
+  );
+  const params = { account, spaceId };
   return (
     <FieldGroup.Section>
       <NavigationRow
-        icon={{ android: "add_reaction", ios: "face.smiling.inverse" }}
-        label="Emojis"
+        icon={{ android: "tag", ios: "number" }}
+        label="Text Channels"
+        value={memberCount(space.channels.length, space.moreChannels === true)}
         onPress={() =>
-          router.push({
-            params: { account: address, spaceId },
-            pathname: "/custom-emoji",
-          })
+          router.push({ params, pathname: "/spaces/[spaceId]/channels" })
         }
       />
+      <NavigationRow
+        icon={{ android: "group", ios: "person.2" }}
+        label="Members"
+        value={memberCount(space.members.length, space.moreMembers === true)}
+        onPress={() =>
+          router.push({ params, pathname: "/spaces/[spaceId]/members" })
+        }
+      />
+      <NavigationRow
+        icon={{ android: "notifications", ios: "bell" }}
+        label="Notifications"
+        value={alerts?.label}
+        onPress={() =>
+          router.push({ params, pathname: "/spaces/[spaceId]/notifications" })
+        }
+      />
+      {(can(space, "invite") || links > 0) && (
+        <NavigationRow
+          icon={{ android: "link", ios: "link" }}
+          label="Invite Links"
+          value={links > 0 ? String(links) : undefined}
+          onPress={() =>
+            router.push({ params, pathname: "/spaces/[spaceId]/invite-links" })
+          }
+        />
+      )}
+      {(addsEmoji || (emoji?.length ?? 0) > 0) && (
+        <NavigationRow
+          icon={{ android: "add_reaction", ios: "face.smiling.inverse" }}
+          label="Emojis"
+          onPress={() => router.push({ params, pathname: "/custom-emoji" })}
+        />
+      )}
     </FieldGroup.Section>
   );
 }

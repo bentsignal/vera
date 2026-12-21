@@ -1,21 +1,24 @@
 import type { SymbolViewProps } from "expo-symbols";
-import { Text } from "@expo/ui";
+import { Row, Text } from "@expo/ui";
 
 import { ListItem } from "~/components/list-item";
 import { SymbolIcon } from "~/components/symbol-icon";
+import { secondaryTextStyle } from "~/lib/colors";
 
 /**
  * A row in a `FieldGroup.Section` that opens another screen: an accent
- * icon, its label, and a chevron.
+ * icon, its label, and a chevron, after its current `value` if it has one.
  */
 export function NavigationRow({
   icon,
   label,
   onPress,
+  value,
 }: {
   icon: SymbolViewProps["name"];
   label: string;
   onPress: () => void;
+  value?: string;
 }) {
   return (
     <ListItem
@@ -23,12 +26,17 @@ export function NavigationRow({
         <SymbolIcon name={icon} size={20} tintColorClassName="accent-accent" />
       }
       trailing={
-        <SymbolIcon
-          name={{ android: "chevron_right", ios: "chevron.right" }}
-          size={14}
-          weight="semibold"
-          tintColorClassName="accent-subtle"
-        />
+        <Row alignment="center" spacing={8}>
+          {value !== undefined && (
+            <Text textStyle={secondaryTextStyle}>{value}</Text>
+          )}
+          <SymbolIcon
+            name={{ android: "chevron_right", ios: "chevron.right" }}
+            size={14}
+            weight="semibold"
+            tintColorClassName="accent-subtle"
+          />
+        </Row>
       }
       onPress={onPress}
     >

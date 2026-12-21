@@ -23,6 +23,7 @@ import {
 } from "./model.ts";
 import { channelName } from "./naming.ts";
 import { clearOnJoin } from "./pendingInvites.ts";
+import { MAX_PINNED_CHANNELS } from "./protocol.ts";
 import { forgetBadge } from "./pushBadges.ts";
 import {
   memberAccess,
@@ -56,8 +57,8 @@ async function requireChannelManager(
 }
 
 /**
- * Creates a space owned by the caller, with a #general channel and an
- * Admin role nobody has yet.
+ * Creates a space owned by the caller, with a #general channel pinned to
+ * its page and an Admin role nobody has yet.
  */
 export async function createSpace(
   ctx: MutationCtx,
@@ -86,6 +87,7 @@ export async function createSpace(
     createdBy: self,
     kind: "channel",
     name: "general",
+    pinned: true,
     position: 0,
     spaceId,
     updatedAt: Date.now(),
@@ -223,6 +225,27 @@ export async function renameChannel(
 ) {
   const channel = await requireChannelManager(ctx, args.conversationId, self);
   await ctx.db.patch(channel._id, { name: normalizeChannelName(args.name) });
+  return null;
+}
+
+/** Pins a channel to its space's page, up to `MAX_PINNED_CHANNELS`. */
+export async function pinChannel(
+  ctx: MutationCtx,
+  self: string,
+  args: Args<"pinChannel">,
+) {
+  const channel = await requireChannelManager(ctx, args.conversationId, self);
+  if ((channel.pinned === true) === args.pinned) return null;
+  if (args.pinned) {
+    const pinned = await ctx.db
+      .query("conversations")
+      .withIndex("by_space_pinned", (index) =>
+        index.eq("spaceId", channel.spaceId).eq("pinned", true),
+      )
+      .take(MAX_PINNED_CHANNELS);
+    if (pinned.length >= MAX_PINNED_CHANNELS) fail("TOO_MANY_PINNED");
+  }
+  await ctx.db.patch(channel._id, { pinned: args.pinned ? true : undefined });
   return null;
 }
 

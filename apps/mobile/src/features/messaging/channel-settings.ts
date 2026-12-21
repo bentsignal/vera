@@ -1,8 +1,4 @@
-import type {
-  AlertLevel,
-  Channel,
-  Conversation,
-} from "@decentralized-convex/messages";
+import type { AlertLevel, Conversation } from "@decentralized-convex/messages";
 import type { PdsOptimisticLocalStore } from "@decentralized-convex/tanstack-query";
 import { useMutation } from "@tanstack/react-query";
 import { channelName } from "@decentralized-convex/messages";
@@ -11,41 +7,14 @@ import { pds } from "@vera/backend/pds";
 
 import { useAccount } from "./account";
 import { removeFromInboxLists } from "./inbox-rows";
+import { showPin, updateChannel } from "./channel-cache";
 import { updateSpace } from "./space-cache";
 
-// A channel's own settings (Show in Inbox, its alerts, its name, deleting
-// it) and a space's alerts, each shown the moment it's changed.
+// A channel's own settings (Show in Inbox, its alerts, its name, pinning
+// it to its space's page, deleting it) and a space's alerts, each shown
+// the moment it's changed.
 
 type Store = PdsOptimisticLocalStore;
-
-/** Changes a channel in every loaded space that lists it. */
-function updateChannel(
-  store: Store,
-  conversationId: string,
-  change: (channel: Channel) => Channel | null,
-) {
-  const spaceIds = new Set([
-    ...store.getAllQueries(pds.messages.space).map(({ args }) => args.spaceId),
-    ...store
-      .getAllQueries(pds.messages.spaces)
-      .flatMap(({ value }) => value ?? [])
-      .map(({ spaceId }) => spaceId),
-  ]);
-  for (const spaceId of spaceIds) {
-    updateSpace(store, spaceId, (space) =>
-      space.channels.some((item) => item.conversationId === conversationId)
-        ? {
-            ...space,
-            channels: space.channels.flatMap((item) => {
-              if (item.conversationId !== conversationId) return [item];
-              const changed = change(item);
-              return changed === null ? [] : [changed];
-            }),
-          }
-        : space,
-    );
-  }
-}
 
 /** Changes a conversation in every loaded inbox and on its own. */
 function updateConversation(
@@ -156,6 +125,13 @@ export function useChannelSettings() {
       pdsMutation({
         mutation: pds.messages.deleteChannel,
         optimisticUpdate: showDelete,
+        session,
+      }),
+    ),
+    pinChannel: useMutation(
+      pdsMutation({
+        mutation: pds.messages.pinChannel,
+        optimisticUpdate: showPin,
         session,
       }),
     ),

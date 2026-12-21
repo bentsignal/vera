@@ -1,5 +1,6 @@
 import type { Channel, Space } from "@decentralized-convex/messages";
 import { Alert } from "react-native";
+import { MAX_PINNED_CHANNELS } from "@decentralized-convex/messages";
 
 import type { RowAction } from "~/features/inbox/row-actions";
 import type { useChannelSettings } from "~/features/messaging/channel-settings";
@@ -10,8 +11,8 @@ type Settings = ReturnType<typeof useChannelSettings>;
 
 /**
  * A channel's long-press menu in its space: Show in Inbox, its alerts (the
- * two levels it isn't at), and with `manageChannels` Rename and Delete. Each shows
- * its change right away.
+ * two levels it isn't at), and with `manageChannels` Pin to Space Page,
+ * Rename, and Delete. Each shows its change right away.
  */
 export function channelMenuActions({
   channel,
@@ -45,6 +46,30 @@ export function channelMenuActions({
         .mutateAsync({ alerts: level, conversationId })
         .catch(() => Alert.alert("Couldn't Change Alerts", "Try again.")),
   ) satisfies RowAction[];
+  const pinned = channel.pinned === true;
+  const pin = {
+    key: "pin",
+    label: pinned ? "Unpin from Space Page" : "Pin to Space Page",
+    icon: pinned
+      ? { android: "keep_off", ios: "pin.slash" }
+      : { android: "push_pin", ios: "pin" },
+    tone: "gray",
+    onPress: () => {
+      if (
+        !pinned &&
+        (space.pinnedChannels ?? []).length >= MAX_PINNED_CHANNELS
+      ) {
+        Alert.alert(
+          "Can't Pin Channel",
+          `A space pins up to ${MAX_PINNED_CHANNELS} channels.`,
+        );
+        return;
+      }
+      void settings.pinChannel
+        .mutateAsync({ conversationId, pinned: !pinned })
+        .catch(() => Alert.alert("Couldn't Change Channel", "Try again."));
+    },
+  } satisfies RowAction;
   const rename = {
     key: "rename",
     label: "Rename",
@@ -80,7 +105,7 @@ export function channelMenuActions({
   return [
     inbox,
     ...alerts,
-    ...(manages ? [rename] : []),
+    ...(manages ? [pin, rename] : []),
     // A space keeps at least one channel.
     ...(manages && space.channels.length > 1 ? [remove] : []),
   ];

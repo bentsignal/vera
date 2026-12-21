@@ -17,6 +17,7 @@ import {
   said,
   spaceRole,
 } from "./protocol.ts";
+import { spaceTables } from "./spaceTables.ts";
 
 export default defineSchema({
   // Accounts the host answers people with, which anyone can @mention into
@@ -32,6 +33,8 @@ export default defineSchema({
     changedAt: v.optional(v.number()),
     kind: conversationKind,
     name: v.optional(v.string()),
+    // A channel pinned to its space's page.
+    pinned: v.optional(v.boolean()),
     position: v.optional(v.number()),
     spaceId: v.optional(v.string()),
     // When it was created, renamed, or last messaged before messages
@@ -41,7 +44,12 @@ export default defineSchema({
   })
     .index("by_conversation", ["conversationId"])
     .index("by_space", ["spaceId"])
-    .index("by_space_position", ["spaceId", "position"]),
+    .index("by_space_pinned", ["spaceId", "pinned", "position"])
+    .index("by_space_position", ["spaceId", "position"])
+    .searchIndex("search_name", {
+      filterFields: ["spaceId"],
+      searchField: "name",
+    }),
   // When a conversation's reactions, edits, or deletions last changed it
   // (see `markChanged`), apart from the conversation itself, which every
   // query reads to check access and which a busy conversation would
@@ -302,66 +310,6 @@ export default defineSchema({
   })
     .index("by_account_key", ["accountId", "key", "seenAt"])
     .index("by_account_seen", ["accountId", "seenAt"]),
-  spaces: defineTable({
-    createdBy: v.string(),
-    // What Everyone may (`SPACE_PERMISSIONS`); absent is
-    // `DEFAULT_EVERYONE_PERMISSIONS`.
-    everyonePermissions: v.optional(v.array(v.string())),
-    name: v.string(),
-    spaceId: v.string(),
-  }).index("by_space", ["spaceId"]),
-  // A space's roles, in rank order (`position` 0 ranks highest; kept
-  // 0, 1, 2… by every change). See `spaceRoleInfo`.
-  spaceRoles: defineTable({
-    admin: v.optional(v.boolean()),
-    name: v.string(),
-    permissions: v.array(v.string()),
-    position: v.number(),
-    roleId: v.string(),
-    spaceId: v.string(),
-  })
-    .index("by_role", ["roleId"])
-    .index("by_space_position", ["spaceId", "position"]),
-  spaceMembers: defineTable({
-    accountId: v.string(),
-    // The account's choice of alerts for the space's channels (see
-    // members); absent follows its channels default.
-    alerts: v.optional(alertLevel),
-    // When the space's alerts were last turned back on (see members).
-    alertsSince: v.optional(v.number()),
-    // Alerts hidden for every channel in the space.
-    muted: v.optional(v.boolean()),
-    role: spaceRole,
-    // Their roles (`spaceRoles`); a deleted role's ID is ignored until a
-    // job takes it off (spaceRoles.ts).
-    roleIds: v.optional(v.array(v.string())),
-    spaceId: v.string(),
-  })
-    .index("by_account", ["accountId"])
-    .index("by_space_account", ["spaceId", "accountId"]),
-  // People invited to a space who haven't accepted or declined yet.
-  spaceInvites: defineTable({
-    accountId: v.string(),
-    invitedBy: v.string(),
-    spaceId: v.string(),
-  })
-    .index("by_account", ["accountId"])
-    .index("by_space_account", ["spaceId", "accountId"]),
-  // Links into a space; `expiresAt` is absent on ones that never expire.
-  spaceInviteLinks: defineTable({
-    code: v.string(),
-    createdBy: v.string(),
-    expiresAt: v.optional(v.number()),
-    spaceId: v.string(),
-  })
-    .index("by_code", ["code"])
-    .index("by_space", ["spaceId"]),
-  // People an owner removed from a space: invite links made before the
-  // row was created don't let them back in (spaceRemovals.ts).
-  spaceRemovals: defineTable({
-    accountId: v.string(),
-    spaceId: v.string(),
-  }).index("by_space_account", ["spaceId", "accountId"]),
   // Kinds of pushes an account turned off; absent fields are on. Default
   // alerts for groups and channels are `groupAlerts`
   // and `channelAlerts`, or else `none` where `groups` or `channels` is
@@ -384,6 +332,7 @@ export default defineSchema({
     yourName: v.optional(v.boolean()),
   }).index("by_account", ["accountId"]),
   ...emojiTables,
+  ...spaceTables,
   pushTokens: defineTable({
     accountId: v.string(),
     // The kinds of rows the device's Inbox lists, from apps whose Activity

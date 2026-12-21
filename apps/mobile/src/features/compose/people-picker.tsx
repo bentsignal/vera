@@ -131,13 +131,10 @@ function ResultsSection({
 export function PeoplePicker({
   search,
   selected,
-  footer,
   onPress,
 }: {
   search: PeopleSearch;
   selected?: readonly string[];
-  /** A note under the search field. */
-  footer?: string;
   onPress: (address: string) => void;
 }) {
   const field = useRef<TextInputRef>(null);
@@ -172,11 +169,6 @@ export function PeoplePicker({
           keyboardType="email-address"
           onChangeText={search.onChangeText}
         />
-        {footer !== undefined && (
-          <FieldGroup.SectionFooter>
-            <Text>{footer}</Text>
-          </FieldGroup.SectionFooter>
-        )}
       </FieldGroup.Section>
       <PeopleSections key="people">
         {picking && (KEEP_SECTIONS || showsPicked) && (

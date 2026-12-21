@@ -12,11 +12,11 @@ and channel defaults for people who join later.
 
 | Issue                            | In this push                                                                                                                     | PR that says `Fixes` |
 | -------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- | -------------------- |
-| #168 admins who can add channels | Yes: roles with a Manage Channels permission                                                                                     | 3 (roles UI)         |
-| #169 collapse the members list   | Yes: Members becomes its own page                                                                                                | 2 (landing page)     |
-| #237 muted bell too far left     | Yes: the channel row is redone for the Channels page                                                                             | 2 (landing page)     |
+| #168 admins who can add channels | Yes: roles with a Manage Channels permission                                                                                     | #405                 |
+| #169 collapse the members list   | Yes: Members becomes its own page                                                                                                | #405                 |
+| #237 muted bell too far left     | Yes: the channel row is redone for the Channels page                                                                             | #405                 |
 | #262 icons and banners           | Space photo, banner, channel photos: yes. Group chat photos, a personal picture override, personal channel nicknames: no (below) | none; stays open     |
-| #177 big hashtags in the Inbox   | Yes: channels can have photos. Ones without keep today's gray hashtag (Shawn: that's the answer)                                 | 5 (channel photos)   |
+| #177 big hashtags in the Inbox   | Yes: channels can have photos. Ones without keep today's gray hashtag (Shawn: that's the answer)                                 | #405                 |
 | #240 vote to delete a message    | No (below)                                                                                                                       | none                 |
 
 **Out, and why:**
@@ -347,37 +347,29 @@ app. A new space's #general shows and isn't muted.
   default-muted channel stays muted if the member later sets the whole
   space to All. That matches how a channel muted by hand behaves today.
 
-## Pull requests
+## Pull request
 
-Each PR gets its own isolated backend where it touches Convex, before
-and after screenshots, and `Fixes` lines as listed. They stack where a
-later one needs an earlier one.
+One pull request, #405 (Shawn, 2026-12-20: "Spaces overhaul is one
+thing"), on one isolated backend, built in this order:
 
-1. **Space permissions** (backend and app). Permissions, roles tables,
-   `requirePermission` in every space write, `permissions` in `space`,
-   the fallback for older servers, Everyone's defaults, emoji folded in.
-   App: every owner check becomes a permission check (Add Channel,
-   rename and delete, emoji Remove, member Remove, link management). No
-   new screens. This plan goes in with it.
-2. **Space landing page** (app, plus channel and member search on the
-   host, and pinned channels). The header without photos, Create Invite,
-   pinned channels, rows that push Text Channels, Members, Notifications,
-   Invite Links. Fixes #169 and #237.
-3. **Roles** (app, on 1). Roles page, role editor with the Administrator
-   switch, the member sheet's Roles, Everyone's permissions (turning
-   invites off). Fixes #168.
-4. **Space photo and banner** (backend and app). Upload purposes, the
-   router's media check, Space Settings, the banner header, photos on
-   Home, the join sheet and invitations.
-5. **Channel photos** (backend and app, on 4's upload work). Channel
-   settings photo, channel rows, Inbox rows, conversation header,
-   Activity. Fixes #177.
-6. **Channel defaults for new members** (backend and app). The two
-   settings and the three-channel limit, the join and new-channel jobs,
-   the toggles in channel settings and the new-channel screen.
+1. Space permissions: roles tables, `requirePermission` in every space
+   write, `permissions` in `space`, the fallback for older servers,
+   Everyone's defaults, emoji folded in.
+2. Space page: Create Invite, pinned channels, rows that push Text
+   Channels, Members, Notifications, Invite Links; channel and member
+   search on the host.
+3. Roles: Roles page, role editor with the Administrator switch, the
+   member sheet's Roles, Everyone's permissions.
+4. Space photo and banner: upload purposes, the router's media check,
+   Space Settings, the banner header, photos on Home, the join sheet and
+   invitations.
+5. Channel photos: channel settings, channel rows, Inbox rows,
+   conversation header, Activity.
+6. Channel defaults for new members: the two settings, the three-channel
+   limit, the join and new-channel jobs, the toggles.
 
-Each one ships on its own: after 1, nothing looks different but admins
-exist on the server; after 2, the page is reorganized; and so on.
+It says `Fixes #168`, `Fixes #169`, `Fixes #177`, and `Fixes #237`, with
+before and after screenshots for each screen it changes.
 
 ## Decided with Shawn (2026-12-18)
 
@@ -391,4 +383,4 @@ exist on the server; after 2, the page is reorganized; and so on.
   turns every other permission on or off, so no switch shows something
   the role can't do.
 - Channels without a photo keep the gray hashtag. Channel photos are the
-  answer to #177, which PR 5 closes.
+  answer to #177, which this PR closes.

@@ -348,6 +348,10 @@ export type ComponentApi<Name extends string | undefined = string | undefined> =
                 args: { conversationId: string; name: string };
                 type: "renameChannel";
               }
+            | {
+                args: { conversationId: string; pinned: boolean };
+                type: "pinChannel";
+              }
             | { args: { conversationId: string }; type: "deleteChannel" }
             | {
                 args: {
@@ -603,6 +607,7 @@ export type ComponentApi<Name extends string | undefined = string | undefined> =
             value: { conversationId: string };
           }
         | { routes?: Array<string>; type: "renameChannel"; value: null }
+        | { routes?: Array<string>; type: "pinChannel"; value: null }
         | { routes?: Array<string>; type: "deleteChannel"; value: null }
         | { routes?: Array<string>; type: "registerPushToken"; value: null }
         | { routes?: Array<string>; type: "unregisterPushToken"; value: null },
@@ -2817,6 +2822,7 @@ export type ComponentApi<Name extends string | undefined = string | undefined> =
                   conversationId: string;
                   muted?: boolean;
                   name: string;
+                  pinned?: boolean;
                   position: number;
                   showInInbox?: boolean;
                   unreadCount: number;
@@ -2835,6 +2841,16 @@ export type ComponentApi<Name extends string | undefined = string | undefined> =
                 muted?: boolean;
                 name: string;
                 permissions?: Array<string>;
+                pinnedChannels?: Array<{
+                  alerts?: "all" | "mentions" | "none";
+                  conversationId: string;
+                  muted?: boolean;
+                  name: string;
+                  pinned?: boolean;
+                  position: number;
+                  showInInbox?: boolean;
+                  unreadCount: number;
+                }>;
                 role: "owner" | "member";
                 roleIds?: Array<string>;
                 spaceId: string;
@@ -2867,6 +2883,7 @@ export type ComponentApi<Name extends string | undefined = string | undefined> =
                   conversationId: string;
                   muted?: boolean;
                   name: string;
+                  pinned?: boolean;
                   position: number;
                   showInInbox?: boolean;
                   unreadCount: number;
@@ -2885,6 +2902,16 @@ export type ComponentApi<Name extends string | undefined = string | undefined> =
                 muted?: boolean;
                 name: string;
                 permissions?: Array<string>;
+                pinnedChannels?: Array<{
+                  alerts?: "all" | "mentions" | "none";
+                  conversationId: string;
+                  muted?: boolean;
+                  name: string;
+                  pinned?: boolean;
+                  position: number;
+                  showInInbox?: boolean;
+                  unreadCount: number;
+                }>;
                 role: "owner" | "member";
                 roleIds?: Array<string>;
                 spaceId: string;
@@ -2944,6 +2971,7 @@ export type ComponentApi<Name extends string | undefined = string | undefined> =
                   conversationId: string;
                   muted?: boolean;
                   name: string;
+                  pinned?: boolean;
                   position: number;
                   showInInbox?: boolean;
                   unreadCount: number;
@@ -3157,11 +3185,11 @@ export type ComponentApi<Name extends string | undefined = string | undefined> =
             | { args: {}; type: "spaces" }
             | { args: { spaceId: string }; type: "space" }
             | {
-                args: { after?: string; spaceId: string };
+                args: { after?: string; search?: string; spaceId: string };
                 type: "spaceMembers";
               }
             | {
-                args: { after?: number; spaceId: string };
+                args: { after?: number; search?: string; spaceId: string };
                 type: "spaceChannels";
               }
             | { args: { spaceId: string }; type: "spaceRoles" }
@@ -5339,6 +5367,7 @@ export type ComponentApi<Name extends string | undefined = string | undefined> =
                 conversationId: string;
                 muted?: boolean;
                 name: string;
+                pinned?: boolean;
                 position: number;
                 showInInbox?: boolean;
                 unreadCount: number;
@@ -5357,6 +5386,16 @@ export type ComponentApi<Name extends string | undefined = string | undefined> =
               muted?: boolean;
               name: string;
               permissions?: Array<string>;
+              pinnedChannels?: Array<{
+                alerts?: "all" | "mentions" | "none";
+                conversationId: string;
+                muted?: boolean;
+                name: string;
+                pinned?: boolean;
+                position: number;
+                showInInbox?: boolean;
+                unreadCount: number;
+              }>;
               role: "owner" | "member";
               roleIds?: Array<string>;
               spaceId: string;
@@ -5389,6 +5428,7 @@ export type ComponentApi<Name extends string | undefined = string | undefined> =
                 conversationId: string;
                 muted?: boolean;
                 name: string;
+                pinned?: boolean;
                 position: number;
                 showInInbox?: boolean;
                 unreadCount: number;
@@ -5407,6 +5447,16 @@ export type ComponentApi<Name extends string | undefined = string | undefined> =
               muted?: boolean;
               name: string;
               permissions?: Array<string>;
+              pinnedChannels?: Array<{
+                alerts?: "all" | "mentions" | "none";
+                conversationId: string;
+                muted?: boolean;
+                name: string;
+                pinned?: boolean;
+                position: number;
+                showInInbox?: boolean;
+                unreadCount: number;
+              }>;
               role: "owner" | "member";
               roleIds?: Array<string>;
               spaceId: string;
@@ -5466,6 +5516,7 @@ export type ComponentApi<Name extends string | undefined = string | undefined> =
                 conversationId: string;
                 muted?: boolean;
                 name: string;
+                pinned?: boolean;
                 position: number;
                 showInInbox?: boolean;
                 unreadCount: number;

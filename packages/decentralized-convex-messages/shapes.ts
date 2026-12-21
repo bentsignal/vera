@@ -240,6 +240,8 @@ export const channel = v.object({
   /** Whether the caller hid its alerts (absent from older PDSs: no). */
   muted: v.optional(v.boolean()),
   name: v.string(),
+  /** Pinned to its space's page (absent: not pinned). */
+  pinned: v.optional(v.boolean()),
   position: v.number(),
   /** Whether the caller's inbox lists it (absent from older PDSs: yes). */
   showInInbox: v.optional(v.boolean()),
@@ -258,6 +260,8 @@ export const SPACE_PAGE_SIZE = 50;
 export const SPACE_PREVIEW_SIZE = 20;
 /** The most spaces `spaces` lists. */
 export const MAX_SPACES_LISTED = 50;
+/** The most channels a space pins to its page (see `pinChannel`). */
+export const MAX_PINNED_CHANNELS = 5;
 
 /** A page of a space's channels, by position (see `spaceChannels`). */
 export const spaceChannelPage = v.object({
@@ -293,6 +297,11 @@ export const space = v.object({
    */
   muted: v.optional(v.boolean()),
   name: v.string(),
+  /**
+   * The channels pinned to the space's page, by position (absent from
+   * older PDSs; empty when none are pinned).
+   */
+  pinnedChannels: v.optional(v.array(channel)),
   /**
    * What Everyone may (see `SPACE_PERMISSIONS`). Absent from older PDSs,
    * where everyone may `invite` and `addEmoji`.

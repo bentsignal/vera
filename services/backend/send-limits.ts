@@ -29,6 +29,7 @@ const messageWrites: Readonly<Record<string, "home" | "shared">> = {
   markRead: "home",
   markThreadRead: "home",
   openDirect: "shared",
+  pinChannel: "shared",
   prefetchLinkPreviews: "home",
   react: "shared",
   registerPushToken: "home",

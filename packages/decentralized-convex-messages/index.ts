@@ -74,6 +74,7 @@ export {
   said,
   DEFAULT_EVERYONE_PERMISSIONS,
   isSpacePermission,
+  MAX_PINNED_CHANNELS,
   MAX_SPACE_ROLES,
   space,
   SPACE_PERMISSIONS,

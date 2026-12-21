@@ -232,18 +232,30 @@ export const queries = {
   /** Spaces you've been invited to and haven't answered, newest first. */
   /**
    * A page of a space's members, by address: those after `after` (the
-   * last page's `next`), `SPACE_PAGE_SIZE` at a time.
+   * last page's `next`), `SPACE_PAGE_SIZE` at a time. With `search`, the
+   * first `SPACE_PAGE_SIZE` whose address matches it, best first, in one
+   * page.
    */
   spaceMembers: defineOperation({
-    args: v.object({ after: v.optional(v.string()), spaceId: v.string() }),
+    args: v.object({
+      after: v.optional(v.string()),
+      search: v.optional(v.string()),
+      spaceId: v.string(),
+    }),
     returns: v.union(v.null(), spaceMemberPage),
   }),
   /**
    * A page of a space's channels, by position: those after `after` (the
-   * last page's `next`), `SPACE_PAGE_SIZE` at a time.
+   * last page's `next`), `SPACE_PAGE_SIZE` at a time. With `search`, the
+   * first `SPACE_PAGE_SIZE` whose name matches it, best first, in one
+   * page.
    */
   spaceChannels: defineOperation({
-    args: v.object({ after: v.optional(v.number()), spaceId: v.string() }),
+    args: v.object({
+      after: v.optional(v.number()),
+      search: v.optional(v.string()),
+      spaceId: v.string(),
+    }),
     returns: v.union(v.null(), spaceChannelPage),
   }),
   /**

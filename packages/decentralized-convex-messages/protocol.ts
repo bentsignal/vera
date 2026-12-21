@@ -383,6 +383,14 @@ export const messagesProtocol = definePluginProtocol({
       args: v.object({ conversationId: v.string(), name: v.string() }),
       returns: v.null(),
     }),
+    /**
+     * Pins a channel to its space's page, or unpins it
+     * (`manageChannels`). A space pins at most `MAX_PINNED_CHANNELS`.
+     */
+    pinChannel: defineOperation({
+      args: v.object({ conversationId: v.string(), pinned: v.boolean() }),
+      returns: v.null(),
+    }),
     /** Deletes a channel and its messages (`manageChannels`). */
     deleteChannel: defineOperation({
       args: v.object({ conversationId: v.string() }),
