@@ -1,7 +1,7 @@
 # Spaces overhaul
 
 Status: plan. Shawn's answers from 2026-12-18 and 2026-12-20 are folded in below;
-waiting for his OK on #177 before building.
+approved to build on 2026-12-20.
 
 Shawn's view: spaces feel like a placeholder. A space's page lists
 everything it knows at once, so nobody goes there. This push gives spaces
@@ -16,7 +16,7 @@ and channel defaults for people who join later.
 | #169 collapse the members list   | Yes: Members becomes its own page                                                                                                | 2 (landing page)     |
 | #237 muted bell too far left     | Yes: the channel row is redone for the Channels page                                                                             | 2 (landing page)     |
 | #262 icons and banners           | Space photo, banner, channel photos: yes. Group chat photos, a personal picture override, personal channel nicknames: no (below) | none; stays open     |
-| #177 big hashtags in the Inbox   | Partly: a channel with a photo shows it instead. Channels without one keep today's gray hashtag (Shawn's call, may revisit)      | none; stays open     |
+| #177 big hashtags in the Inbox   | Yes: channels can have photos. Ones without keep today's gray hashtag (Shawn: that's the answer)                                 | 5 (channel photos)   |
 | #240 vote to delete a message    | No (below)                                                                                                                       | none                 |
 
 **Out, and why:**
@@ -299,7 +299,7 @@ space's photo for channels (`spacePhotoUrl`).
 
 Inbox row, channel header and Activity show the channel's photo, or
 without one today's gray circle with a hashtag (Shawn's call; a space
-photo fallback may come later). #177 stays open.
+photo fallback may come later). This is the answer to #177.
 
 ## Channel defaults for new members
 
@@ -371,7 +371,7 @@ later one needs an earlier one.
    Home, the join sheet and invitations.
 5. **Channel photos** (backend and app, on 4's upload work). Channel
    settings photo, channel rows, Inbox rows, conversation header,
-   Activity.
+   Activity. Fixes #177.
 6. **Channel defaults for new members** (backend and app). The two
    settings and the three-channel limit, the join and new-channel jobs,
    the toggles in channel settings and the new-channel screen.
@@ -390,4 +390,5 @@ exist on the server; after 2, the page is reorganized; and so on.
 - New spaces start with an empty Admin role. Its Administrator switch
   turns every other permission on or off, so no switch shows something
   the role can't do.
-- Channels without a photo keep the gray hashtag for now.
+- Channels without a photo keep the gray hashtag. Channel photos are the
+  answer to #177, which PR 5 closes.
