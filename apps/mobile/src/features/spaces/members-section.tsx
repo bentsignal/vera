@@ -5,6 +5,7 @@ import { Button, FieldGroup, Text } from "@expo/ui";
 import { Avatar } from "~/components/avatar";
 import { ListItem } from "~/components/list-item";
 import { SectionHeaderWithAdd } from "~/components/section-header";
+import { SectionTitle } from "~/components/section-title";
 import { useAccount } from "~/features/messaging/account";
 import { useProfiles } from "~/features/messaging/profiles";
 import { memberCount, useSpaceMembers } from "~/features/messaging/spaces";
@@ -12,6 +13,7 @@ import { useOpenProfile } from "~/features/profile/use-open-profile";
 import { secondaryTextStyle } from "~/lib/colors";
 import { linkButton } from "~/lib/ui-modifiers";
 import { useMemberPress } from "./member-press";
+import { can } from "./permissions";
 
 export function MembersSection({ space }: { space: Space }) {
   const router = useRouter();
@@ -24,19 +26,24 @@ export function MembersSection({ space }: { space: Space }) {
   ]);
   const openProfile = useOpenProfile();
   const onMemberPress = useMemberPress(space, openProfile);
+  const title = `Members (${memberCount(members.length, hasMore)})`;
 
   return (
     <FieldGroup.Section>
       <FieldGroup.SectionHeader>
-        <SectionHeaderWithAdd
-          title={`Members (${memberCount(members.length, hasMore)})`}
-          onAdd={() =>
-            router.push({
-              params: { account, spaceId: space.spaceId },
-              pathname: "/add-people",
-            })
-          }
-        />
+        {can(space, "invite") ? (
+          <SectionHeaderWithAdd
+            title={title}
+            onAdd={() =>
+              router.push({
+                params: { account, spaceId: space.spaceId },
+                pathname: "/add-people",
+              })
+            }
+          />
+        ) : (
+          <SectionTitle>{title}</SectionTitle>
+        )}
       </FieldGroup.SectionHeader>
       {members.map((member) => (
         <ListItem

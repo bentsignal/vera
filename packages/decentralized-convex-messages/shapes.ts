@@ -2,6 +2,7 @@ import type { Infer } from "convex/values";
 import { v } from "convex/values";
 
 import { customEmojiRef, messageEmoji } from "./emojiShapes.ts";
+import { spaceMember, spaceRole } from "./spaceShapes.ts";
 
 // The values the messages operations take and return.
 
@@ -247,14 +248,6 @@ export const channel = v.object({
 
 export type Channel = Infer<typeof channel>;
 
-export const spaceRole = v.union(v.literal("owner"), v.literal("member"));
-
-/** One person in a space. */
-export const spaceMember = v.object({
-  accountId: v.string(),
-  role: spaceRole,
-});
-
 /**
  * How many of a space's members, channels, or invited people `space`
  * lists (a first page), and `spaceMembers` and `spaceChannels` answer
@@ -265,13 +258,6 @@ export const SPACE_PAGE_SIZE = 50;
 export const SPACE_PREVIEW_SIZE = 20;
 /** The most spaces `spaces` lists. */
 export const MAX_SPACES_LISTED = 50;
-
-/** A page of a space's members, by address (see `spaceMembers`). */
-export const spaceMemberPage = v.object({
-  members: v.array(spaceMember),
-  /** The `after` for the next page, or null at the end. */
-  next: v.union(v.null(), v.string()),
-});
 
 /** A page of a space's channels, by position (see `spaceChannels`). */
 export const spaceChannelPage = v.object({
@@ -307,7 +293,19 @@ export const space = v.object({
    */
   muted: v.optional(v.boolean()),
   name: v.string(),
+  /**
+   * What Everyone may (see `SPACE_PERMISSIONS`). Absent from older PDSs,
+   * where everyone may `invite` and `addEmoji`.
+   */
+  everyonePermissions: v.optional(v.array(v.string())),
+  /**
+   * What the caller may (see `SPACE_PERMISSIONS`). Absent from older PDSs:
+   * the owner may do everything, and everyone else what Everyone may.
+   */
+  permissions: v.optional(v.array(v.string())),
   role: spaceRole,
+  /** The caller's roles (absent from older PDSs, and when they have none). */
+  roleIds: v.optional(v.array(v.string())),
   spaceId: v.string(),
   unreadCount: v.number(),
 });

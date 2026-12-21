@@ -59,6 +59,23 @@ export function useSpace(spaceId: string) {
   return { isLoading: data === undefined, space: data ?? undefined };
 }
 
+/**
+ * A space's roles in rank order; empty from a host that predates roles,
+ * or while they load.
+ */
+export function useSpaceRoles(spaceId: string) {
+  const { address } = useAccount();
+  const { data } = useQuery(
+    pdsQuery({
+      args: { spaceId },
+      options: { select: (result) => pdsResult(result)?.[0]?.roles },
+      query: pds.messages.spaceRoles,
+      session: address,
+    }),
+  );
+  return data ?? [];
+}
+
 /** How many of something a space has: "50+" when only some are loaded. */
 export function memberCount(loaded: number, more: boolean) {
   return more ? `${loaded}+` : String(loaded);

@@ -33,10 +33,7 @@ const INDEXES: Record<string, Record<string, string[]>> = {
     by_conversation: ["conversationId"],
   },
   linkPreviewCache: { by_url: ["url"] },
-  linkPreviewWaits: {
-    by_message: ["messageId"],
-    by_url: ["url"],
-  },
+  linkPreviewWaits: { by_message: ["messageId"], by_url: ["url"] },
   memberEvents: { by_conversation_at: ["conversationId", "at"] },
   members: {
     by_account: ["accountId"],
@@ -94,6 +91,10 @@ const INDEXES: Record<string, Record<string, string[]>> = {
   spaceMembers: {
     by_account: ["accountId"],
     by_space_account: ["spaceId", "accountId"],
+  },
+  spaceRoles: {
+    by_role: ["roleId"],
+    by_space_position: ["spaceId", "position"],
   },
   spaces: { by_space: ["spaceId"] },
   threadMembers: {

@@ -16,12 +16,12 @@ import {
   spaceInvite,
   spaceInviteLink,
   spaceInviteLinkPreview,
-  spaceMemberPage,
   threadPage,
   threadState,
   threadSummary,
   typist,
 } from "./shapes.ts";
+import { spaceMemberPage, spaceRoleInfo } from "./spaceShapes.ts";
 import { threadListQueries } from "./threadOperations.ts";
 import {
   trustMessagePage,
@@ -246,13 +246,22 @@ export const queries = {
     args: v.object({ after: v.optional(v.number()), spaceId: v.string() }),
     returns: v.union(v.null(), spaceChannelPage),
   }),
+  /**
+   * A space's roles in rank order (see `spaceRoleInfo`), for its members;
+   * null for anyone else.
+   */
+  spaceRoles: defineOperation({
+    args: v.object({ spaceId: v.string() }),
+    // An object, not the list itself: a query's lists merge across PDSs.
+    returns: v.union(v.null(), v.object({ roles: v.array(spaceRoleInfo) })),
+  }),
   spaceInvites: defineOperation({
     args: v.object({}),
     returns: v.array(spaceInvite),
   }),
   /**
-   * A space's unexpired invite links: all of them for owners, your own
-   * for members.
+   * A space's unexpired invite links: all of them with `manageInvites`,
+   * otherwise your own.
    */
   spaceInviteLinks: defineOperation({
     args: v.object({ spaceId: v.string() }),

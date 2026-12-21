@@ -1,3 +1,4 @@
+import type { Space as SpaceInfo } from "@decentralized-convex/messages";
 import { useState } from "react";
 import { Alert } from "react-native";
 import Animated, { FadeIn } from "react-native-reanimated";
@@ -20,6 +21,7 @@ import { AlertsSection } from "~/features/spaces/alerts-section";
 import { ChannelsSection } from "~/features/spaces/channels-section";
 import { InviteLinksSection } from "~/features/spaces/invite-links-section";
 import { MembersSection } from "~/features/spaces/members-section";
+import { can } from "~/features/spaces/permissions";
 import { markLeaving } from "~/features/spaces/removal";
 import { nativeColors } from "~/lib/colors";
 
@@ -97,7 +99,7 @@ function Space({ name, spaceId }: { name?: string; spaceId: string }) {
             <AlertsSection space={space} />
             <MembersSection space={space} />
             <InviteLinksSection links={links.links} space={space} />
-            <EmojiSection owner={space.role === "owner"} spaceId={spaceId} />
+            <EmojiSection space={space} />
             {space.role !== "owner" && (
               <FieldGroup.Section>
                 {/* The whole row takes the tap, like Create Invite Link. */}
@@ -116,14 +118,17 @@ function Space({ name, spaceId }: { name?: string; spaceId: string }) {
 }
 
 /**
- * The space's emoji: members on its host add to them, and the owner
- * removes them. Members who can't add see them once there are some.
+ * The space's emoji: members on its host with `addEmoji` add to them, and
+ * `manageEmoji` removes them. Members who can't add see them once there
+ * are some.
  */
-function EmojiSection({ owner, spaceId }: { owner: boolean; spaceId: string }) {
+function EmojiSection({ space }: { space: SpaceInfo }) {
   const router = useRouter();
   const { address } = useAccount();
+  const { spaceId } = space;
   const emoji = useCustomEmoji(spaceId);
-  if (!addsToSpaceEmoji(address, spaceId) && !emoji?.length) return null;
+  const adds = addsToSpaceEmoji(address, spaceId) && can(space, "addEmoji");
+  if (!adds && !emoji?.length) return null;
   return (
     <FieldGroup.Section>
       <NavigationRow
@@ -131,7 +136,7 @@ function EmojiSection({ owner, spaceId }: { owner: boolean; spaceId: string }) {
         label="Emojis"
         onPress={() =>
           router.push({
-            params: { account: address, manage: owner ? "1" : "0", spaceId },
+            params: { account: address, spaceId },
             pathname: "/custom-emoji",
           })
         }

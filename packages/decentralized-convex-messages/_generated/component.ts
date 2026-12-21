@@ -304,6 +304,40 @@ export type ComponentApi<Name extends string | undefined = string | undefined> =
               }
             | {
                 args: {
+                  admin?: boolean;
+                  name: string;
+                  permissions: Array<string>;
+                  roleId?: string;
+                  spaceId: string;
+                };
+                type: "createSpaceRole";
+              }
+            | {
+                args: {
+                  admin?: boolean;
+                  name?: string;
+                  permissions?: Array<string>;
+                  position?: number;
+                  roleId: string;
+                };
+                type: "updateSpaceRole";
+              }
+            | { args: { roleId: string }; type: "deleteSpaceRole" }
+            | {
+                args: {
+                  accountId: string;
+                  on: boolean;
+                  roleId: string;
+                  spaceId: string;
+                };
+                type: "setSpaceMemberRole";
+              }
+            | {
+                args: { permissions: Array<string>; spaceId: string };
+                type: "setEveryonePermissions";
+              }
+            | {
+                args: {
                   conversationId?: string;
                   name: string;
                   spaceId: string;
@@ -550,6 +584,19 @@ export type ComponentApi<Name extends string | undefined = string | undefined> =
             value: { spaceId: string };
           }
         | { routes?: Array<string>; type: "removeSpaceMember"; value: null }
+        | {
+            routes?: Array<string>;
+            type: "createSpaceRole";
+            value: { roleId: string };
+          }
+        | { routes?: Array<string>; type: "updateSpaceRole"; value: null }
+        | { routes?: Array<string>; type: "deleteSpaceRole"; value: null }
+        | { routes?: Array<string>; type: "setSpaceMemberRole"; value: null }
+        | {
+            routes?: Array<string>;
+            type: "setEveryonePermissions";
+            value: null;
+          }
         | {
             routes?: Array<string>;
             type: "createChannel";
@@ -2774,15 +2821,22 @@ export type ComponentApi<Name extends string | undefined = string | undefined> =
                   showInInbox?: boolean;
                   unreadCount: number;
                 }>;
+                everyonePermissions?: Array<string>;
                 invited?: Array<string>;
                 joinedAt?: number;
-                members: Array<{ accountId: string; role: "owner" | "member" }>;
+                members: Array<{
+                  accountId: string;
+                  role: "owner" | "member";
+                  roleIds?: Array<string>;
+                }>;
                 moreChannels?: boolean;
                 moreInvited?: boolean;
                 moreMembers?: boolean;
                 muted?: boolean;
                 name: string;
+                permissions?: Array<string>;
                 role: "owner" | "member";
+                roleIds?: Array<string>;
                 spaceId: string;
                 unreadCount: number;
               }>;
@@ -2817,15 +2871,22 @@ export type ComponentApi<Name extends string | undefined = string | undefined> =
                   showInInbox?: boolean;
                   unreadCount: number;
                 }>;
+                everyonePermissions?: Array<string>;
                 invited?: Array<string>;
                 joinedAt?: number;
-                members: Array<{ accountId: string; role: "owner" | "member" }>;
+                members: Array<{
+                  accountId: string;
+                  role: "owner" | "member";
+                  roleIds?: Array<string>;
+                }>;
                 moreChannels?: boolean;
                 moreInvited?: boolean;
                 moreMembers?: boolean;
                 muted?: boolean;
                 name: string;
+                permissions?: Array<string>;
                 role: "owner" | "member";
+                roleIds?: Array<string>;
                 spaceId: string;
                 unreadCount: number;
               };
@@ -2850,7 +2911,11 @@ export type ComponentApi<Name extends string | undefined = string | undefined> =
               routes?: Array<string>;
               type: "spaceMembers";
               value: null | {
-                members: Array<{ accountId: string; role: "owner" | "member" }>;
+                members: Array<{
+                  accountId: string;
+                  role: "owner" | "member";
+                  roleIds?: Array<string>;
+                }>;
                 next: null | string;
               };
             }
@@ -2884,6 +2949,35 @@ export type ComponentApi<Name extends string | undefined = string | undefined> =
                   unreadCount: number;
                 }>;
                 next: null | number;
+              };
+            }
+          | {
+              answered?: Array<{
+                request: {
+                  lastChanged: string;
+                  operation: { args: any; type: string };
+                  plugin: string;
+                  version: string;
+                };
+                routes?: Array<string>;
+                value: any;
+              }>;
+              include?: Array<{
+                lastChanged: string;
+                operation: { args: any; type: string };
+                plugin: string;
+                version: string;
+              }>;
+              routes?: Array<string>;
+              type: "spaceRoles";
+              value: null | {
+                roles: Array<{
+                  admin: boolean;
+                  name: string;
+                  permissions: Array<string>;
+                  position: number;
+                  roleId: string;
+                }>;
               };
             }
           | {
@@ -3070,6 +3164,7 @@ export type ComponentApi<Name extends string | undefined = string | undefined> =
                 args: { after?: number; spaceId: string };
                 type: "spaceChannels";
               }
+            | { args: { spaceId: string }; type: "spaceRoles" }
             | { args: {}; type: "spaceInvites" }
             | { args: { spaceId: string }; type: "spaceInviteLinks" }
             | { args: { code: string }; type: "spaceInviteLinkPreview" };
@@ -5248,15 +5343,22 @@ export type ComponentApi<Name extends string | undefined = string | undefined> =
                 showInInbox?: boolean;
                 unreadCount: number;
               }>;
+              everyonePermissions?: Array<string>;
               invited?: Array<string>;
               joinedAt?: number;
-              members: Array<{ accountId: string; role: "owner" | "member" }>;
+              members: Array<{
+                accountId: string;
+                role: "owner" | "member";
+                roleIds?: Array<string>;
+              }>;
               moreChannels?: boolean;
               moreInvited?: boolean;
               moreMembers?: boolean;
               muted?: boolean;
               name: string;
+              permissions?: Array<string>;
               role: "owner" | "member";
+              roleIds?: Array<string>;
               spaceId: string;
               unreadCount: number;
             }>;
@@ -5291,15 +5393,22 @@ export type ComponentApi<Name extends string | undefined = string | undefined> =
                 showInInbox?: boolean;
                 unreadCount: number;
               }>;
+              everyonePermissions?: Array<string>;
               invited?: Array<string>;
               joinedAt?: number;
-              members: Array<{ accountId: string; role: "owner" | "member" }>;
+              members: Array<{
+                accountId: string;
+                role: "owner" | "member";
+                roleIds?: Array<string>;
+              }>;
               moreChannels?: boolean;
               moreInvited?: boolean;
               moreMembers?: boolean;
               muted?: boolean;
               name: string;
+              permissions?: Array<string>;
               role: "owner" | "member";
+              roleIds?: Array<string>;
               spaceId: string;
               unreadCount: number;
             };
@@ -5324,7 +5433,11 @@ export type ComponentApi<Name extends string | undefined = string | undefined> =
             routes?: Array<string>;
             type: "spaceMembers";
             value: null | {
-              members: Array<{ accountId: string; role: "owner" | "member" }>;
+              members: Array<{
+                accountId: string;
+                role: "owner" | "member";
+                roleIds?: Array<string>;
+              }>;
               next: null | string;
             };
           }
@@ -5358,6 +5471,35 @@ export type ComponentApi<Name extends string | undefined = string | undefined> =
                 unreadCount: number;
               }>;
               next: null | number;
+            };
+          }
+        | {
+            answered?: Array<{
+              request: {
+                lastChanged: string;
+                operation: { args: any; type: string };
+                plugin: string;
+                version: string;
+              };
+              routes?: Array<string>;
+              value: any;
+            }>;
+            include?: Array<{
+              lastChanged: string;
+              operation: { args: any; type: string };
+              plugin: string;
+              version: string;
+            }>;
+            routes?: Array<string>;
+            type: "spaceRoles";
+            value: null | {
+              roles: Array<{
+                admin: boolean;
+                name: string;
+                permissions: Array<string>;
+                position: number;
+                roleId: string;
+              }>;
             };
           }
         | {

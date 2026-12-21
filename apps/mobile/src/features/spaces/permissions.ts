@@ -1,0 +1,48 @@
+import type {
+  Space,
+  SpacePermission,
+  SpaceRoleInfo,
+} from "@decentralized-convex/messages";
+import { DEFAULT_EVERYONE_PERMISSIONS } from "@decentralized-convex/messages";
+
+/** What a space says about you, or what it says about a member. */
+interface Access {
+  readonly permissions?: readonly string[];
+  readonly role: Space["role"];
+  readonly roleIds?: readonly string[];
+}
+
+/**
+ * Whether you may do `permission` in a space. Its host says what you may
+ * (`permissions`); an older host doesn't, and then the owner may do
+ * everything and everyone else what Everyone may by default.
+ */
+export function can(space: Access, permission: SpacePermission) {
+  if (space.role === "owner") return true;
+  return (space.permissions ?? DEFAULT_EVERYONE_PERMISSIONS).includes(
+    permission,
+  );
+}
+
+/**
+ * Where someone ranks: the owner first (-1), then by their highest role
+ * (0 is the top of the list), then everyone without one.
+ */
+export function rankOf(member: Access, roles: readonly SpaceRoleInfo[]) {
+  if (member.role === "owner") return -1;
+  const held = roles.filter((role) => member.roleIds?.includes(role.roleId));
+  return Math.min(Infinity, ...held.map((role) => role.position));
+}
+
+/**
+ * Whether you may remove `member` from the space: with `removeMembers`,
+ * only people ranked below you, and never the owner.
+ */
+export function canRemove(
+  space: Access,
+  member: Access,
+  roles: readonly SpaceRoleInfo[],
+) {
+  if (member.role === "owner" || !can(space, "removeMembers")) return false;
+  return rankOf(member, roles) > rankOf(space, roles);
+}

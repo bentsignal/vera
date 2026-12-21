@@ -3,18 +3,20 @@ import { Alert } from "react-native";
 
 import { showActionSheet } from "~/components/action-sheet";
 import { useProfiles } from "~/features/messaging/profiles";
-import { useSpaceActions } from "~/features/messaging/spaces";
+import { useSpaceActions, useSpaceRoles } from "~/features/messaging/spaces";
+import { canRemove } from "./permissions";
 
 /**
- * What tapping a member of `space` does: owners choose between their
- * profile and removing them (other owners can't be removed); everyone
- * else opens the profile.
+ * What tapping a member of `space` does: with `removeMembers`, a choice
+ * between their profile and removing them (only people ranked below you);
+ * otherwise their profile.
  */
 export function useMemberPress(
   space: Space,
   openProfile: (accountId: string) => void,
 ) {
   const { removeMember } = useSpaceActions();
+  const roles = useSpaceRoles(space.spaceId);
   const profileOf = useProfiles(
     space.members.map((member) => member.accountId),
   );
@@ -40,7 +42,7 @@ export function useMemberPress(
   }
 
   function onMemberPress(member: Space["members"][number]) {
-    if (space.role !== "owner" || member.role === "owner") {
+    if (!canRemove(space, member, roles)) {
       openProfile(member.accountId);
       return;
     }

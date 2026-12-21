@@ -83,22 +83,44 @@ reuse fails with `ID_TAKEN`. Direct conversation IDs are
 `directConversationId(a, b)`, so apps can open one right away too.
 
 People join spaces by accepting an invitation or opening an invite link.
-`messages.inviteToSpace` (any member) leaves a pending invitation that
+`messages.inviteToSpace` (`invite`) leaves a pending invitation that
 `messages.spaceInvites` lists for the invitee until they call
 `messages.acceptSpaceInvite` or `messages.declineSpaceInvite`; a space lists
-its pending invitees in `invited`. `messages.createSpaceInviteLink` (any
-member) returns a random code that lasts `expiresIn` milliseconds (at most a
+its pending invitees in `invited`. `messages.createSpaceInviteLink` (`invite`) returns a random code that lasts `expiresIn` milliseconds (at most a
 year), or forever without it. `messages.spaceInviteLinkPreview` shows any
 signed-in account where a code leads, and `messages.joinSpaceWithLink` joins
-through it. `messages.spaceInviteLinks` lists a space's live links (owners see
-all, members their own). Its maker or an owner can change how long one
-lasts with `messages.setSpaceInviteLinkExpiry` (measured from when it was
+through it. `messages.spaceInviteLinks` lists a space's live links (all of them
+with `manageInvites`, otherwise your own). Its maker, or anyone with
+`manageInvites`, can change how long one lasts with `messages.setSpaceInviteLinkExpiry` (measured from when it was
 made) or delete it with `messages.revokeSpaceInviteLink`. `messages.addSpaceMembers`, which adds people
-without asking, remains for apps from before invitations. When an owner removes someone
+without asking, remains for apps from before invitations. When someone is removed
 (`messages.removeSpaceMember`), every link made before then stops working
 for that account: its preview is `null` and joining fails with
 `SPACE_INVITE_LINK_NOT_FOUND`. Links made afterwards work, and someone who
 left on their own can rejoin with any live link.
+
+Space roles and permissions: only the space's host (the PDS that stores
+it) decides who may change a space, on every write. The owner may do
+everything. Everyone else may do what Everyone may
+(`everyonePermissions` on the space, by default `invite` and `addEmoji`)
+plus what each of their roles grants. The permissions are listed in
+`SPACE_PERMISSIONS`: `editSpace`, `manageChannels`, `invite`,
+`manageInvites`, `addEmoji`, `manageEmoji`, `removeMembers` and
+`manageRoles`. A space's roles (`messages.spaceRoles`) are in rank order;
+a role with `admin` grants every permission, including any added later. A
+new space starts with an Admin role nobody has. `messages.createSpaceRole`,
+`updateSpaceRole`, `deleteSpaceRole`, `setSpaceMemberRole` and
+`setEveryonePermissions` need `manageRoles`, reach only roles ranked below
+the caller's highest, and grant only what the caller may.
+`removeSpaceMember` reaches only people ranked below the caller. `space`
+reports what the caller may (`permissions`), their roles (`roleIds`), and
+what Everyone may; members carry their `roleIds`. `role` stays `owner` or
+`member` for older apps, and permissions are plain strings so a newer PDS
+can add one without older apps failing to read a space. A PDS that
+predates permissions reports none: apps then let the owner do everything
+and everyone else `invite` and `addEmoji`. Refusals fail with
+`SPACE_PERMISSION_REQUIRED`, `SPACE_ROLE_RANKS_ABOVE`, or
+`SPACE_MEMBER_RANKS_ABOVE`.
 
 Mentions: `messages.send` takes `mentions`, each an `accountId` and the
 `name` written after its `@` in the body (the display name at the time).
@@ -168,7 +190,8 @@ later, such as a custom emoji.
 Custom emoji: each account has a set of its own and each space one of
 its own (`messages.customEmoji`, with `spaceId` for a space's, members
 only). `messages.addCustomEmoji` and `messages.removeCustomEmoji` change
-the caller's set, or a space's for its owners. Each has a `name`
+the caller's set, or a space's (`addEmoji` to add, `manageEmoji` to
+remove). Each has a `name`
 (`CUSTOM_EMOJI_NAME`), an `id` the app makes with `customEmojiId` (whose
 set, then a UUID), and the public address of its image, which the host
 stores like any upload. A reaction with one has `emoji` set to its

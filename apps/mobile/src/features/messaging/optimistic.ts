@@ -9,7 +9,9 @@ import * as Crypto from "expo-crypto";
 import {
   channelName,
   createdId,
+  DEFAULT_EVERYONE_PERMISSIONS,
   directConversationId,
+  SPACE_PERMISSIONS,
 } from "@decentralized-convex/messages";
 import { pds } from "@vera/backend/pds";
 
@@ -209,8 +211,10 @@ export function createSpace(self: string) {
       ],
       invited: [],
       joinedAt: Date.now(),
+      everyonePermissions: [...DEFAULT_EVERYONE_PERMISSIONS],
       members: [{ accountId: self, role: "owner" }],
       name,
+      permissions: [...SPACE_PERMISSIONS],
       role: "owner",
       spaceId,
       unreadCount: 0,

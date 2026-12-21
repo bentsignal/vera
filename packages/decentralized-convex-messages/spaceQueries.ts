@@ -7,10 +7,16 @@ import { getMember, getSpace, getSpaceMember } from "./model.ts";
 import {
   MAX_SPACES_LISTED,
   SPACE_PAGE_SIZE,
+  SPACE_PERMISSIONS,
   SPACE_PREVIEW_SIZE,
 } from "./protocol.ts";
 import { readAt } from "./readStates.ts";
 import { notificationSettings } from "./settings.ts";
+import {
+  everyonePermissions,
+  memberAccess,
+  spaceRoles,
+} from "./spacePermissions.ts";
 
 // Reading spaces: each lists a first page of its members and channels,
 // and the rest load a page at a time, since spaces have no limit on
@@ -125,9 +131,11 @@ async function memberPage(
       return after === undefined ? scoped : scoped.gt("accountId", after);
     })
     .take(size + 1);
-  const members = found
-    .slice(0, size)
-    .map(({ accountId, role }) => ({ accountId, role }));
+  const members = found.slice(0, size).map(({ accountId, role, roleIds }) => ({
+    accountId,
+    role,
+    ...(roleIds === undefined ? {} : { roleIds }),
+  }));
   return {
     members,
     next: found.length > size ? (members.at(-1)?.accountId ?? null) : null,
@@ -167,7 +175,7 @@ export async function toSpace(
 ): Promise<Space | null> {
   const self = await getSpaceMember(ctx, space.spaceId, accountId);
   if (self === null) return null;
-  const [members, invites, channels, settings] = await Promise.all([
+  const [members, invites, channels, settings, roles] = await Promise.all([
     memberPage(ctx, space.spaceId, undefined, size),
     ctx.db
       .query("spaceInvites")
@@ -177,11 +185,14 @@ export async function toSpace(
       .take(size + 1),
     channelPage(ctx, self, undefined, size),
     notificationSettings(ctx, accountId),
+    spaceRoles(ctx, space.spaceId),
   ]);
   const alerts = chosenAlerts(self) ?? settings.channelAlerts;
+  const access = memberAccess(space, self, roles);
   return {
     alerts,
     channels: channels.channels,
+    everyonePermissions: everyonePermissions(space),
     invited: invites.slice(0, size).map((invite) => invite.accountId),
     joinedAt: self._creationTime,
     members: members.members,
@@ -190,7 +201,11 @@ export async function toSpace(
     ...(members.next === null ? {} : { moreMembers: true }),
     muted: alerts === "none",
     name: space.name,
+    permissions: SPACE_PERMISSIONS.filter((permission) =>
+      access.permissions.has(permission),
+    ),
     role: self.role,
+    ...(access.roleIds.length === 0 ? {} : { roleIds: access.roleIds }),
     spaceId: space.spaceId,
     // Of the channels it lists.
     unreadCount: channels.channels.reduce(

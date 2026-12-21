@@ -15,13 +15,15 @@ import {
   EXPIRATIONS,
   inviteLinkUrl,
 } from "./invite-links";
+import { can } from "./permissions";
 
 const LINK_ICON = { android: "link", ios: "link" } as const;
 
 /**
- * The space's live invite links (owners see everyone's, members their
- * own), under a row that makes one. Tapping a link opens it to copy,
- * share, change how long it lasts, or delete it.
+ * The space's live invite links (everyone's with `manageInvites`, else
+ * your own), under a row that makes one for anyone who may `invite`.
+ * Tapping a link opens it to copy, share, change how long it lasts, or
+ * delete it.
  */
 export function InviteLinksSection({
   links,
@@ -57,22 +59,26 @@ export function InviteLinksSection({
     );
   }
 
+  const invites = can(space, "invite");
+  if (!invites && links.length === 0) return null;
   return (
     <FieldGroup.Section title="Invite Links">
-      <ListItem
-        leading={
-          <SymbolIcon
-            name={{ android: "add_link", ios: "link.badge.plus" }}
-            size={20}
-            tintColorClassName="accent-accent"
-          />
-        }
-        onPress={() => {
-          if (!createInviteLink.isPending) create();
-        }}
-      >
-        Create Invite Link
-      </ListItem>
+      {invites && (
+        <ListItem
+          leading={
+            <SymbolIcon
+              name={{ android: "add_link", ios: "link.badge.plus" }}
+              size={20}
+              tintColorClassName="accent-accent"
+            />
+          }
+          onPress={() => {
+            if (!createInviteLink.isPending) create();
+          }}
+        >
+          Create Invite Link
+        </ListItem>
+      )}
       {links.map((link) => (
         <ListItem
           key={link.code}

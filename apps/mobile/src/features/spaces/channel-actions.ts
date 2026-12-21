@@ -4,12 +4,13 @@ import { Alert } from "react-native";
 import type { RowAction } from "~/features/inbox/row-actions";
 import type { useChannelSettings } from "~/features/messaging/channel-settings";
 import { alertMenuActions, channelAlerts } from "~/features/messaging/alerts";
+import { can } from "./permissions";
 
 type Settings = ReturnType<typeof useChannelSettings>;
 
 /**
  * A channel's long-press menu in its space: Show in Inbox, its alerts (the
- * two levels it isn't at), and for owners Rename and Delete. Each shows
+ * two levels it isn't at), and with `manageChannels` Rename and Delete. Each shows
  * its change right away.
  */
 export function channelMenuActions({
@@ -75,12 +76,12 @@ export function channelMenuActions({
         ],
       ),
   } satisfies RowAction;
-  const owner = space.role === "owner";
+  const manages = can(space, "manageChannels");
   return [
     inbox,
     ...alerts,
-    ...(owner ? [rename] : []),
+    ...(manages ? [rename] : []),
     // A space keeps at least one channel.
-    ...(owner && space.channels.length > 1 ? [remove] : []),
+    ...(manages && space.channels.length > 1 ? [remove] : []),
   ];
 }

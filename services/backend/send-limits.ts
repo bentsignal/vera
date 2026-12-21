@@ -16,9 +16,11 @@ const messageWrites: Readonly<Record<string, "home" | "shared">> = {
   createGroup: "shared",
   createSpace: "shared",
   createSpaceInviteLink: "shared",
+  createSpaceRole: "shared",
   declineSpaceInvite: "shared",
   deleteChannel: "shared",
   deleteMessage: "shared",
+  deleteSpaceRole: "shared",
   editMessage: "shared",
   inviteToSpace: "shared",
   joinSpaceWithLink: "shared",
@@ -38,6 +40,7 @@ const messageWrites: Readonly<Record<string, "home" | "shared">> = {
   revokeSpaceInviteLink: "shared",
   send: "shared",
   setAlerts: "home",
+  setEveryonePermissions: "shared",
   setMuted: "home",
   setNotificationSettings: "home",
   setQuickReactions: "home",
@@ -46,10 +49,12 @@ const messageWrites: Readonly<Record<string, "home" | "shared">> = {
   setShowInInbox: "home",
   setSpaceAlerts: "home",
   setSpaceInviteLinkExpiry: "shared",
+  setSpaceMemberRole: "shared",
   setSpaceMuted: "home",
   setThreadFollowed: "home",
   setTyping: "home",
   unregisterPushToken: "home",
+  updateSpaceRole: "shared",
 } satisfies Record<keyof typeof messagesProtocol.mutations, "home" | "shared">;
 
 function homeWrite(operation: unknown) {

@@ -11,10 +11,12 @@ import { useSpaceChannels } from "~/features/messaging/spaces";
 import { linkButton } from "~/lib/ui-modifiers";
 import { channelMenuActions } from "./channel-actions";
 import { ChannelRow } from "./channel-row";
+import { can } from "./permissions";
 
 /**
  * The space's text channels. Tap one to open it; touch and hold for its
- * settings (Show in Inbox, its alerts, and for owners Rename and Delete).
+ * settings (Show in Inbox, its alerts, and with `manageChannels` Rename
+ * and Delete).
  */
 export function ChannelsSection({ space }: { space: Space }) {
   const router = useRouter();
@@ -25,7 +27,7 @@ export function ChannelsSection({ space }: { space: Space }) {
   return (
     <FieldGroup.Section>
       <FieldGroup.SectionHeader>
-        {space.role === "owner" ? (
+        {can(space, "manageChannels") ? (
           <SectionHeaderWithAdd
             title="Text Channels"
             onAdd={() =>

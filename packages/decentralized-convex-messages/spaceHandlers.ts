@@ -1,0 +1,66 @@
+import type { OperationArgs } from "@decentralized-convex/plugin";
+import type { OperationHandlerContext } from "@decentralized-convex/server";
+
+import type { MutationCtx, QueryCtx } from "./_generated/server.js";
+import type { messagesProtocol } from "./protocol.ts";
+import * as invites from "./invites.ts";
+import { requireAccountId } from "./model.ts";
+import * as spaceQueries from "./spaceQueries.ts";
+import * as roles from "./spaceRoles.ts";
+
+// The dispatcher's handlers for reading spaces and changing their roles.
+
+type Operations = (typeof messagesProtocol)["mutations"] &
+  (typeof messagesProtocol)["queries"];
+type Request<Operation extends keyof Operations> = OperationHandlerContext<
+  OperationArgs<Operations[Operation]>
+>;
+
+export const spaceMutationHandlers = {
+  createSpaceRole: (
+    ctx: MutationCtx,
+    { args, identity }: Request<"createSpaceRole">,
+  ) => roles.createSpaceRole(ctx, requireAccountId(identity), args),
+  deleteSpaceRole: (
+    ctx: MutationCtx,
+    { args, identity }: Request<"deleteSpaceRole">,
+  ) => roles.deleteSpaceRole(ctx, requireAccountId(identity), args),
+  setEveryonePermissions: (
+    ctx: MutationCtx,
+    { args, identity }: Request<"setEveryonePermissions">,
+  ) => roles.setEveryonePermissions(ctx, requireAccountId(identity), args),
+  setSpaceMemberRole: (
+    ctx: MutationCtx,
+    { args, identity }: Request<"setSpaceMemberRole">,
+  ) => roles.setSpaceMemberRole(ctx, requireAccountId(identity), args),
+  updateSpaceRole: (
+    ctx: MutationCtx,
+    { args, identity }: Request<"updateSpaceRole">,
+  ) => roles.updateSpaceRole(ctx, requireAccountId(identity), args),
+};
+
+export const spaceQueryHandlers = {
+  space: (ctx: QueryCtx, { args, identity }: Request<"space">) =>
+    spaceQueries.space(ctx, requireAccountId(identity), args.spaceId),
+  spaceChannels: (
+    ctx: QueryCtx,
+    { args, identity }: Request<"spaceChannels">,
+  ) => spaceQueries.spaceChannels(ctx, requireAccountId(identity), args),
+  spaceInviteLinkPreview: (
+    ctx: QueryCtx,
+    { args, identity }: Request<"spaceInviteLinkPreview">,
+  ) =>
+    invites.spaceInviteLinkPreview(ctx, requireAccountId(identity), args.code),
+  spaceInviteLinks: (
+    ctx: QueryCtx,
+    { args, identity }: Request<"spaceInviteLinks">,
+  ) => invites.spaceInviteLinks(ctx, requireAccountId(identity), args.spaceId),
+  spaceInvites: (ctx: QueryCtx, { identity }: Request<"spaceInvites">) =>
+    invites.spaceInvites(ctx, requireAccountId(identity)),
+  spaceMembers: (ctx: QueryCtx, { args, identity }: Request<"spaceMembers">) =>
+    spaceQueries.spaceMembers(ctx, requireAccountId(identity), args),
+  spaceRoles: (ctx: QueryCtx, { args, identity }: Request<"spaceRoles">) =>
+    roles.listSpaceRoles(ctx, requireAccountId(identity), args.spaceId),
+  spaces: (ctx: QueryCtx, { identity }: Request<"spaces">) =>
+    spaceQueries.spaces(ctx, requireAccountId(identity)),
+};

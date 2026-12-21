@@ -304,9 +304,24 @@ export default defineSchema({
     .index("by_account_seen", ["accountId", "seenAt"]),
   spaces: defineTable({
     createdBy: v.string(),
+    // What Everyone may (`SPACE_PERMISSIONS`); absent is
+    // `DEFAULT_EVERYONE_PERMISSIONS`.
+    everyonePermissions: v.optional(v.array(v.string())),
     name: v.string(),
     spaceId: v.string(),
   }).index("by_space", ["spaceId"]),
+  // A space's roles, in rank order (`position` 0 ranks highest; kept
+  // 0, 1, 2… by every change). See `spaceRoleInfo`.
+  spaceRoles: defineTable({
+    admin: v.optional(v.boolean()),
+    name: v.string(),
+    permissions: v.array(v.string()),
+    position: v.number(),
+    roleId: v.string(),
+    spaceId: v.string(),
+  })
+    .index("by_role", ["roleId"])
+    .index("by_space_position", ["spaceId", "position"]),
   spaceMembers: defineTable({
     accountId: v.string(),
     // The account's choice of alerts for the space's channels (see
@@ -317,6 +332,9 @@ export default defineSchema({
     // Alerts hidden for every channel in the space.
     muted: v.optional(v.boolean()),
     role: spaceRole,
+    // Their roles (`spaceRoles`); a deleted role's ID is ignored until a
+    // job takes it off (spaceRoles.ts).
+    roleIds: v.optional(v.array(v.string())),
     spaceId: v.string(),
   })
     .index("by_account", ["accountId"])
