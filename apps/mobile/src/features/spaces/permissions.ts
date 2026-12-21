@@ -30,7 +30,8 @@ export function can(space: Access, permission: SpacePermission) {
  */
 export function rankOf(member: Access, roles: readonly SpaceRoleInfo[]) {
   if (member.role === "owner") return -1;
-  const held = roles.filter((role) => member.roleIds?.includes(role.roleId));
+  const roleIds = new Set(member.roleIds);
+  const held = roles.filter((role) => roleIds.has(role.roleId));
   return Math.min(Infinity, ...held.map((role) => role.position));
 }
 
