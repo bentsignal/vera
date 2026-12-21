@@ -1,9 +1,9 @@
 import type { Channel } from "@decentralized-convex/messages";
 import type { ListItemProps } from "@expo/ui";
-import { RNHostView, Row } from "@expo/ui";
 
 import type { RowAction } from "~/features/inbox/row-actions";
 import { ListItem } from "~/components/list-item";
+import { RowTrailing } from "~/components/row-trailing";
 import { SymbolIcon } from "~/components/symbol-icon";
 import { UnreadBadge } from "~/components/unread-badge";
 import { alertsIcon } from "~/features/messaging/alerts";
@@ -42,7 +42,7 @@ export function ChannelListItem({
         />
       }
       trailing={
-        <Row alignment="center" spacing={6}>
+        <RowTrailing>
           {icon !== null && (
             <SymbolIcon
               accessibilityLabel={icon.label}
@@ -51,13 +51,8 @@ export function ChannelListItem({
               tintColorClassName="accent-muted"
             />
           )}
-          {/* Sized to the badge; a native row would stretch it. */}
-          {channel.unreadCount > 0 && (
-            <RNHostView matchContents>
-              <UnreadBadge count={channel.unreadCount} />
-            </RNHostView>
-          )}
-        </Row>
+          <UnreadBadge count={channel.unreadCount} />
+        </RowTrailing>
       }
       modifiers={modifiers}
       onPress={onPress}

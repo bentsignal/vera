@@ -1,9 +1,10 @@
 import type { SymbolViewProps } from "expo-symbols";
-import { Row, Text } from "@expo/ui";
+import { Text as NativeText } from "react-native";
+import { Text } from "@expo/ui";
 
 import { ListItem } from "~/components/list-item";
 import { SymbolIcon } from "~/components/symbol-icon";
-import { secondaryTextStyle } from "~/lib/colors";
+import { RowTrailing } from "./row-trailing";
 
 /**
  * A row in a `FieldGroup.Section` that opens another screen: an accent
@@ -26,9 +27,9 @@ export function NavigationRow({
         <SymbolIcon name={icon} size={20} tintColorClassName="accent-accent" />
       }
       trailing={
-        <Row alignment="center" spacing={8}>
+        <RowTrailing>
           {value !== undefined && (
-            <Text textStyle={secondaryTextStyle}>{value}</Text>
+            <NativeText className="text-body text-muted">{value}</NativeText>
           )}
           <SymbolIcon
             name={{ android: "chevron_right", ios: "chevron.right" }}
@@ -36,7 +37,7 @@ export function NavigationRow({
             weight="semibold"
             tintColorClassName="accent-subtle"
           />
-        </Row>
+        </RowTrailing>
       }
       onPress={onPress}
     >
