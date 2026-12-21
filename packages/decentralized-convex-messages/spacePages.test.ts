@@ -17,6 +17,7 @@ import {
   uuid,
 } from "./spaceRoles.testing.ts";
 import { createChannel, pinChannel } from "./spaces.ts";
+import { updateChannel, updateSpace } from "./spaceUpdates.ts";
 
 type Context = Awaited<ReturnType<typeof setup>>["ctx"];
 
@@ -97,5 +98,48 @@ void test("searching a space's channels and members", async () => {
   assert.equal(
     await spaceChannels(ctx, "stranger@vera.chat", { search: "g", spaceId }),
     null,
+  );
+});
+
+void test("space and channel photos, set and cleared by those allowed", async () => {
+  const { ctx, spaceId } = await setup();
+  const photo = "https://media.vera.chat/prod/photo.jpg";
+  await assert.rejects(
+    updateSpace(ctx, MAYA, { photoUrl: photo, spaceId }),
+    /SPACE_PERMISSION_REQUIRED/,
+  );
+  await assert.rejects(
+    updateSpace(ctx, OWNER, { photoUrl: "http://x.example/a.jpg", spaceId }),
+    /INVALID_PICTURE/,
+  );
+  await updateSpace(ctx, OWNER, {
+    bannerUrl: photo,
+    name: "Book Club",
+    photoUrl: photo,
+    spaceId,
+  });
+  let seen = await readSpace(ctx, MAYA, spaceId);
+  assert.ok(seen);
+  assert.equal(seen.name, "Book Club");
+  assert.equal(seen.photoUrl, photo);
+  assert.equal(seen.bannerUrl, photo);
+  await updateSpace(ctx, OWNER, { bannerUrl: null, spaceId });
+  seen = await readSpace(ctx, MAYA, spaceId);
+  assert.ok(seen);
+  assert.equal(seen.bannerUrl, undefined);
+
+  const [first] = seen.channels;
+  assert.ok(first);
+  const general = first.conversationId;
+  await updateChannel(ctx, OWNER, {
+    conversationId: general,
+    name: "Lobby",
+    photoUrl: photo,
+  });
+  seen = await readSpace(ctx, MAYA, spaceId);
+  assert.ok(seen);
+  assert.deepEqual(
+    seen.channels.map(({ name, photoUrl }) => ({ name, photoUrl })),
+    [{ name: "lobby", photoUrl: photo }],
   );
 });

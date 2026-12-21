@@ -2,6 +2,7 @@ import { Alert, Pressable, Text, View } from "react-native";
 import { Link, useRouter } from "expo-router";
 
 import type { AccountSpaceInvite } from "~/features/messaging/spaces";
+import { SpaceIcon } from "~/components/space-icon";
 import { SymbolIcon } from "~/components/symbol-icon";
 import { UnreadBadge } from "~/components/unread-badge";
 import { useProfile, usernameOf } from "~/features/messaging/profiles";
@@ -133,13 +134,8 @@ export function InviteRow({
 
   return (
     <View className="flex-row pl-4">
-      <View
-        className="bg-accent mt-3.5 size-[46px] items-center justify-center rounded-xl"
-        style={{ borderCurve: "continuous" }}
-      >
-        <Text className="text-title text-on-accent font-bold">
-          {invite.name.charAt(0).toUpperCase()}
-        </Text>
+      <View className="mt-3.5">
+        <SpaceIcon name={invite.name} uri={invite.photoUrl} />
       </View>
       <View className="border-b-hairline border-separator ml-3 flex-1 gap-3 pt-3.5 pr-4 pb-4">
         <View className="gap-0.5">

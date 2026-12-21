@@ -86,18 +86,36 @@ function showShowInInbox(
   if (!show) updateConversation(store, conversationId, () => null);
 }
 
-function showRename(
+/**
+ * Shows a channel's new name, photo, or settings for new members, in its
+ * space and the inbox.
+ */
+export function showUpdateChannel(
   store: Store,
-  args: { conversationId: string; name: string },
+  args: {
+    conversationId: string;
+    joinMuted?: boolean;
+    joinShowsInInbox?: boolean;
+    name?: string;
+    photoUrl?: string | null;
+  },
 ) {
-  const name = channelName(args.name);
+  const name = args.name === undefined ? {} : { name: channelName(args.name) };
+  const photo =
+    args.photoUrl === undefined ? {} : { photoUrl: args.photoUrl ?? undefined };
   updateChannel(store, args.conversationId, (channel) => ({
     ...channel,
-    name,
+    ...name,
+    ...photo,
+    ...(args.joinMuted === undefined ? {} : { joinMuted: args.joinMuted }),
+    ...(args.joinShowsInInbox === undefined
+      ? {}
+      : { joinShowsInInbox: args.joinShowsInInbox }),
   }));
   updateConversation(store, args.conversationId, (item) => ({
     ...item,
-    name,
+    ...name,
+    ...photo,
   }));
 }
 
@@ -132,13 +150,6 @@ export function useChannelSettings() {
       pdsMutation({
         mutation: pds.messages.pinChannel,
         optimisticUpdate: showPin,
-        session,
-      }),
-    ),
-    renameChannel: useMutation(
-      pdsMutation({
-        mutation: pds.messages.renameChannel,
-        optimisticUpdate: showRename,
         session,
       }),
     ),

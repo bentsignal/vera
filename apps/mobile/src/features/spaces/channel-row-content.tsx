@@ -2,6 +2,7 @@ import type { Channel } from "@decentralized-convex/messages";
 import type { ListItemProps } from "@expo/ui";
 
 import type { RowAction } from "~/features/inbox/row-actions";
+import { Avatar } from "~/components/avatar";
 import { ListItem } from "~/components/list-item";
 import { RowTrailing } from "~/components/row-trailing";
 import { SymbolIcon } from "~/components/symbol-icon";
@@ -35,11 +36,15 @@ export function ChannelListItem({
   return (
     <ListItem
       leading={
-        <SymbolIcon
-          name={{ android: "tag", ios: "number" }}
-          size={20}
-          tintColorClassName="accent-accent"
-        />
+        channel.photoUrl === undefined ? (
+          <SymbolIcon
+            name={{ android: "tag", ios: "number" }}
+            size={20}
+            tintColorClassName="accent-accent"
+          />
+        ) : (
+          <Avatar name={channel.name} size="sm" uri={channel.photoUrl} />
+        )
       }
       trailing={
         <RowTrailing>

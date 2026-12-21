@@ -23,6 +23,9 @@ export const dismissKeyboardOnScroll = [] satisfies ModifierConfig[];
 export const editingList = [] satisfies ModifierConfig[];
 export const hideKeyboardOnScroll = [] satisfies ModifierConfig[];
 export const edgeToEdgeRow = [] satisfies ModifierConfig[];
+export const underStatusBar = [] satisfies ModifierConfig[];
+export const bleedSection = [] satisfies ModifierConfig[];
+export const bleedRow = [] satisfies ModifierConfig[];
 export const plainRow = [] satisfies ModifierConfig[];
 export function choiceButton(_label: string, _selected: boolean) {
   return [] satisfies ModifierConfig[];

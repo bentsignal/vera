@@ -13,6 +13,9 @@ export const dismissKeyboardOnScroll = [];
 export const editingList = [];
 export const hideKeyboardOnScroll = [];
 export const edgeToEdgeRow = [];
+export const underStatusBar = [];
+export const bleedSection = [];
+export const bleedRow = [];
 export const plainRow = [fillMaxWidth()];
 export function choiceButton(_label: string, _selected: boolean) {
   return [];

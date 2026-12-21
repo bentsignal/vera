@@ -23,8 +23,14 @@ import { ChannelRows, pinnedChannels } from "~/features/spaces/channel-rows";
 import { useCreateInviteLink } from "~/features/spaces/invite-links-section";
 import { can } from "~/features/spaces/permissions";
 import { markLeaving } from "~/features/spaces/removal";
+import { hasSpaceHeader, SpaceHeader } from "~/features/spaces/space-header";
 import { nativeColors } from "~/lib/colors";
-import { fillWidth, plainRow, prominentButton } from "~/lib/ui-modifiers";
+import {
+  fillWidth,
+  plainRow,
+  prominentButton,
+  underStatusBar,
+} from "~/lib/ui-modifiers";
 
 export default function SpaceScreen() {
   const { account, name, spaceId } = useLocalSearchParams<{
@@ -90,21 +96,47 @@ function Space({ name, spaceId }: { name?: string; spaceId: string }) {
   }
 
   return (
+    <SpacePage
+      links={links.links.length}
+      space={space}
+      onLeave={() => leave(space.name)}
+    />
+  );
+}
+
+/** A loaded space's page. */
+function SpacePage({
+  links,
+  onLeave,
+  space,
+}: {
+  links: number;
+  onLeave: () => void;
+  space: SpaceInfo;
+}) {
+  const header = hasSpaceHeader(space);
+  return (
     <>
-      <Stack.Title>{space.name}</Stack.Title>
+      {/* With pictures, the page draws the name itself (`SpaceHeader`). */}
+      <Stack.Screen options={{ headerLargeTitleEnabled: !header }} />
+      <Stack.Title>{header ? "" : space.name}</Stack.Title>
       {/* Fades in once loaded instead of popping in. */}
       <Animated.View entering={FadeIn.duration(220)} style={{ flex: 1 }}>
         <NativeHost style={{ flex: 1 }}>
-          <FieldList clearsTabBar>
-            {can(space, "invite") && <CreateInvite spaceId={spaceId} />}
+          <FieldList
+            clearsTabBar
+            modifiers={space.bannerUrl === undefined ? [] : underStatusBar}
+          >
+            {header && <SpaceHeader space={space} />}
+            {can(space, "invite") && <CreateInvite spaceId={space.spaceId} />}
             <FieldGroup.Section>
               <ChannelRows channels={pinnedChannels(space)} space={space} />
             </FieldGroup.Section>
-            <PageRows links={links.links.length} space={space} />
+            <PageRows links={links} space={space} />
             {space.role !== "owner" && (
               <FieldGroup.Section>
                 {/* The whole row takes the tap, like Create Invite Link. */}
-                <ListItem onPress={() => leave(space.name)}>
+                <ListItem onPress={onLeave}>
                   <Text textStyle={{ color: nativeColors.destructive }}>
                     Leave Space
                   </Text>
@@ -141,8 +173,8 @@ function CreateInvite({ spaceId }: { spaceId: string }) {
 
 /**
  * Rows to the space's other pages: Text Channels, Members, Notifications,
- * Invite Links (for people who can invite or have links), Roles (for
- * `manageRoles`), and Emojis.
+ * Invite Links (for people who can invite or have links), Space Settings
+ * (`editSpace`), Roles (`manageRoles`), and Emojis.
  */
 function PageRows({ links, space }: { links: number; space: SpaceInfo }) {
   const router = useRouter();
@@ -185,6 +217,15 @@ function PageRows({ links, space }: { links: number; space: SpaceInfo }) {
           value={links > 0 ? String(links) : undefined}
           onPress={() =>
             router.push({ params, pathname: "/spaces/[spaceId]/invite-links" })
+          }
+        />
+      )}
+      {can(space, "editSpace") && (
+        <NavigationRow
+          icon={{ android: "settings", ios: "gearshape" }}
+          label="Space Settings"
+          onPress={() =>
+            router.push({ params, pathname: "/spaces/[spaceId]/settings" })
           }
         />
       )}

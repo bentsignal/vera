@@ -75,7 +75,8 @@ function addToInboxes(store: Store, conversation: Conversation) {
  */
 function showConversation(store: Store, conversation: Conversation) {
   const { conversationId } = conversation;
-  addToInboxes(store, conversation);
+  // A channel hidden from the Inbox is still opened.
+  if (conversation.showInInbox !== false) addToInboxes(store, conversation);
   const request = pds.messages.conversation({ conversationId });
   if (store.getQuery(request) == null) store.setQuery(request, conversation);
   for (const { args, request: page, value } of store.getAllQueries(
@@ -154,17 +155,29 @@ export function openDirect(self: string) {
 export function createChannel(self: string) {
   return (
     store: Store,
-    args: { conversationId?: string; name: string; spaceId: string },
+    args: {
+      conversationId?: string;
+      joinMuted?: boolean;
+      joinShowsInInbox?: boolean;
+      name: string;
+      spaceId: string;
+    },
   ) => {
     const { conversationId, spaceId } = args;
     if (conversationId === undefined) return;
     const space = findSpace(store, spaceId);
     const channels = space?.channels ?? [];
+    // Everyone in the space starts with it as new members will.
+    const joinShowsInInbox = args.joinShowsInInbox === true;
+    const joinMuted = args.joinMuted ?? true;
     const channel = {
       conversationId,
+      joinMuted,
+      joinShowsInInbox,
+      ...(joinMuted ? { alerts: "none" as const, muted: true } : {}),
       name: channelName(args.name),
       position: Math.max(-1, ...channels.map(({ position }) => position)) + 1,
-      showInInbox: true,
+      showInInbox: joinShowsInInbox,
       unreadCount: 0,
     };
     updateSpace(store, spaceId, (current) =>
@@ -179,8 +192,9 @@ export function createChannel(self: string) {
           conversationId,
           kind: "channel",
           members: space?.members.map(({ accountId }) => accountId) ?? [self],
+          muted: joinMuted,
           name: channel.name,
-          showInInbox: true,
+          showInInbox: joinShowsInInbox,
           spaceId,
           ...(space === undefined ? {} : { spaceName: space.name }),
         },

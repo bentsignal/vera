@@ -13,15 +13,18 @@ import {
   reaction,
   space,
   spaceChannelPage,
-  spaceInvite,
-  spaceInviteLink,
-  spaceInviteLinkPreview,
   threadPage,
   threadState,
   threadSummary,
   typist,
 } from "./shapes.ts";
-import { spaceMemberPage, spaceRoleInfo } from "./spaceShapes.ts";
+import {
+  spaceInvite,
+  spaceInviteLink,
+  spaceInviteLinkPreview,
+  spaceMemberPage,
+  spaceRoleInfo,
+} from "./spaceShapes.ts";
 import { threadListQueries } from "./threadOperations.ts";
 import {
   trustMessagePage,

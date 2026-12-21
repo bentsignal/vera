@@ -60,3 +60,12 @@ export function canAssignRoles(
   if (member.role === "owner" || !can(space, "manageRoles")) return false;
   return space.role === "owner" || rankOf(member, roles) > rankOf(space, roles);
 }
+
+/**
+ * Whether `address` has its home on the space's host (`space:<domain>:…`),
+ * whose media takes uploads only from its own accounts: only they can
+ * set the space's pictures.
+ */
+export function homeOnHost(address: string, spaceId: string) {
+  return spaceId.split(":")[1] === address.slice(address.lastIndexOf("@") + 1);
+}

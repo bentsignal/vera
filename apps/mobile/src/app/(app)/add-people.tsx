@@ -78,11 +78,7 @@ function InviteToSpace({ spaceId }: { spaceId: string }) {
       </Stack.Toolbar>
       <NativeHost style={{ flex: 1 }} {...dragDismiss}>
         <FieldList modifiers={dismissKeyboardOnScroll}>
-          <PeoplePicker
-            search={search}
-            selected={members}
-            onPress={toggle}
-          />
+          <PeoplePicker search={search} selected={members} onPress={toggle} />
         </FieldList>
       </NativeHost>
     </>
@@ -123,11 +119,7 @@ function AddToGroup({ conversationId }: { conversationId: string }) {
       </Stack.Toolbar>
       <NativeHost style={{ flex: 1 }} {...dragDismiss}>
         <FieldList modifiers={dismissKeyboardOnScroll}>
-          <PeoplePicker
-            search={search}
-            selected={members}
-            onPress={toggle}
-          />
+          <PeoplePicker search={search} selected={members} onPress={toggle} />
         </FieldList>
       </NativeHost>
     </>

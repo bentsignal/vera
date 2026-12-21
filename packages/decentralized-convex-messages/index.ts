@@ -74,6 +74,7 @@ export {
   said,
   DEFAULT_EVERYONE_PERMISSIONS,
   isSpacePermission,
+  MAX_INBOX_CHANNELS,
   MAX_PINNED_CHANNELS,
   MAX_SPACE_ROLES,
   space,

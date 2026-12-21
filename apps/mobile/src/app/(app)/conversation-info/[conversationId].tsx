@@ -132,6 +132,7 @@ function ChannelDetails({
       recent={recent}
       spaceMembers={spaceMembers}
       card={{
+        avatarUrl: conversation.photoUrl,
         glyph: CHANNEL_GLYPH,
         name: title,
         subtitle: space === undefined ? "Channel" : `Channel in ${space.name}`,

@@ -214,6 +214,8 @@ export const conversation = v.object({
    * was sent. Their own place, which nobody else is ever shown.
    */
   readAt: v.optional(v.number()),
+  /** Channels only: its photo (absent: none, or an older PDS). */
+  photoUrl: v.optional(v.string()),
   /** Channels only: whether the caller's inbox lists it. */
   showInInbox: v.optional(v.boolean()),
   spaceId: v.union(v.null(), v.string()),
@@ -237,9 +239,18 @@ export const channel = v.object({
    */
   alerts: v.optional(alertLevel),
   conversationId: v.string(),
+  /** Whether people who join the space start with it muted (absent: no). */
+  joinMuted: v.optional(v.boolean()),
+  /**
+   * Whether people who join the space start with it in their Inbox
+   * (absent: yes). At most `MAX_INBOX_CHANNELS` in a space.
+   */
+  joinShowsInInbox: v.optional(v.boolean()),
   /** Whether the caller hid its alerts (absent from older PDSs: no). */
   muted: v.optional(v.boolean()),
   name: v.string(),
+  /** Its photo (absent: none, or an older PDS). */
+  photoUrl: v.optional(v.string()),
   /** Pinned to its space's page (absent: not pinned). */
   pinned: v.optional(v.boolean()),
   position: v.number(),
@@ -262,6 +273,8 @@ export const SPACE_PREVIEW_SIZE = 20;
 export const MAX_SPACES_LISTED = 50;
 /** The most channels a space pins to its page (see `pinChannel`). */
 export const MAX_PINNED_CHANNELS = 5;
+/** The most channels a space lists in a new member's Inbox. */
+export const MAX_INBOX_CHANNELS = 3;
 
 /** A page of a space's channels, by position (see `spaceChannels`). */
 export const spaceChannelPage = v.object({
@@ -277,6 +290,8 @@ export const space = v.object({
    * from older PDSs: `muted` says).
    */
   alerts: v.optional(alertLevel),
+  /** Its banner, 2:1 (absent: none, or an older PDS). */
+  bannerUrl: v.optional(v.string()),
   channels: v.array(channel),
   /** People invited who haven't accepted yet (absent from older PDSs). */
   invited: v.optional(v.array(v.string())),
@@ -297,6 +312,8 @@ export const space = v.object({
    */
   muted: v.optional(v.boolean()),
   name: v.string(),
+  /** Its photo (absent: none, or an older PDS). */
+  photoUrl: v.optional(v.string()),
   /**
    * The channels pinned to the space's page, by position (absent from
    * older PDSs; empty when none are pinned).
@@ -320,42 +337,6 @@ export const space = v.object({
 });
 
 export type Space = Infer<typeof space>;
-
-/** A space the caller has been invited to and hasn't answered. */
-export const spaceInvite = v.object({
-  invitedAt: v.number(),
-  invitedBy: v.string(),
-  memberCount: v.number(),
-  name: v.string(),
-  spaceId: v.string(),
-});
-
-export type SpaceInvite = Infer<typeof spaceInvite>;
-
-/** A link anyone signed in can join a space with, until it expires. */
-export const spaceInviteLink = v.object({
-  code: v.string(),
-  createdAt: v.number(),
-  createdBy: v.string(),
-  /** Null when it never expires. */
-  expiresAt: v.union(v.null(), v.number()),
-});
-
-export type SpaceInviteLink = Infer<typeof spaceInviteLink>;
-
-/** The space an invite link leads to, shown before joining it. */
-export const spaceInviteLinkPreview = v.object({
-  expiresAt: v.union(v.null(), v.number()),
-  isMember: v.boolean(),
-  memberCount: v.number(),
-  name: v.string(),
-  spaceId: v.string(),
-});
-
-export type SpaceInviteLinkPreview = Infer<typeof spaceInviteLinkPreview>;
-
-/** The longest an invite link can last before it expires: a year. */
-export const MAX_INVITE_LINK_LIFETIME = 366 * 24 * 60 * 60 * 1000;
 
 /**
  * One account's emoji reaction to a message. A message with several parts

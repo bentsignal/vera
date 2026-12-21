@@ -338,7 +338,28 @@ export type ComponentApi<Name extends string | undefined = string | undefined> =
               }
             | {
                 args: {
+                  bannerUrl?: null | string;
+                  name?: string;
+                  photoUrl?: null | string;
+                  spaceId: string;
+                };
+                type: "updateSpace";
+              }
+            | {
+                args: {
+                  conversationId: string;
+                  joinMuted?: boolean;
+                  joinShowsInInbox?: boolean;
+                  name?: string;
+                  photoUrl?: null | string;
+                };
+                type: "updateChannel";
+              }
+            | {
+                args: {
                   conversationId?: string;
+                  joinMuted?: boolean;
+                  joinShowsInInbox?: boolean;
                   name: string;
                   spaceId: string;
                 };
@@ -601,6 +622,8 @@ export type ComponentApi<Name extends string | undefined = string | undefined> =
             type: "setEveryonePermissions";
             value: null;
           }
+        | { routes?: Array<string>; type: "updateSpace"; value: null }
+        | { routes?: Array<string>; type: "updateChannel"; value: null }
         | {
             routes?: Array<string>;
             type: "createChannel";
@@ -733,6 +756,7 @@ export type ComponentApi<Name extends string | undefined = string | undefined> =
                 members: Array<string>;
                 muted: boolean;
                 name: null | string;
+                photoUrl?: string;
                 pinnedAt?: number;
                 readAt?: number;
                 showInInbox?: boolean;
@@ -2022,6 +2046,7 @@ export type ComponentApi<Name extends string | undefined = string | undefined> =
                 members: Array<string>;
                 muted: boolean;
                 name: null | string;
+                photoUrl?: string;
                 pinnedAt?: number;
                 readAt?: number;
                 showInInbox?: boolean;
@@ -2817,11 +2842,15 @@ export type ComponentApi<Name extends string | undefined = string | undefined> =
               type: "spaces";
               value: Array<{
                 alerts?: "all" | "mentions" | "none";
+                bannerUrl?: string;
                 channels: Array<{
                   alerts?: "all" | "mentions" | "none";
                   conversationId: string;
+                  joinMuted?: boolean;
+                  joinShowsInInbox?: boolean;
                   muted?: boolean;
                   name: string;
+                  photoUrl?: string;
                   pinned?: boolean;
                   position: number;
                   showInInbox?: boolean;
@@ -2841,11 +2870,15 @@ export type ComponentApi<Name extends string | undefined = string | undefined> =
                 muted?: boolean;
                 name: string;
                 permissions?: Array<string>;
+                photoUrl?: string;
                 pinnedChannels?: Array<{
                   alerts?: "all" | "mentions" | "none";
                   conversationId: string;
+                  joinMuted?: boolean;
+                  joinShowsInInbox?: boolean;
                   muted?: boolean;
                   name: string;
+                  photoUrl?: string;
                   pinned?: boolean;
                   position: number;
                   showInInbox?: boolean;
@@ -2878,11 +2911,15 @@ export type ComponentApi<Name extends string | undefined = string | undefined> =
               type: "space";
               value: null | {
                 alerts?: "all" | "mentions" | "none";
+                bannerUrl?: string;
                 channels: Array<{
                   alerts?: "all" | "mentions" | "none";
                   conversationId: string;
+                  joinMuted?: boolean;
+                  joinShowsInInbox?: boolean;
                   muted?: boolean;
                   name: string;
+                  photoUrl?: string;
                   pinned?: boolean;
                   position: number;
                   showInInbox?: boolean;
@@ -2902,11 +2939,15 @@ export type ComponentApi<Name extends string | undefined = string | undefined> =
                 muted?: boolean;
                 name: string;
                 permissions?: Array<string>;
+                photoUrl?: string;
                 pinnedChannels?: Array<{
                   alerts?: "all" | "mentions" | "none";
                   conversationId: string;
+                  joinMuted?: boolean;
+                  joinShowsInInbox?: boolean;
                   muted?: boolean;
                   name: string;
+                  photoUrl?: string;
                   pinned?: boolean;
                   position: number;
                   showInInbox?: boolean;
@@ -2969,8 +3010,11 @@ export type ComponentApi<Name extends string | undefined = string | undefined> =
                 channels: Array<{
                   alerts?: "all" | "mentions" | "none";
                   conversationId: string;
+                  joinMuted?: boolean;
+                  joinShowsInInbox?: boolean;
                   muted?: boolean;
                   name: string;
+                  photoUrl?: string;
                   pinned?: boolean;
                   position: number;
                   showInInbox?: boolean;
@@ -3032,6 +3076,7 @@ export type ComponentApi<Name extends string | undefined = string | undefined> =
                 invitedBy: string;
                 memberCount: number;
                 name: string;
+                photoUrl?: string;
                 spaceId: string;
               }>;
             }
@@ -3085,6 +3130,7 @@ export type ComponentApi<Name extends string | undefined = string | undefined> =
                 isMember: boolean;
                 memberCount: number;
                 name: string;
+                photoUrl?: string;
                 spaceId: string;
               };
             }
@@ -3296,6 +3342,7 @@ export type ComponentApi<Name extends string | undefined = string | undefined> =
               members: Array<string>;
               muted: boolean;
               name: null | string;
+              photoUrl?: string;
               pinnedAt?: number;
               readAt?: number;
               showInInbox?: boolean;
@@ -4567,6 +4614,7 @@ export type ComponentApi<Name extends string | undefined = string | undefined> =
               members: Array<string>;
               muted: boolean;
               name: null | string;
+              photoUrl?: string;
               pinnedAt?: number;
               readAt?: number;
               showInInbox?: boolean;
@@ -5362,11 +5410,15 @@ export type ComponentApi<Name extends string | undefined = string | undefined> =
             type: "spaces";
             value: Array<{
               alerts?: "all" | "mentions" | "none";
+              bannerUrl?: string;
               channels: Array<{
                 alerts?: "all" | "mentions" | "none";
                 conversationId: string;
+                joinMuted?: boolean;
+                joinShowsInInbox?: boolean;
                 muted?: boolean;
                 name: string;
+                photoUrl?: string;
                 pinned?: boolean;
                 position: number;
                 showInInbox?: boolean;
@@ -5386,11 +5438,15 @@ export type ComponentApi<Name extends string | undefined = string | undefined> =
               muted?: boolean;
               name: string;
               permissions?: Array<string>;
+              photoUrl?: string;
               pinnedChannels?: Array<{
                 alerts?: "all" | "mentions" | "none";
                 conversationId: string;
+                joinMuted?: boolean;
+                joinShowsInInbox?: boolean;
                 muted?: boolean;
                 name: string;
+                photoUrl?: string;
                 pinned?: boolean;
                 position: number;
                 showInInbox?: boolean;
@@ -5423,11 +5479,15 @@ export type ComponentApi<Name extends string | undefined = string | undefined> =
             type: "space";
             value: null | {
               alerts?: "all" | "mentions" | "none";
+              bannerUrl?: string;
               channels: Array<{
                 alerts?: "all" | "mentions" | "none";
                 conversationId: string;
+                joinMuted?: boolean;
+                joinShowsInInbox?: boolean;
                 muted?: boolean;
                 name: string;
+                photoUrl?: string;
                 pinned?: boolean;
                 position: number;
                 showInInbox?: boolean;
@@ -5447,11 +5507,15 @@ export type ComponentApi<Name extends string | undefined = string | undefined> =
               muted?: boolean;
               name: string;
               permissions?: Array<string>;
+              photoUrl?: string;
               pinnedChannels?: Array<{
                 alerts?: "all" | "mentions" | "none";
                 conversationId: string;
+                joinMuted?: boolean;
+                joinShowsInInbox?: boolean;
                 muted?: boolean;
                 name: string;
+                photoUrl?: string;
                 pinned?: boolean;
                 position: number;
                 showInInbox?: boolean;
@@ -5514,8 +5578,11 @@ export type ComponentApi<Name extends string | undefined = string | undefined> =
               channels: Array<{
                 alerts?: "all" | "mentions" | "none";
                 conversationId: string;
+                joinMuted?: boolean;
+                joinShowsInInbox?: boolean;
                 muted?: boolean;
                 name: string;
+                photoUrl?: string;
                 pinned?: boolean;
                 position: number;
                 showInInbox?: boolean;
@@ -5577,6 +5644,7 @@ export type ComponentApi<Name extends string | undefined = string | undefined> =
               invitedBy: string;
               memberCount: number;
               name: string;
+              photoUrl?: string;
               spaceId: string;
             }>;
           }
@@ -5630,6 +5698,7 @@ export type ComponentApi<Name extends string | undefined = string | undefined> =
               isMember: boolean;
               memberCount: number;
               name: string;
+              photoUrl?: string;
               spaceId: string;
             };
           },

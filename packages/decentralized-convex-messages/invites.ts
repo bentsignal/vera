@@ -152,6 +152,7 @@ export async function spaceInvites(ctx: QueryCtx, self: string) {
       invitedBy: invite.invitedBy,
       memberCount: await memberCount(ctx, invite.spaceId),
       name: space.name,
+      ...(space.photoUrl === undefined ? {} : { photoUrl: space.photoUrl }),
       spaceId: invite.spaceId,
     });
   }
@@ -288,6 +289,7 @@ export async function spaceInviteLinkPreview(
     isMember: (await getSpaceMember(ctx, link.spaceId, self)) !== null,
     memberCount: await memberCount(ctx, link.spaceId),
     name: space.name,
+    ...(space.photoUrl === undefined ? {} : { photoUrl: space.photoUrl }),
     spaceId: link.spaceId,
   };
 }

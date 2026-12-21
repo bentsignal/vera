@@ -31,8 +31,14 @@ export default defineSchema({
     // When anything a conversation shows last changed, before
     // `conversationChanges`; no longer written.
     changedAt: v.optional(v.number()),
+    // What a channel starts people who join its space with (see
+    // `joinDefaults.ts`); absent means shown and not muted.
+    joinMuted: v.optional(v.boolean()),
+    joinShowsInInbox: v.optional(v.boolean()),
     kind: conversationKind,
     name: v.optional(v.string()),
+    // A channel's photo, in its space's host's media.
+    photoUrl: v.optional(v.string()),
     // A channel pinned to its space's page.
     pinned: v.optional(v.boolean()),
     position: v.optional(v.number()),
@@ -44,6 +50,7 @@ export default defineSchema({
   })
     .index("by_conversation", ["conversationId"])
     .index("by_space", ["spaceId"])
+    .index("by_space_join_inbox", ["spaceId", "joinShowsInInbox"])
     .index("by_space_pinned", ["spaceId", "pinned", "position"])
     .index("by_space_position", ["spaceId", "position"])
     .searchIndex("search_name", {

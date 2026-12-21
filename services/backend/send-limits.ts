@@ -55,6 +55,8 @@ const messageWrites: Readonly<Record<string, "home" | "shared">> = {
   setThreadFollowed: "home",
   setTyping: "home",
   unregisterPushToken: "home",
+  updateChannel: "shared",
+  updateSpace: "shared",
   updateSpaceRole: "shared",
 } satisfies Record<keyof typeof messagesProtocol.mutations, "home" | "shared">;
 

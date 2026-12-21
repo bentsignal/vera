@@ -86,3 +86,43 @@ export const spaceMemberPage = v.object({
   /** The `after` for the next page, or null at the end. */
   next: v.union(v.null(), v.string()),
 });
+
+/** A space the caller has been invited to and hasn't answered. */
+export const spaceInvite = v.object({
+  invitedAt: v.number(),
+  invitedBy: v.string(),
+  memberCount: v.number(),
+  name: v.string(),
+  /** The space's photo (absent: none, or an older PDS). */
+  photoUrl: v.optional(v.string()),
+  spaceId: v.string(),
+});
+
+export type SpaceInvite = Infer<typeof spaceInvite>;
+
+/** A link anyone signed in can join a space with, until it expires. */
+export const spaceInviteLink = v.object({
+  code: v.string(),
+  createdAt: v.number(),
+  createdBy: v.string(),
+  /** Null when it never expires. */
+  expiresAt: v.union(v.null(), v.number()),
+});
+
+export type SpaceInviteLink = Infer<typeof spaceInviteLink>;
+
+/** The space an invite link leads to, shown before joining it. */
+export const spaceInviteLinkPreview = v.object({
+  expiresAt: v.union(v.null(), v.number()),
+  isMember: v.boolean(),
+  memberCount: v.number(),
+  name: v.string(),
+  /** The space's photo (absent: none, or an older PDS). */
+  photoUrl: v.optional(v.string()),
+  spaceId: v.string(),
+});
+
+export type SpaceInviteLinkPreview = Infer<typeof spaceInviteLinkPreview>;
+
+/** The longest an invite link can last before it expires: a year. */
+export const MAX_INVITE_LINK_LIFETIME = 366 * 24 * 60 * 60 * 1000;

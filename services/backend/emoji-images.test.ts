@@ -72,3 +72,42 @@ void test("a custom emoji's image must be in this PDS's media", () => {
     env,
   );
 });
+
+function update(type: string, args: Record<string, unknown>) {
+  return { identity, operation: { args, type }, plugin: "messages" };
+}
+
+void test("space and channel pictures must be in this PDS's media", () => {
+  const env = environment(BUNNY);
+  const local = "https://media.vera.chat/prod/0b6c3f52.jpg";
+  const remote = "https://elsewhere.example/prod/0b6c3f52.jpg";
+  checkEmojiImage(
+    update("updateSpace", { photoUrl: local, spaceId: "s" }),
+    env,
+  );
+  checkEmojiImage(
+    update("updateSpace", { bannerUrl: null, name: "Club", spaceId: "s" }),
+    env,
+  );
+  checkEmojiImage(
+    update("updateChannel", { conversationId: "c", photoUrl: local }),
+    env,
+  );
+  for (const args of [
+    { bannerUrl: remote, spaceId: "s" },
+    { bannerUrl: local, photoUrl: remote, spaceId: "s" },
+  ]) {
+    assert.throws(
+      () => checkEmojiImage(update("updateSpace", args), env),
+      /PICTURE_NOT_LOCAL/,
+    );
+  }
+  assert.throws(
+    () =>
+      checkEmojiImage(
+        update("updateChannel", { conversationId: "c", photoUrl: remote }),
+        env,
+      ),
+    /PICTURE_NOT_LOCAL/,
+  );
+});

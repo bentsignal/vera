@@ -16,9 +16,10 @@ import {
   mention,
   message,
   notificationSettingsChange,
-  spaceInviteLink,
 } from "./shapes.ts";
 import { spaceRoleMutations } from "./spaceRoleOperations.ts";
+import { spaceInviteLink } from "./spaceShapes.ts";
+import { spaceUpdateMutations } from "./spaceUpdateOperations.ts";
 
 export * from "./activityShapes.ts";
 export * from "./emojiShapes.ts";
@@ -369,10 +370,17 @@ export const messagesProtocol = definePluginProtocol({
       returns: v.null(),
     }),
     ...spaceRoleMutations,
-    /** Adds a channel (`manageChannels`). App-made IDs: see `createdId`. */
+    ...spaceUpdateMutations,
+    /**
+     * Adds a channel (`manageChannels`). App-made IDs: see `createdId`.
+     * New members start with it hidden from their Inbox and muted unless
+     * `joinShowsInInbox` or `joinMuted` says otherwise.
+     */
     createChannel: defineOperation({
       args: v.object({
         conversationId: v.optional(v.string()),
+        joinMuted: v.optional(v.boolean()),
+        joinShowsInInbox: v.optional(v.boolean()),
         name: v.string(),
         spaceId: v.string(),
       }),

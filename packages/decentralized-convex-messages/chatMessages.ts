@@ -105,3 +105,21 @@ async function scannedUnread(
     .take(MAX_UNREAD + 1);
   return unread.filter((message) => countsAsUnread(message, accountId)).length;
 }
+
+/**
+ * A row's unread: how many for a direct message or a group (the app's
+ * badge counts each message), and for a channel only whether anything is
+ * (it shows as a dot, and the badge counts a channel once).
+ */
+export async function unreadOf(
+  ctx: QueryCtx,
+  conversation: Doc<"conversations">,
+  accountId: string,
+  readAt: number,
+) {
+  const { conversationId, kind } = conversation;
+  if (kind !== "channel") {
+    return unreadCount(ctx, conversationId, accountId, readAt);
+  }
+  return (await hasUnread(ctx, conversationId, accountId, readAt)) ? 1 : 0;
+}

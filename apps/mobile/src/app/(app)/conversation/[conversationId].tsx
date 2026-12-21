@@ -50,7 +50,13 @@ import { useShortcutFocus } from "~/features/shortcuts/shortcuts";
  * otherwise widen the capsule when it arrived.
  */
 function headerFor(
-  { kind, members, profileOf, title }: ReturnType<typeof useConversation>,
+  {
+    conversation,
+    kind,
+    members,
+    profileOf,
+    title,
+  }: ReturnType<typeof useConversation>,
   self: string,
   initialTitle: string | undefined,
 ) {
@@ -60,7 +66,11 @@ function headerFor(
   }
   const other =
     kind === "direct" ? members.find((member) => member !== self) : undefined;
-  if (other === undefined) return { affiliated: false, avatarUrl: null, title };
+  if (other === undefined) {
+    // A channel's own photo, if it has one.
+    const avatarUrl = conversation?.photoUrl ?? null;
+    return { affiliated: false, avatarUrl, title };
+  }
   const { affiliated, avatarUrl } = profileOf(other);
   return { affiliated, avatarUrl, title };
 }

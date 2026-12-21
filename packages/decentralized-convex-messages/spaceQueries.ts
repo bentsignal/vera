@@ -58,8 +58,15 @@ async function channelRow(
   return {
     alerts: chosen,
     conversationId: conversation.conversationId,
+    ...(conversation.joinMuted === true ? { joinMuted: true } : {}),
+    ...(conversation.joinShowsInInbox === false
+      ? { joinShowsInInbox: false }
+      : {}),
     muted: chosen === "none",
     name: conversation.name ?? "",
+    ...(conversation.photoUrl === undefined
+      ? {}
+      : { photoUrl: conversation.photoUrl }),
     ...(conversation.pinned === true ? { pinned: true } : {}),
     position: conversation.position ?? 0,
     showInInbox: member?.hiddenFromInbox !== true,
@@ -251,6 +258,7 @@ export async function toSpace(
   const access = memberAccess(space, self, roles);
   return {
     alerts,
+    ...(space.bannerUrl === undefined ? {} : { bannerUrl: space.bannerUrl }),
     channels: channels.channels,
     everyonePermissions: everyonePermissions(space),
     invited: invites.slice(0, size).map((invite) => invite.accountId),
@@ -261,6 +269,7 @@ export async function toSpace(
     ...(members.next === null ? {} : { moreMembers: true }),
     muted: alerts === "none",
     name: space.name,
+    ...(space.photoUrl === undefined ? {} : { photoUrl: space.photoUrl }),
     pinnedChannels: pinned,
     permissions: SPACE_PERMISSIONS.filter((permission) =>
       access.permissions.has(permission),

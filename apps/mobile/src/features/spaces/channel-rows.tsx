@@ -10,7 +10,7 @@ import { ChannelRow } from "./channel-row";
 /**
  * Rows for some of a space's channels. Tap one to open it; touch and hold
  * for its settings (Show in Inbox, its alerts, and with `manageChannels`
- * Pin to Space Page, Rename, and Delete).
+ * Pin to Space Page, Channel Settings, and Delete).
  */
 export function ChannelRows({
   channels,
@@ -29,7 +29,7 @@ export function ChannelRows({
       channel={channel}
       actions={channelMenuActions({
         channel,
-        onRename: () =>
+        onSettings: () =>
           router.push({
             params: {
               account,
@@ -37,7 +37,7 @@ export function ChannelRows({
               name: channel.name,
               spaceId: space.spaceId,
             },
-            pathname: "/new-channel",
+            pathname: "/spaces/[spaceId]/channel",
           }),
         settings,
         space,

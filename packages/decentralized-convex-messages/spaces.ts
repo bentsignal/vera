@@ -9,6 +9,7 @@ import {
   scheduleJoin,
   scheduleLeave,
 } from "./inboxMembers.ts";
+import { requireInboxRoom } from "./joinDefaults.ts";
 import {
   fail,
   getConversation,
@@ -205,9 +206,15 @@ export async function createChannel(
     )
     .order("desc")
     .first();
+  // New channels stay out of new members' Inboxes, muted, unless asked;
+  // the setting is stored so it holds for older apps too.
+  const joinShowsInInbox = args.joinShowsInInbox === true;
+  if (joinShowsInInbox) await requireInboxRoom(ctx, args.spaceId);
   await ctx.db.insert("conversations", {
     conversationId,
     createdBy: self,
+    joinMuted: args.joinMuted ?? true,
+    joinShowsInInbox,
     kind: "channel",
     name: normalizeChannelName(args.name),
     position: (last?.position ?? -1) + 1,

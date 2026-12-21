@@ -14,7 +14,10 @@ export const spaceTables = {
     // What Everyone may (`SPACE_PERMISSIONS`); absent is
     // `DEFAULT_EVERYONE_PERMISSIONS`.
     everyonePermissions: v.optional(v.array(v.string())),
+    // Its banner (2:1) and photo, in its host's media.
+    bannerUrl: v.optional(v.string()),
     name: v.string(),
+    photoUrl: v.optional(v.string()),
     spaceId: v.string(),
   }).index("by_space", ["spaceId"]),
   // A space's roles, in rank order (`position` 0 ranks highest; kept

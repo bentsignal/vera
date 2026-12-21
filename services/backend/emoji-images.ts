@@ -2,7 +2,8 @@ import type { PdsRouterMutationRequest } from "@decentralized-convex/server";
 import { emojiImageUnder } from "@decentralized-convex/messages";
 import { ConvexError } from "convex/values";
 
-// A custom emoji added here has its image in this PDS's own media: the
+// A custom emoji added here, and a space's or channel's photo or banner,
+// has its image in this PDS's own media: the
 // bunny.net CDN path uploads go to (convex/bunny.ts), or Convex file
 // storage on a host without bunny.net (convex/files.ts). Checked by the
 // PDS router before the write reaches the messages Component (pds.ts).
@@ -38,29 +39,49 @@ export function mediaBases(environment: Environment) {
   return bases.filter((each) => each !== null);
 }
 
-/** The image address of an `addCustomEmoji`, or null for anything else. */
-function addedImage({ operation, plugin }: PdsRouterMutationRequest) {
+/** The picture fields each write checked here sets. */
+const PICTURE_FIELDS: Readonly<Record<string, readonly string[]>> = {
+  addCustomEmoji: ["url"],
+  updateChannel: ["photoUrl"],
+  updateSpace: ["photoUrl", "bannerUrl"],
+};
+
+/**
+ * The picture addresses a write sets, and the code to refuse one with;
+ * none for writes that set none (a null clears a picture).
+ */
+function setPictures({ operation, plugin }: PdsRouterMutationRequest) {
   if (plugin !== "messages") return null;
   const type: unknown = Reflect.get(Object(operation), "type");
-  if (type !== "addCustomEmoji") return null;
-  const url: unknown = Reflect.get(
-    Object(Reflect.get(Object(operation), "args")),
-    "url",
-  );
-  return typeof url === "string" ? url : "";
+  const fields = typeof type === "string" ? PICTURE_FIELDS[type] : undefined;
+  if (fields === undefined) return null;
+  const args: unknown = Reflect.get(Object(operation), "args");
+  const urls = fields.flatMap((field) => {
+    const url: unknown = Reflect.get(Object(args), field);
+    if (url === undefined || url === null) return [];
+    return [typeof url === "string" ? url : ""];
+  });
+  return {
+    code:
+      type === "addCustomEmoji" ? "EMOJI_IMAGE_NOT_LOCAL" : "PICTURE_NOT_LOCAL",
+    // A custom emoji always has an image.
+    urls: type === "addCustomEmoji" && urls.length === 0 ? [""] : urls,
+  };
 }
 
 /**
- * The router's check (pds.ts): refuses a custom emoji whose image isn't
- * in this PDS's media with `EMOJI_IMAGE_NOT_LOCAL`.
+ * The router's check (pds.ts): refuses a custom emoji whose image, or a
+ * space or channel picture, isn't in this PDS's media, with
+ * `EMOJI_IMAGE_NOT_LOCAL` or `PICTURE_NOT_LOCAL`.
  */
 export function checkEmojiImage(
   request: PdsRouterMutationRequest,
   environment: Environment,
 ) {
-  const url = addedImage(request);
-  if (url === null) return;
-  if (!emojiImageUnder(url, mediaBases(environment))) {
-    throw new ConvexError({ code: "EMOJI_IMAGE_NOT_LOCAL" });
+  const set = setPictures(request);
+  if (set === null) return;
+  const bases = mediaBases(environment);
+  if (set.urls.some((url) => !emojiImageUnder(url, bases))) {
+    throw new ConvexError({ code: set.code });
   }
 }

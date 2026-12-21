@@ -8,6 +8,7 @@ import { requireAccountId } from "./model.ts";
 import * as spaceQueries from "./spaceQueries.ts";
 import * as roles from "./spaceRoles.ts";
 import * as spaces from "./spaces.ts";
+import * as updates from "./spaceUpdates.ts";
 
 // The dispatcher's handlers for reading spaces, changing their roles, and
 // pinning their channels.
@@ -37,6 +38,12 @@ export const spaceMutationHandlers = {
     ctx: MutationCtx,
     { args, identity }: Request<"setSpaceMemberRole">,
   ) => roles.setSpaceMemberRole(ctx, requireAccountId(identity), args),
+  updateChannel: (
+    ctx: MutationCtx,
+    { args, identity }: Request<"updateChannel">,
+  ) => updates.updateChannel(ctx, requireAccountId(identity), args),
+  updateSpace: (ctx: MutationCtx, { args, identity }: Request<"updateSpace">) =>
+    updates.updateSpace(ctx, requireAccountId(identity), args),
   updateSpaceRole: (
     ctx: MutationCtx,
     { args, identity }: Request<"updateSpaceRole">,

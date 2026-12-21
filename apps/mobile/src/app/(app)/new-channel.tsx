@@ -1,57 +1,43 @@
 import { useRef, useState } from "react";
 import { Alert } from "react-native";
 import { Stack, useLocalSearchParams, useRouter } from "expo-router";
-import { FieldGroup } from "@expo/ui";
+import { FieldGroup, Switch } from "@expo/ui";
 
 import { NativeHost } from "~/components/native-host";
 import { TextInput } from "~/components/text-input";
 import { sheetIcons } from "~/features/compose/sheet";
 import { AccountScope, useAccount } from "~/features/messaging/account";
-import { useChannelSettings } from "~/features/messaging/channel-settings";
 import { newId } from "~/features/messaging/optimistic";
-import { useSpaceActions } from "~/features/messaging/spaces";
+import { useSpace, useSpaceActions } from "~/features/messaging/spaces";
+import { alertInboxFull, inboxFull } from "~/features/spaces/join-settings";
 
 /**
- * Names a new channel, or renames one (`renaming`, with its current name).
- * Either way the sheet closes as it saves, and the name shows right away.
+ * Names a new channel and what new members start with: out of their
+ * Inbox and muted unless turned on here. The sheet closes as it saves,
+ * and the channel shows right away.
  */
-function NewChannel({
-  renaming,
-  spaceId,
-}: {
-  renaming?: { conversationId: string; name: string };
-  spaceId: string;
-}) {
+function NewChannel({ spaceId }: { spaceId: string }) {
   const router = useRouter();
   const { address: self } = useAccount();
+  const { space } = useSpace(spaceId);
   const { createChannel } = useSpaceActions();
-  const { renameChannel } = useChannelSettings();
-  const [name, setName] = useState(renaming?.name ?? "");
+  const [name, setName] = useState("");
+  const [showsInInbox, setShowsInInbox] = useState(false);
+  const [muted, setMuted] = useState(true);
   // The sheet closes as it creates; a second tap must not make another.
   const created = useRef(false);
 
   function create() {
     if (created.current) return;
     created.current = true;
-    if (renaming !== undefined) {
-      void renameChannel
-        .mutateAsync({
-          conversationId: renaming.conversationId,
-          name: name.trim(),
-        })
-        .catch(() =>
-          Alert.alert("Couldn't Rename Channel", "Try again in a moment."),
-        );
-      router.dismiss();
-      return;
-    }
-    const args = {
-      conversationId: newId("channel", self),
-      name: name.trim(),
-      spaceId,
-    };
     void createChannel
-      .mutateAsync(args)
+      .mutateAsync({
+        conversationId: newId("channel", self),
+        joinMuted: muted,
+        joinShowsInInbox: showsInInbox,
+        name: name.trim(),
+        spaceId,
+      })
       .catch(() =>
         Alert.alert("Couldn't Create Channel", "Try again in a moment."),
       );
@@ -60,13 +46,10 @@ function NewChannel({
 
   return (
     <>
-      {renaming !== undefined && <Stack.Title>Rename Channel</Stack.Title>}
       <Stack.Toolbar placement="right">
         <Stack.Toolbar.Button
           icon={sheetIcons.done}
-          accessibilityLabel={
-            renaming === undefined ? "Create Channel" : "Save Name"
-          }
+          accessibilityLabel="Create Channel"
           variant="prominent"
           disabled={name.trim().length === 0}
           onPress={create}
@@ -78,9 +61,26 @@ function NewChannel({
             <TextInput
               autoFocus
               autoCapitalize="none"
-              defaultValue={renaming?.name}
               placeholder="new-channel"
               onChangeText={setName}
+            />
+          </FieldGroup.Section>
+          <FieldGroup.Section title="For New Members">
+            <Switch
+              label="Show in Inbox"
+              value={showsInInbox}
+              onValueChange={(on) => {
+                if (on && space !== undefined && inboxFull(space)) {
+                  alertInboxFull();
+                  return;
+                }
+                setShowsInInbox(on);
+              }}
+            />
+            <Switch
+              label="Start Muted"
+              value={muted}
+              onValueChange={setMuted}
             />
           </FieldGroup.Section>
         </FieldGroup>
@@ -90,23 +90,13 @@ function NewChannel({
 }
 
 export default function NewChannelScreen() {
-  const { account, conversationId, name, spaceId } = useLocalSearchParams<{
+  const { account, spaceId } = useLocalSearchParams<{
     account?: string;
-    /** The channel to rename, with its `name`; absent for a new one. */
-    conversationId?: string;
-    name?: string;
     spaceId: string;
   }>();
   return (
     <AccountScope address={account}>
-      <NewChannel
-        renaming={
-          conversationId === undefined
-            ? undefined
-            : { conversationId, name: name ?? "" }
-        }
-        spaceId={spaceId}
-      />
+      <NewChannel spaceId={spaceId} />
     </AccountScope>
   );
 }

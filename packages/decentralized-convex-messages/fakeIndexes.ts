@@ -17,6 +17,7 @@ export const INDEXES: Record<string, Record<string, string[]>> = {
   conversations: {
     by_conversation: ["conversationId"],
     by_space: ["spaceId"],
+    by_space_join_inbox: ["spaceId", "joinShowsInInbox"],
     by_space_pinned: ["spaceId", "pinned", "position"],
     by_space_position: ["spaceId", "position"],
   },

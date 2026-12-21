@@ -12,16 +12,16 @@ type Settings = ReturnType<typeof useChannelSettings>;
 /**
  * A channel's long-press menu in its space: Show in Inbox, its alerts (the
  * two levels it isn't at), and with `manageChannels` Pin to Space Page,
- * Rename, and Delete. Each shows its change right away.
+ * Channel Settings, and Delete. Each shows its change right away.
  */
 export function channelMenuActions({
   channel,
-  onRename,
+  onSettings,
   settings,
   space,
 }: {
   channel: Channel;
-  onRename: () => void;
+  onSettings: () => void;
   settings: Settings;
   space: Space;
 }) {
@@ -70,12 +70,12 @@ export function channelMenuActions({
         .catch(() => Alert.alert("Couldn't Change Channel", "Try again."));
     },
   } satisfies RowAction;
-  const rename = {
-    key: "rename",
-    label: "Rename",
-    icon: { android: "edit", ios: "pencil" },
+  const edit = {
+    key: "settings",
+    label: "Channel Settings",
+    icon: { android: "settings", ios: "gearshape" },
     tone: "gray",
-    onPress: onRename,
+    onPress: onSettings,
   } satisfies RowAction;
   const remove = {
     key: "delete",
@@ -105,7 +105,7 @@ export function channelMenuActions({
   return [
     inbox,
     ...alerts,
-    ...(manages ? [pin, rename] : []),
+    ...(manages ? [pin, edit] : []),
     // A space keeps at least one channel.
     ...(manages && space.channels.length > 1 ? [remove] : []),
   ];
