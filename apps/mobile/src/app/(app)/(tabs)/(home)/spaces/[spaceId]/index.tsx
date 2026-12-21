@@ -23,7 +23,7 @@ import { ChannelRows, pinnedChannels } from "~/features/spaces/channel-rows";
 import { useCreateInviteLink } from "~/features/spaces/invite-links-section";
 import { can } from "~/features/spaces/permissions";
 import { markLeaving } from "~/features/spaces/removal";
-import { hasSpaceHeader, SpaceHeader } from "~/features/spaces/space-header";
+import { SpaceHeader } from "~/features/spaces/space-header";
 import { nativeColors } from "~/lib/colors";
 import {
   fillWidth,
@@ -114,7 +114,8 @@ function SpacePage({
   onLeave: () => void;
   space: SpaceInfo;
 }) {
-  const header = hasSpaceHeader(space);
+  // A space with a photo or banner draws its own header.
+  const header = space.bannerUrl !== undefined || space.photoUrl !== undefined;
   return (
     <>
       {/* With pictures, the page draws the name itself (`SpaceHeader`). */}

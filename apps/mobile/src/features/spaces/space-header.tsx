@@ -6,11 +6,6 @@ import { Column, FieldGroup, RNHostView } from "@expo/ui";
 import { SpaceIcon } from "~/components/space-icon";
 import { bleedRow, bleedSection } from "~/lib/ui-modifiers";
 
-/** Whether a space draws its own header (it has a photo or a banner). */
-export function hasSpaceHeader(space: Space) {
-  return space.bannerUrl !== undefined || space.photoUrl !== undefined;
-}
-
 /**
  * The top of a space's page when it has pictures: its banner from the
  * very top of the screen down to its photo and name; without a banner,

@@ -135,7 +135,7 @@ function ChannelSettings({
                     tintColorClassName="accent-accent"
                   />
                 ) : (
-                  <Avatar name={channel.name} size="sm" uri={photo.shown} />
+                  <Avatar name={channel.name} size="icon" uri={photo.shown} />
                 )
               }
               onPress={photo.edit}

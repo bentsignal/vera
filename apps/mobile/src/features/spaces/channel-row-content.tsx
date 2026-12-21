@@ -43,7 +43,7 @@ export function ChannelListItem({
             tintColorClassName="accent-accent"
           />
         ) : (
-          <Avatar name={channel.name} size="sm" uri={channel.photoUrl} />
+          <Avatar name={channel.name} size="icon" uri={channel.photoUrl} />
         )
       }
       trailing={

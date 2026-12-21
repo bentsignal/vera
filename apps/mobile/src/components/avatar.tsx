@@ -14,6 +14,8 @@ const MONOGRAM_GRADIENT = "linear-gradient(180deg, #a6abb8, #858994)";
 
 const SIZES = {
   xs: { box: "size-[18px]", text: "text-[8px]", glyph: 9 },
+  // In a list row's leading icon slot, where a symbol would go.
+  icon: { box: "size-[22px]", text: "text-[9px]", glyph: 10 },
   sm: { box: "size-7", text: "text-caption", glyph: 13 },
   row: { box: "size-9", text: "text-footnote", glyph: 16 },
   list: { box: "size-[46px]", text: "text-[19px]", glyph: 20 },
