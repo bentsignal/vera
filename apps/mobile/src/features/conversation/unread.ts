@@ -1,6 +1,6 @@
 import type { Conversation } from "@decentralized-convex/messages";
 
-import { formatDaySeparator, formatTimeHeader } from "../../lib/format.ts";
+import { formatShortDay } from "../../lib/format.ts";
 
 // What you hadn't read when you opened a conversation: how many messages,
 // and the oldest of them, where "New messages" goes and the unread pill
@@ -125,18 +125,14 @@ export function unreadState(
 }
 
 /**
- * "New messages", or with the date of the header it stands in for:
- * "New messages · Today" over a day, "New messages · Today 2:33 PM" after
- * a pause in bubbles.
+ * "New messages", or with the day of the header it stands in for: "New
+ * messages · Today", "New messages · Wed, Sep 30". Short, so it stays one
+ * line at large text sizes; the messages under it show their times.
  */
 export function unreadLabel(
   { date, header }: { date: Date; header?: "day" | "time" },
   now?: Date,
 ) {
   if (header === undefined) return "New messages";
-  if (header === "day") {
-    return `New messages · ${formatDaySeparator(date, now)}`;
-  }
-  const { day, time } = formatTimeHeader(date, now);
-  return `New messages · ${day} ${time}`;
+  return `New messages · ${formatShortDay(date, now)}`;
 }

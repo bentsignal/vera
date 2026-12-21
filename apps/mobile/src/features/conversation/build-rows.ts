@@ -35,7 +35,7 @@ export type MessageRow =
   /**
    * "New messages", over the oldest one you hadn't read on opening. Over a
    * message that starts a day (or, in bubbles, follows a pause) it takes
-   * that header's place and says its date too (`header`), so the two
+   * that header's place and says its day too (`header`), so the two
    * aren't stacked.
    */
   | {

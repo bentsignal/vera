@@ -84,5 +84,5 @@ void test('"New messages" over a new day says the day, in one line', () => {
     "Yesterday",
   ]);
   const [bubbles] = labels("bubbles", "b");
-  assert.match(bubbles ?? "", /^New messages · Today \d/);
+  assert.equal(bubbles, "New messages · Today");
 });
