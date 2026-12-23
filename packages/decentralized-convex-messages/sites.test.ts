@@ -1,7 +1,13 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { tidyReddit, tweetApiUrl, tweetId, tweetPreview } from "./sites.ts";
+import {
+  shortLinks,
+  shownTweetLink,
+  tidyReddit,
+  tweetId,
+  tweetPreview,
+} from "./sites.ts";
 
 void test("tweetId reads x.com and twitter.com status links", () => {
   assert.equal(
@@ -20,111 +26,85 @@ void test("tweetId reads x.com and twitter.com status links", () => {
   assert.equal(tweetId("not a url"), undefined);
 });
 
-void test("tweetApiUrl computes the embed token", () => {
-  assert.equal(
-    tweetApiUrl("20"),
-    "https://cdn.syndication.twimg.com/tweet-result?id=20&lang=en&token=6dq1a2xwd93",
+/** The tags x.com's page for a tweet has. */
+function tweetTags(tags: Record<string, string>) {
+  return new Map(
+    Object.entries(tags).map(([name, content]) => [`og:${name}`, content]),
+  );
+}
+
+void test("tweetPreview shows a tweet's author, text, and picture", () => {
+  assert.deepEqual(
+    tweetPreview(
+      tweetTags({
+        description: "Rocket & hangar 🚀",
+        image: "https://jf.x.com/images/media-preview/2105025233229156630",
+        title: "Spaceflight Now (@SpaceflightNow)\n190 likes · 3 replies",
+      }),
+      "2105025233229156630",
+    ),
+    {
+      description: "Rocket & hangar 🚀",
+      imageUrl: "https://jf.x.com/images/media-preview/2105025233229156630",
+      siteName: "X",
+      title: "Spaceflight Now (@SpaceflightNow)",
+      url: "https://x.com/SpaceflightNow/status/2105025233229156630",
+    },
   );
 });
 
-const videoTweet = {
-  __typename: "Tweet",
-  entities: {
-    media: [{ display_url: "pic.x.com/media", url: "https://t.co/media" }],
-    urls: [{ display_url: "youtube.com/live/thf…", url: "https://t.co/7g" }],
-  },
-  id_str: "2105025233229156630",
-  mediaDetails: [
-    {
-      media_url_https: "https://pbs.twimg.com/poster.jpg",
-      original_info: { height: 1080, width: 1920 },
-      type: "video",
-      video_info: {
-        duration_millis: 18473,
-        variants: [
-          {
-            content_type: "application/x-mpegURL",
-            url: "https://video.twimg.com/pl.m3u8",
-          },
-          {
-            bitrate: 256000,
-            content_type: "video/mp4",
-            url: "https://video.twimg.com/270.mp4",
-          },
-          {
-            bitrate: 2176000,
-            content_type: "video/mp4",
-            url: "https://video.twimg.com/720.mp4",
-          },
-          {
-            bitrate: 10368000,
-            content_type: "video/mp4",
-            url: "https://video.twimg.com/1080.mp4",
-          },
-        ],
-      },
-    },
-  ],
-  text: "Rocket &amp; hangar 🚀 live: https://t.co/7g https://t.co/media",
-  user: { name: "Spaceflight Now", screen_name: "SpaceflightNow" },
-};
-
-void test("tweetPreview gives a video tweet its 720p MP4 and poster", () => {
-  assert.deepEqual(tweetPreview(videoTweet), {
-    description: "Rocket & hangar 🚀 live: youtube.com/live/thf…",
-    imageUrl: "https://pbs.twimg.com/poster.jpg",
-    siteName: "X",
-    title: "Spaceflight Now (@SpaceflightNow)",
-    url: "https://x.com/SpaceflightNow/status/2105025233229156630",
-    video: {
-      durationMs: 18473,
-      height: 1080,
-      url: "https://video.twimg.com/720.mp4",
-      width: 1920,
-    },
-  });
+void test("tweetPreview reads the title other agents get", () => {
+  const preview = tweetPreview(tweetTags({ title: "A (b) (@a_1) on X" }), "1");
+  assert.equal(preview?.title, "A (b) (@a_1)");
+  assert.equal(preview.url, "https://x.com/a_1/status/1");
+  assert.equal(preview.description, undefined);
 });
 
-void test("tweetPreview shows a photo tweet's first photo, with no video", () => {
-  const preview = tweetPreview({
-    __typename: "Tweet",
-    id_str: "1",
-    mediaDetails: [
-      { media_url_https: "https://pbs.twimg.com/a.jpg", type: "photo" },
-      { media_url_https: "https://pbs.twimg.com/b.jpg", type: "photo" },
-    ],
-    text: "Two photos",
-    user: { name: "A", screen_name: "a" },
-  });
-  assert.equal(preview?.imageUrl, "https://pbs.twimg.com/a.jpg");
-  assert.equal(preview.video, undefined);
+void test("tweetPreview leaves out the author's picture", () => {
+  const preview = tweetPreview(
+    tweetTags({
+      image: "https://pbs.twimg.com/profile_images/1/a_400x400.jpg",
+      title: "jack (@jack) on X",
+    }),
+    "20",
+  );
+  assert.equal(preview?.imageUrl, undefined);
 });
 
 void test("tweetPreview keeps a tweet's line breaks, not its blank lines", () => {
-  const preview = tweetPreview({
-    __typename: "Tweet",
-    id_str: "1",
-    text: "Headline  \n\n  First  paragraph\nSecond",
-    user: { name: "A", screen_name: "a" },
-  });
+  const preview = tweetPreview(
+    tweetTags({
+      description: "Headline  \n\n  First  paragraph\nSecond",
+      title: "A (@a) on X",
+    }),
+    "1",
+  );
   assert.equal(preview?.description, "Headline\nFirst paragraph\nSecond");
 });
 
-void test("tweetPreview marks a long post, which comes cut, with an ellipsis", () => {
-  const preview = tweetPreview({
-    __typename: "Tweet",
-    entities: { media: [{ url: "https://t.co/photo" }] },
-    id_str: "1",
-    note_tweet: { id: "Tm90ZVR3ZWV0" },
-    text: "so Jackson jumped at the https://t.co/photo",
-    user: { name: "A", screen_name: "a" },
-  });
-  assert.equal(preview?.description, "so Jackson jumped at the…");
+void test("tweetPreview has nothing for a missing tweet", () => {
+  assert.equal(tweetPreview(tweetTags({}), "1"), null);
+  for (const title of ["X", "Post Not Found - X | 404 Error"]) {
+    const image = "https://abs.twimg.com/x-web/assets/og/default-og.jpg";
+    assert.equal(tweetPreview(tweetTags({ image, title }), "1"), null);
+  }
 });
 
-void test("tweetPreview has nothing for a missing tweet", () => {
-  assert.equal(tweetPreview({}), null);
-  assert.equal(tweetPreview({ __typename: "TweetTombstone" }), null);
+void test("shortLinks finds each t.co link once", () => {
+  assert.deepEqual(
+    shortLinks("a https://t.co/7g b https://t.co/E9. https://t.co/7g"),
+    ["https://t.co/7g", "https://t.co/E9"],
+  );
+  assert.deepEqual(shortLinks("none"), []);
+});
+
+void test("shownTweetLink shows a link the way X does", () => {
+  assert.equal(
+    shownTweetLink("https://www.youtube.com/live/thfYPsRqxmw"),
+    "youtube.com/live/thfYPsRqx…",
+  );
+  assert.equal(shownTweetLink("https://nextjs.org/13-2"), "nextjs.org/13-2");
+  assert.equal(shownTweetLink("https://vera.chat/"), "vera.chat");
 });
 
 void test("tidyReddit shows the post, from its subreddit", () => {

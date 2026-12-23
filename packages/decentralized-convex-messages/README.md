@@ -53,9 +53,12 @@ WhatsApp's, Slack's, Discord's, and a browser's; see `agents.ts`), for
 up to 12 seconds in all. Apps load preview images as
 `PREVIEW_IMAGE_USER_AGENT`, since some image CDNs block other crawlers
 and Reddit only draws its real post image for link expanders. A tweet
-(an x.com or twitter.com status link) comes from the API Twitter's
-embeds use instead, and its card carries the tweet's `video` (an MP4 the
-app can play, with `imageUrl` as its poster).
+(an x.com or twitter.com status link) is read from its page's tags like any
+other, then tidied (`sites.ts`): no like counts in its title, no profile
+picture as its image, and its t.co links spelled out. A tweet's video isn't
+in those tags, so its card is a picture that opens the tweet. (The API X's
+embeds use had the video, but since December 2026 it refuses everyone
+else.) `video` stays in `linkPreview` for the messages that have one.
 
 `messages.inbox` lists direct messages and groups. With `{ channels: true }`
 it also lists the channels of your spaces, each with its `spaceName`, so an
