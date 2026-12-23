@@ -35,11 +35,7 @@ export function ArrangeList({
     <Animated.ScrollView
       ref={scrollable}
       style={{ backgroundColor: colors.surface, flex: 1 }}
-      contentContainerStyle={{
-        gap: 24,
-        padding: 16,
-        paddingBottom: 16 + bottomInset,
-      }}
+      contentContainerStyle={{ gap: SECTION_GAP, padding: 16 }}
     >
       {header !== undefined && (
         <NativeHost matchContents={{ vertical: true }}>{header}</NativeHost>
@@ -107,10 +103,14 @@ export function ArrangeList({
           <Text className="text-body text-accent">Show More</Text>
         </Pressable>
       )}
+      {/* Keeps the end clear of the tab bar, less the gap above this. */}
+      <View style={{ height: bottomInset - SECTION_GAP }} />
     </Animated.ScrollView>
   );
 }
 
+/** Between sections, as in `FieldList`. */
+const SECTION_GAP = 24;
 /** Between rows, as in `FieldGroup.Section`. */
 const ROW_GAP = 2;
 const ROW_HEIGHT = 72;
