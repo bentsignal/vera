@@ -5,19 +5,24 @@ import { LINK_PREVIEW_USER_AGENT, PAGE_AGENTS } from "./agents.ts";
 import { isPublicWebUrl } from "./linkCache.ts";
 import {
   decodeEntities,
+  shortLinks,
+  shownTweetLink,
   tidyReddit,
-  tweetApiUrl,
   tweetId,
   tweetPreview,
+  tweetUrl,
 } from "./sites.ts";
 
-// Fetching a link's preview: its page's Open Graph tags, or a tweet.
+// Fetching a link's preview from its page's Open Graph tags.
 
 const FETCH_TIMEOUT_MS = 5_000;
 /** All the agents a page is tried as, together, before the card gives up. */
 const FETCH_BUDGET_MS = 12_000;
 const MAX_HTML_LENGTH = 512 * 1024;
 const MAX_TEXT_LENGTH = 300;
+/** At most this many of a tweet's shortened links are looked up. */
+const MAX_SHORT_LINKS = 4;
+const SHORT_LINK_TIMEOUT_MS = 2_000;
 
 /**
  * Titles of the pages bot and login walls show in place of the real one
@@ -37,10 +42,26 @@ interface Attempt {
   tagged: boolean;
 }
 
+/** Reads a page's preview from its HTML and where it ended up. */
+type ReadHtml = (html: string, url: string) => Attempt;
+
 export async function fetchPreview(url: string): Promise<LinkPreview | null> {
   if (!isPublicWebUrl(url)) return null;
   const tweet = tweetId(url);
-  if (tweet !== undefined) return fetchTweet(tweet);
+  if (tweet === undefined) return fetchPagePreview(url, previewFromHtml);
+  const preview = await fetchPagePreview(tweetUrl(tweet), (html) =>
+    tweetFromHtml(html, tweet),
+  );
+  if (preview?.description === undefined) return preview;
+  const text = await withLinksSpelledOut(preview.description);
+  return { ...preview, description: cutShort(text) };
+}
+
+/** A page's preview, trying it as each agent until one gets its tags. */
+async function fetchPagePreview(
+  url: string,
+  read: ReadHtml,
+): Promise<LinkPreview | null> {
   const deadline = Date.now() + FETCH_BUDGET_MS;
   let fallback: LinkPreview | null = null;
   for (const agent of PAGE_AGENTS) {
@@ -50,6 +71,7 @@ export async function fetchPreview(url: string): Promise<LinkPreview | null> {
       url,
       agent,
       Math.min(left, FETCH_TIMEOUT_MS),
+      read,
     );
     if (attempt.tagged) return attempt.preview;
     fallback ??= attempt.preview;
@@ -61,6 +83,7 @@ async function fetchPage(
   url: string,
   agent: string,
   timeout: number,
+  read: ReadHtml,
 ): Promise<Attempt> {
   const none = { preview: null, tagged: false };
   let response: Response;
@@ -81,10 +104,14 @@ async function fetchPage(
     // Timed out or turned away: the next agent may do better.
     return none;
   }
-  return readPage(response, url);
+  return readPage(response, url, read);
 }
 
-async function readPage(response: Response, url: string): Promise<Attempt> {
+async function readPage(
+  response: Response,
+  url: string,
+  read: ReadHtml,
+): Promise<Attempt> {
   const none = { preview: null, tagged: false };
   const finalUrl = response.url || url;
   // A redirect into the local network gets nothing back from it.
@@ -102,35 +129,55 @@ async function readPage(response: Response, url: string): Promise<Attempt> {
     return none;
   }
   const html = await readHead(response, contentType);
-  return previewFromHtml(html, finalUrl);
+  return read(html, finalUrl);
+}
+
+/** A tweet's preview from its page on x.com; see `Attempt`. */
+function tweetFromHtml(html: string, id: string): Attempt {
+  const preview = tweetPreview(metaTags(html), id);
+  return preview === null
+    ? { preview, tagged: false }
+    : { preview: { ...preview, title: clean(preview.title) }, tagged: true };
+}
+
+/** A tweet's text with its t.co links replaced by where they go. */
+async function withLinksSpelledOut(text: string) {
+  const links = shortLinks(text).slice(0, MAX_SHORT_LINKS);
+  const shown = await Promise.all(links.map(shownDestination));
+  // Whole links only: one can start with another.
+  return text.replace(
+    /https:\/\/t\.co\/\w+/g,
+    (link) => shown[links.indexOf(link)] ?? link,
+  );
 }
 
 /**
- * x.com sends crawlers a page with no tweet in it, so a tweet comes from
- * the API Twitter's embeds use, which has its video too.
+ * Where a t.co link goes, as X shows it, from its redirect alone: the page
+ * it leads to is never fetched. The link itself if that fails.
  */
-async function fetchTweet(id: string): Promise<LinkPreview | null> {
-  const response = await fetch(tweetApiUrl(id), {
-    headers: {
-      Accept: "application/json",
-      "User-Agent": LINK_PREVIEW_USER_AGENT,
-    },
-    signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
-  });
-  // A deleted or protected tweet is a 404 or an empty object.
-  if (!response.ok) {
+async function shownDestination(link: string) {
+  try {
+    const response = await fetch(link, {
+      headers: { "User-Agent": LINK_PREVIEW_USER_AGENT },
+      redirect: "manual",
+      signal: AbortSignal.timeout(SHORT_LINK_TIMEOUT_MS),
+    });
     await response.body?.cancel();
-    return null;
+    const destination = response.headers.get("location");
+    return destination === null ? link : shownTweetLink(destination);
+  } catch {
+    return link;
   }
-  const preview = tweetPreview(await response.json());
-  return preview === null
-    ? null
-    : {
-        ...preview,
-        // Already tidy, line breaks and all (see `tweetText`).
-        description: preview.description?.slice(0, MAX_TEXT_LENGTH),
-        title: clean(preview.title),
-      };
+}
+
+/** Text over the limit ends in "…", without splitting an emoji. */
+function cutShort(text: string) {
+  if (text.length <= MAX_TEXT_LENGTH) return text;
+  const kept = text
+    .slice(0, MAX_TEXT_LENGTH - 1)
+    .replace(/[\uD800-\uDBFF]$/, "")
+    .trimEnd();
+  return `${kept}…`;
 }
 
 /** A decoder for the page's charset, or UTF-8. */

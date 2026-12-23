@@ -2,9 +2,6 @@ import type { LinkPreview } from "./shapes.ts";
 
 // Sites whose Open Graph tags don't make a good card on their own.
 
-/** The highest bitrate a tweet's video plays at in a card: about 720p. */
-const MAX_VIDEO_BITRATE = 2_500_000;
-
 /** The ID of the tweet an x.com or twitter.com link points at. */
 export function tweetId(link: string) {
   let url: URL;
@@ -21,117 +18,70 @@ export function tweetId(link: string) {
   )?.[1];
 }
 
-/**
- * Where Twitter's embeds read a tweet: public, no sign-in, with its
- * videos. The token is the one its embed code computes from the ID.
- */
-export function tweetApiUrl(id: string) {
-  const token = ((Number(id) / 1e15) * Math.PI)
-    .toString(36)
-    .replace(/(0+|\.)/g, "");
-  return `https://cdn.syndication.twimg.com/tweet-result?id=${id}&lang=en&token=${token}`;
+/** The tweet's page. It redirects to the one with its author's handle. */
+export function tweetUrl(id: string) {
+  return `https://x.com/i/status/${id}`;
 }
 
-/** A field of a JSON object, or undefined. */
-function field(value: unknown, key: string): unknown {
-  return typeof value === "object" && value !== null
-    ? Reflect.get(value, key)
-    : undefined;
-}
-
-function stringField(value: unknown, key: string) {
-  const found = field(value, key);
-  return typeof found === "string" ? found : undefined;
-}
-
-function numberField(value: unknown, key: string) {
-  const found = field(value, key);
-  return typeof found === "number" ? found : undefined;
-}
-
-function listField(value: unknown, key: string): readonly unknown[] {
-  const found = field(value, key);
-  return Array.isArray(found) ? found : [];
-}
+/** "NASA (@NASA)", before " on X" or a line of like and reply counts. */
+const TWEET_AUTHOR = /^.+\(@(\w+)\)/su;
 
 /**
- * A tweet from the embed API (see `tweetApiUrl`) as a card: its author,
- * its text, and its video or first photo. Null for a deleted or protected
- * tweet, which comes back empty or as a tombstone.
+ * A tweet's page, from its meta tags, as a card: its author, its text, and
+ * its photo, link image, or video's poster (X draws a play button on it).
+ * Null when the page has no tweet: a deleted or protected one's is titled
+ * "X" or "Post Not Found", sometimes with a 200.
  */
-export function tweetPreview(tweet: unknown): LinkPreview | null {
-  const id = stringField(tweet, "id_str");
-  if (field(tweet, "__typename") !== "Tweet" || id === undefined) return null;
-  const user = field(tweet, "user");
-  const name = stringField(user, "name");
-  const handle = stringField(user, "screen_name");
+export function tweetPreview(
+  tags: ReadonlyMap<string, string>,
+  id: string,
+): LinkPreview | null {
+  const author = TWEET_AUTHOR.exec(tags.get("og:title") ?? "");
+  const [title, handle] = author ?? [];
+  if (title === undefined || handle === undefined) return null;
+  const image = tags.get("og:image");
   return {
-    description: tweetText(tweet),
+    description: tweetText(tags.get("og:description") ?? ""),
+    // A tweet with no picture comes with its author's, which says nothing
+    // about it at a card's size.
+    imageUrl:
+      image?.startsWith("https://") === true &&
+      !image.includes("/profile_images/")
+        ? image
+        : undefined,
     siteName: "X",
-    title: name === undefined ? undefined : `${name} (@${handle ?? ""})`,
-    url: `https://x.com/${handle ?? "i"}/status/${id}`,
-    ...tweetMedia(listField(tweet, "mediaDetails")),
+    title,
+    url: `https://x.com/${handle}/status/${id}`,
   };
 }
 
-/** A tweet's video with its poster, or else its first photo. */
-function tweetMedia(media: readonly unknown[]) {
-  const movie = media.find((item) =>
-    ["video", "animated_gif"].includes(stringField(item, "type") ?? ""),
-  );
-  const video = movie === undefined ? undefined : playable(movie);
-  const poster = video === undefined ? media[0] : movie;
-  return { imageUrl: stringField(poster, "media_url_https"), video };
-}
-
-/**
- * The tweet's words, with its links spelled out and its media's dropped.
- * A long post comes cut at about 280 characters (it has a `note_tweet`, which
- * the embed API doesn't spell out), so it ends in "…".
- */
-function tweetText(tweet: unknown) {
-  let shown = stringField(tweet, "text") ?? "";
-  const entities = field(tweet, "entities");
-  for (const link of listField(entities, "urls")) {
-    const url = stringField(link, "url");
-    const display = stringField(link, "display_url");
-    if (url !== undefined && display !== undefined) {
-      shown = shown.replaceAll(url, display);
-    }
-  }
-  for (const media of listField(entities, "media")) {
-    shown = shown.replaceAll(stringField(media, "url") ?? "", "");
-  }
-  // Its line breaks stay, but not its blank lines, which a card can't spare.
-  const words = decodeEntities(shown)
+/** Its line breaks stay, but not its blank lines, which a card can't spare. */
+function tweetText(text: string) {
+  const words = text
     .split(/\s*\n\s*/)
     .map((line) => line.replace(/\s+/g, " ").trim())
     .filter((line) => line.length > 0)
     .join("\n");
-  if (words.length === 0) return undefined;
-  return field(tweet, "note_tweet") === undefined ? words : `${words}…`;
+  return words.length === 0 ? undefined : words;
 }
 
-/** The MP4 to play: the best one at or under about 720p. */
-function playable(media: unknown): LinkPreview["video"] {
-  const info = field(media, "video_info");
-  const mp4s = listField(info, "variants")
-    .filter((variant) => field(variant, "content_type") === "video/mp4")
-    .map((variant) => ({
-      bitrate: numberField(variant, "bitrate") ?? 0,
-      url: stringField(variant, "url"),
-    }))
-    .sort((a, b) => b.bitrate - a.bitrate);
-  const best =
-    mp4s.find(({ bitrate }) => bitrate <= MAX_VIDEO_BITRATE) ?? mp4s.at(-1);
-  if (best?.url === undefined) return undefined;
-  const size = field(media, "original_info");
-  return {
-    durationMs: numberField(info, "duration_millis"),
-    height: numberField(size, "height"),
-    url: best.url,
-    width: numberField(size, "width"),
-  };
+/** The shortened links in a tweet's text, which don't say where they go. */
+export function shortLinks(text: string) {
+  return [...new Set(text.match(/https:\/\/t\.co\/\w+/g))];
+}
+
+/** How much of a link's path X shows before cutting it short. */
+const MAX_SHOWN_PATH_LENGTH = 15;
+
+/** A link the way X shows it: "youtube.com/live/thfYPsRqx…". */
+export function shownTweetLink(link: string) {
+  const url = new URL(link);
+  const path = url.pathname + url.search;
+  const host = url.hostname.replace(/^www\./, "");
+  if (path === "/") return host;
+  return path.length <= MAX_SHOWN_PATH_LENGTH
+    ? host + path
+    : `${host}${path.slice(0, MAX_SHOWN_PATH_LENGTH)}…`;
 }
 
 function isReddit(url: string) {
