@@ -1,14 +1,19 @@
 import { Pressable, Text, View } from "react-native";
 import { Stack, useFocusEffect, useRouter } from "expo-router";
 
+import type { MessageHit } from "~/features/search/use-message-search";
 import type { SearchResult } from "~/features/search/use-search";
 import { ScreenList } from "~/components/screen-list";
 import { SymbolIcon } from "~/components/symbol-icon";
+import { messageDestination } from "~/features/activity/activity-destination";
+import { MessageHitRow } from "~/features/search/message-row";
 import {
   blurNativeSearch,
   focusNativeSearch,
   nativeSearchBarRef,
 } from "~/features/search/native-search";
+import { searchWordsOf } from "~/features/search/snippet";
+import { useMessageSearch } from "~/features/search/use-message-search";
 import { useSearchResults } from "~/features/search/use-search";
 import { useSearchText } from "~/features/search/use-search-query";
 
@@ -48,10 +53,43 @@ function ResultRow({
   );
 }
 
+function Heading({ title }: { title: string }) {
+  return (
+    <Text className="text-footnote text-muted px-4 pt-6 pb-1 font-semibold uppercase">
+      {title}
+    </Text>
+  );
+}
+
 export default function SearchScreen() {
   const router = useRouter();
-  const { query, onChangeText } = useSearchText();
+  const { query: typed, onChangeText } = useSearchText();
+  // Everything shows the search the messages answer, so chats and people
+  // never show for one search beside messages for another.
+  const { hits, query } = useMessageSearch(typed);
   const results = useSearchResults(query);
+  const words = searchWordsOf(query);
+  const rows = [
+    ...results.map((result) => ({
+      id: result.id,
+      kind: "result" as const,
+      result,
+    })),
+    ...(hits === undefined || hits.length === 0
+      ? []
+      : [
+          {
+            id: "heading:messages",
+            kind: "heading" as const,
+            title: "Messages",
+          },
+        ]),
+    ...(hits ?? []).map((hit) => ({
+      hit,
+      id: `message:${hit.key}`,
+      kind: "message" as const,
+    })),
+  ];
 
   // Selecting the tab opens the search field over the keyboard. The frame
   // waits for the native search bar to attach on the first visit.
@@ -81,12 +119,23 @@ export default function SearchScreen() {
     }
   }
 
+  function openHit(hit: MessageHit) {
+    router.push(
+      messageDestination({
+        account: hit.account,
+        conversationId: hit.conversation.conversationId,
+        message: hit.message,
+        title: hit.title,
+      }),
+    );
+  }
+
   return (
     <>
       <Stack.Title>Search</Stack.Title>
       <Stack.SearchBar
         ref={nativeSearchBarRef}
-        placeholder="People, chats, spaces"
+        placeholder="People, chats, spaces, messages"
         autoCapitalize="none"
         hideWhenScrolling={false}
         obscureBackground={false}
@@ -94,18 +143,29 @@ export default function SearchScreen() {
         onChangeText={(event) => onChangeText(event.nativeEvent.text)}
       />
       <ScreenList
-        data={results}
-        keyExtractor={(result) => result.id}
+        data={rows}
+        keyExtractor={(row) => row.id}
+        getItemType={(row) => row.kind}
         ListEmptyComponent={
-          query.trim().length > 0 ? (
+          hits !== undefined && query.trim().length > 0 ? (
             <Text className="text-body text-muted pt-16 text-center">
               No results
             </Text>
           ) : null
         }
-        renderItem={({ item }) => (
-          <ResultRow result={item} onPress={() => open(item)} />
-        )}
+        renderItem={({ item }) =>
+          item.kind === "heading" ? (
+            <Heading title={item.title} />
+          ) : item.kind === "message" ? (
+            <MessageHitRow
+              hit={item.hit}
+              words={words}
+              onPress={() => openHit(item.hit)}
+            />
+          ) : (
+            <ResultRow result={item.result} onPress={() => open(item.result)} />
+          )
+        }
       />
     </>
   );

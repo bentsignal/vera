@@ -4,6 +4,7 @@ import { v } from "convex/values";
 import { activityItem, compactActivity } from "./activityShapes.ts";
 import { customEmoji, quickReaction } from "./emojiShapes.ts";
 import { inboxPage } from "./inboxShapes.ts";
+import { searchResults } from "./searchShapes.ts";
 import {
   conversation,
   linkCard,
@@ -121,6 +122,24 @@ export const queries = {
     }),
     returns: messagePage,
     trust: trustMessagePage,
+  }),
+  /**
+   * Messages that say every word of `text` (each word starting one of the
+   * message's, ignoring case), newest first, at most `MAX_SEARCH_RESULTS`,
+   * with their conversations. Without `conversationId`, it searches the
+   * `MAX_SEARCHED_CONVERSATIONS` conversations you can read with the
+   * newest activity, channels left out of your inbox included; with it,
+   * that conversation only. Replies kept in their thread count too
+   * (`threadOnly`). Only this PDS answers, and it stores only its own
+   * accounts' messages, so messages written on other servers aren't found
+   * yet. Its first answer includes the profiles its results show.
+   */
+  searchMessages: defineOperation({
+    args: v.object({
+      conversationId: v.optional(v.string()),
+      text: v.string(),
+    }),
+    returns: searchResults,
   }),
   /** A group's newest `MAX_MEMBER_EVENTS` joins and leaves, oldest first. */
   memberEvents: defineOperation({

@@ -60,6 +60,14 @@ in those tags, so its card is a picture that opens the tweet. (The API X's
 embeds use had the video, but since December 2026 it refuses everyone
 else.) `video` stays in `linkPreview` for the messages that have one.
 
+`messages.searchMessages` finds messages that say every word of `text`
+(each word starting one of the message's, ignoring case), newest first, in
+the conversations the caller can read now, or with `conversationId`, in
+that one. It reads a search index on message bodies, one search per
+conversation, for the `MAX_SEARCHED_CONVERSATIONS` with the newest
+activity. Only the home PDS answers, so messages other servers store
+aren't found yet (see [`.plans/message-search.md`](../../.plans/message-search.md)).
+
 `messages.inbox` lists direct messages and groups. With `{ channels: true }`
 it also lists the channels of your spaces, each with its `spaceName`, so an
 app can show every conversation in one inbox. Per-account settings live on
