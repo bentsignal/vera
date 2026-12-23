@@ -82,7 +82,7 @@ function Roles({ space }: { space: Space }) {
         <FieldList clearsTabBar>
           <FieldGroup.Section modifiers={firstSection}>
             <NavigationRow
-              icon={{ android: "groups", ios: "person.3" }}
+              icon={{ android: "groups", ios: "person.2" }}
               label="Everyone"
               value={memberCount(
                 space.members.length,

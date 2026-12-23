@@ -15,9 +15,11 @@ import {
   foregroundStyle,
   menuOrder,
   menuStyle,
+  offset,
   shapes,
 } from "@expo/ui/swift-ui/modifiers";
 
+import { LEADING_OFFSET } from "~/components/list-item";
 import { RowTrailing } from "~/components/row-trailing";
 import { SymbolIcon } from "~/components/symbol-icon";
 
@@ -55,7 +57,9 @@ export function MenuRow({
       label={
         <HStack spacing={12} modifiers={[contentShape(shapes.rectangle())]}>
           {leading !== undefined && (
-            <RNHostView matchContents>{<>{leading}</>}</RNHostView>
+            <HStack modifiers={[offset({ x: LEADING_OFFSET })]}>
+              <RNHostView matchContents>{<>{leading}</>}</RNHostView>
+            </HStack>
           )}
           <Text
             modifiers={[

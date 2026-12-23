@@ -1,18 +1,59 @@
 import type { Channel, Space } from "@decentralized-convex/messages";
 import { Alert } from "react-native";
 
+import type { PinScope } from "./pins";
 import type { RowAction } from "~/features/inbox/row-actions";
 import type { useChannelSettings } from "~/features/messaging/channel-settings";
 import { alertMenuActions, channelAlerts } from "~/features/messaging/alerts";
 import { can } from "./permissions";
-import { setPinned } from "./pins";
+import { isPinned, setPinned } from "./pins";
 
 type Settings = ReturnType<typeof useChannelSettings>;
 
+const PIN_ACTIONS = {
+  everyone: {
+    pin: {
+      icon: { android: "group", ios: "person.2" },
+      label: "Pin for Everyone",
+    },
+    unpin: {
+      icon: { android: "group_off", ios: "person.2.slash" },
+      label: "Unpin for Everyone",
+    },
+  },
+  you: {
+    pin: { icon: { android: "push_pin", ios: "pin" }, label: "Pin" },
+    unpin: { icon: { android: "keep_off", ios: "pin.slash" }, label: "Unpin" },
+  },
+} as const;
+
+/** Pins a channel to the space's page, or takes it off (see `setPinned`). */
+function pinAction({
+  scope,
+  ...change
+}: {
+  channel: Channel;
+  scope: PinScope;
+  settings: Settings;
+  space: Space;
+}) {
+  const pinned = isPinned(change.channel, scope);
+  return {
+    key: `pin-${scope}`,
+    ...PIN_ACTIONS[scope][pinned ? "unpin" : "pin"],
+    tone: "gray",
+    onPress: () =>
+      // It has said so already when it fails.
+      void setPinned({ ...change, pinned: !pinned, scope }).catch(
+        () => undefined,
+      ),
+  } satisfies RowAction;
+}
+
 /**
  * A channel's long-press menu in its space: Show in Inbox, its alerts (the
- * two levels it isn't at), and with `manageChannels` Pin to Space Page,
- * Channel Settings, and Delete. Each shows its change right away.
+ * two levels it isn't at), Pin, and with `manageChannels` Pin for
+ * Everyone, Channel Settings, and Delete. Each shows its change right away.
  */
 export function channelMenuActions({
   channel,
@@ -46,20 +87,6 @@ export function channelMenuActions({
         .mutateAsync({ alerts: level, conversationId })
         .catch(() => Alert.alert("Couldn't Change Alerts", "Try again.")),
   ) satisfies RowAction[];
-  const pinned = channel.pinned === true;
-  const pin = {
-    key: "pin",
-    label: pinned ? "Unpin from Space Page" : "Pin to Space Page",
-    icon: pinned
-      ? { android: "keep_off", ios: "pin.slash" }
-      : { android: "push_pin", ios: "pin" },
-    tone: "gray",
-    onPress: () =>
-      // It has said so already when it fails.
-      void setPinned({ channel, pinned: !pinned, settings, space }).catch(
-        () => undefined,
-      ),
-  } satisfies RowAction;
   const edit = {
     key: "settings",
     label: "Channel Settings",
@@ -92,10 +119,18 @@ export function channelMenuActions({
       ),
   } satisfies RowAction;
   const manages = can(space, "manageChannels");
+  const pin = { channel, settings, space };
   return [
     inbox,
     ...alerts,
-    ...(manages ? [pin, edit] : []),
+    // Hosts from before pins have none to change.
+    ...(space.pinnedChannels === undefined
+      ? []
+      : [
+          pinAction({ ...pin, scope: "you" }),
+          ...(manages ? [pinAction({ ...pin, scope: "everyone" })] : []),
+        ]),
+    ...(manages ? [edit] : []),
     // A space keeps at least one channel.
     ...(manages && space.channels.length > 1 ? [remove] : []),
   ];

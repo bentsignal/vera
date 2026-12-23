@@ -5,11 +5,11 @@ import { useRouter } from "expo-router";
 import { FieldGroup, Text } from "@expo/ui";
 
 import { ListItem } from "~/components/list-item";
-import { SymbolIcon } from "~/components/symbol-icon";
 import { useAccount } from "~/features/messaging/account";
 import { useProfiles } from "~/features/messaging/profiles";
 import { useSpaceActions } from "~/features/messaging/spaces";
-import { secondaryTextStyle } from "~/lib/colors";
+import { nativeColors, secondaryTextStyle } from "~/lib/colors";
+import { firstSection } from "~/lib/ui-modifiers";
 import {
   DEFAULT_EXPIRATION,
   describeExpiry,
@@ -84,16 +84,10 @@ export function InviteLinksSection({
   const invites = can(space, "invite");
   if (!invites && links.length === 0) return null;
   return (
-    <FieldGroup.Section>
+    <FieldGroup.Section modifiers={firstSection}>
       {invites && (
         <ListItem
-          leading={
-            <SymbolIcon
-              name={{ android: "add_link", ios: "link.badge.plus" }}
-              size={20}
-              tintColorClassName="accent-accent"
-            />
-          }
+          icon={{ android: "add_link", ios: "link.badge.plus" }}
           onPress={create}
         >
           Create Invite Link
@@ -102,13 +96,8 @@ export function InviteLinksSection({
       {links.map((link) => (
         <ListItem
           key={link.code}
-          leading={
-            <SymbolIcon
-              name={LINK_ICON}
-              size={20}
-              tintColorClassName="accent-muted"
-            />
-          }
+          icon={LINK_ICON}
+          iconColor={nativeColors.secondaryLabel}
           supportingText={
             <Text textStyle={secondaryTextStyle}>
               {[

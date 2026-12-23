@@ -251,8 +251,15 @@ export const channel = v.object({
   name: v.string(),
   /** Its photo (absent: none, or an older PDS). */
   photoUrl: v.optional(v.string()),
-  /** Pinned to its space's page (absent: not pinned). */
+  /**
+   * On the caller's page of its space: pinned by them, or for everyone
+   * and they haven't taken it off (absent: no).
+   */
   pinned: v.optional(v.boolean()),
+  /** Whether the caller pinned it themselves (absent: no). */
+  pinnedByCaller: v.optional(v.boolean()),
+  /** Whether the space pins it for everyone (absent: no). */
+  pinnedForEveryone: v.optional(v.boolean()),
   position: v.number(),
   /** Whether the caller's inbox lists it (absent from older PDSs: yes). */
   showInInbox: v.optional(v.boolean()),
@@ -271,7 +278,10 @@ export const SPACE_PAGE_SIZE = 50;
 export const SPACE_PREVIEW_SIZE = 20;
 /** The most spaces `spaces` lists. */
 export const MAX_SPACES_LISTED = 50;
-/** The most channels a space pins to its page (see `pinChannel`). */
+/**
+ * The most channels a space pins for everyone, and the most a member
+ * pins to their own page (see `pinChannel`).
+ */
 export const MAX_PINNED_CHANNELS = 5;
 /** The most channels a space lists in a new member's Inbox. */
 export const MAX_INBOX_CHANNELS = 3;
@@ -315,8 +325,9 @@ export const space = v.object({
   /** Its photo (absent: none, or an older PDS). */
   photoUrl: v.optional(v.string()),
   /**
-   * The channels pinned to the space's page, by position (absent from
-   * older PDSs; empty when none are pinned).
+   * The channels on the caller's page of the space: those they pinned, in
+   * the order pinned, then the space's, by position (absent from older
+   * PDSs; empty when none are pinned).
    */
   pinnedChannels: v.optional(v.array(channel)),
   /**

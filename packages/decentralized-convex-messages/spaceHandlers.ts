@@ -5,9 +5,9 @@ import type { MutationCtx, QueryCtx } from "./_generated/server.js";
 import type { messagesProtocol } from "./protocol.ts";
 import * as invites from "./invites.ts";
 import { requireAccountId } from "./model.ts";
+import * as pins from "./spacePins.ts";
 import * as spaceQueries from "./spaceQueries.ts";
 import * as roles from "./spaceRoles.ts";
-import * as spaces from "./spaces.ts";
 import * as updates from "./spaceUpdates.ts";
 
 // The dispatcher's handlers for reading spaces, changing their roles, and
@@ -25,7 +25,11 @@ export const spaceMutationHandlers = {
     { args, identity }: Request<"createSpaceRole">,
   ) => roles.createSpaceRole(ctx, requireAccountId(identity), args),
   pinChannel: (ctx: MutationCtx, { args, identity }: Request<"pinChannel">) =>
-    spaces.pinChannel(ctx, requireAccountId(identity), args),
+    pins.pinChannel(ctx, requireAccountId(identity), args),
+  pinChannelForEveryone: (
+    ctx: MutationCtx,
+    { args, identity }: Request<"pinChannelForEveryone">,
+  ) => pins.pinChannelForEveryone(ctx, requireAccountId(identity), args),
   deleteSpaceRole: (
     ctx: MutationCtx,
     { args, identity }: Request<"deleteSpaceRole">,

@@ -10,7 +10,7 @@ import { useSearchText } from "~/features/search/use-search-query";
 import { useChannelSearch } from "~/features/spaces/space-search";
 import { SpaceSubpage } from "~/features/spaces/space-subpage";
 import { secondaryTextStyle } from "~/lib/colors";
-import { firstSection, linkButton } from "~/lib/ui-modifiers";
+import { closeSections, firstSection, linkButton } from "~/lib/ui-modifiers";
 
 /** A space's page with a search field in its header, for a `ChannelList`. */
 export function ChannelListPage({
@@ -43,10 +43,13 @@ export function ChannelListPage({
  * `renderRow`.
  */
 export function ChannelList({
+  header,
   query,
   renderRow,
   space,
 }: {
+  /** A section above the channels. */
+  header?: ReactNode;
   query: string;
   renderRow: (channel: Channel) => ReactNode;
   space: Space;
@@ -55,8 +58,11 @@ export function ChannelList({
   const results = useChannelSearch(space.spaceId, query).data;
   return (
     <NativeHost style={{ flex: 1 }}>
-      <FieldList clearsTabBar>
-        <FieldGroup.Section modifiers={firstSection}>
+      <FieldList clearsTabBar modifiers={closeSections}>
+        {header}
+        <FieldGroup.Section
+          modifiers={header === undefined ? firstSection : undefined}
+        >
           {(results ?? all.channels).map(renderRow)}
           {results === undefined && all.hasMore && (
             <Button

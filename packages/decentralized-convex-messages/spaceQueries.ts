@@ -5,7 +5,6 @@ import { chosenAlerts } from "./alertChoice.ts";
 import { unreadCount } from "./chatMessages.ts";
 import { getMember, getSpace, getSpaceMember } from "./model.ts";
 import {
-  MAX_PINNED_CHANNELS,
   MAX_SPACES_LISTED,
   SPACE_PAGE_SIZE,
   SPACE_PERMISSIONS,
@@ -18,6 +17,7 @@ import {
   memberAccess,
   spaceRoles,
 } from "./spacePermissions.ts";
+import { channelPins, pagePins } from "./spacePins.ts";
 
 // Reading spaces: each lists a first page of its members and channels,
 // and the rest load a page at a time, since spaces have no limit on
@@ -67,7 +67,7 @@ async function channelRow(
     ...(conversation.photoUrl === undefined
       ? {}
       : { photoUrl: conversation.photoUrl }),
-    ...(conversation.pinned === true ? { pinned: true } : {}),
+    ...channelPins(conversation, self),
     position: conversation.position ?? 0,
     showInInbox: member?.hiddenFromInbox !== true,
     unreadCount: await unreadCount(
@@ -126,14 +126,9 @@ async function channelPage(
   };
 }
 
-/** The channels pinned to a space's page, by position. */
+/** The channels pinned to the caller's page of a space (spacePins.ts). */
 async function pinnedChannels(ctx: QueryCtx, self: Doc<"spaceMembers">) {
-  const pinned = await ctx.db
-    .query("conversations")
-    .withIndex("by_space_pinned", (index) =>
-      index.eq("spaceId", self.spaceId).eq("pinned", true),
-    )
-    .take(MAX_PINNED_CHANNELS);
+  const pinned = await pagePins(ctx, self);
   return Promise.all(
     pinned.map((conversation) => channelRow(ctx, conversation, self)),
   );

@@ -15,13 +15,13 @@ import { ChannelPhotoSection } from "~/features/spaces/channel-photo-section";
 import { alertInboxFull, inboxFull } from "~/features/spaces/join-settings";
 import { homeOnHost } from "~/features/spaces/permissions";
 import { usePictureEditor } from "~/features/spaces/picture-editor";
-import { setPinned } from "~/features/spaces/pins";
+import { isPinned, setPinned } from "~/features/spaces/pins";
 import { useChannelSearch } from "~/features/spaces/space-search";
 import { SpaceSubpage } from "~/features/spaces/space-subpage";
 import { dismissKeyboardOnScroll } from "~/lib/ui-modifiers";
 
 /**
- * A channel's photo, name, place on the space's page, and what new
+ * A channel's photo, name, whether everyone has it pinned, and what new
  * members start with (`manageChannels`).
  */
 export default function ChannelSettingsScreen() {
@@ -155,9 +155,11 @@ function PinSwitch({ channel, space }: { channel: Channel; space: Space }) {
   const settings = useChannelSettings();
   return (
     <OptimisticSwitch
-      label="Pin to Space Page"
-      value={channel.pinned === true}
-      onChange={(pinned) => setPinned({ channel, pinned, settings, space })}
+      label="Pin for Everyone"
+      value={isPinned(channel, "everyone")}
+      onChange={(pinned) =>
+        setPinned({ channel, pinned, scope: "everyone", settings, space })
+      }
     />
   );
 }

@@ -4,31 +4,68 @@ import { MAX_PINNED_CHANNELS } from "@decentralized-convex/messages";
 
 import type { useChannelSettings } from "~/features/messaging/channel-settings";
 
+/** Whose page of a space a pin changes: your own, or everyone's. */
+export type PinScope = "everyone" | "you";
+
+/** Whether a channel is pinned to your page, or to everyone's. */
+export function isPinned(channel: Channel, scope: PinScope) {
+  return (
+    (scope === "you" ? channel.pinned : channel.pinnedForEveryone) === true
+  );
+}
+
+/** Whether you, or the space, have no pins left for a channel. */
+function pinsFull(channel: Channel, scope: PinScope, space: Space) {
+  if (scope === "you") {
+    // One the space pins only comes back to its place.
+    if (channel.pinnedForEveryone === true) return false;
+    const own = (space.pinnedChannels ?? []).filter(
+      (item) => item.pinnedByCaller === true,
+    );
+    return own.length >= MAX_PINNED_CHANNELS;
+  }
+  const shared = new Set(
+    [...space.channels, ...(space.pinnedChannels ?? [])]
+      .filter((item) => item.pinnedForEveryone === true)
+      .map((item) => item.conversationId),
+  );
+  return shared.size >= MAX_PINNED_CHANNELS;
+}
+
 /**
- * Pins a channel to its space's page or takes it off, saying so when the
- * space has no room for another or it fails. Rejects then, for a switch
- * to go back.
+ * Pins a channel to your page of its space, or everyone's, or takes it
+ * off, saying so when there's no room for another or it fails. Rejects
+ * then, for a switch to go back.
  */
 export function setPinned({
-  channel: { conversationId },
+  channel,
   pinned,
+  scope,
   settings,
   space,
 }: {
   channel: Channel;
   pinned: boolean;
-  settings: Pick<ReturnType<typeof useChannelSettings>, "pinChannel">;
+  scope: PinScope;
+  settings: Pick<
+    ReturnType<typeof useChannelSettings>,
+    "pinChannel" | "pinChannelForEveryone"
+  >;
   space: Space;
 }) {
-  if (pinned && (space.pinnedChannels ?? []).length >= MAX_PINNED_CHANNELS) {
+  if (pinned && pinsFull(channel, scope, space)) {
     Alert.alert(
       "Can't Pin Channel",
-      `A space pins up to ${MAX_PINNED_CHANNELS} channels.`,
+      scope === "you"
+        ? `You can pin up to ${MAX_PINNED_CHANNELS} channels in a space.`
+        : `A space can pin up to ${MAX_PINNED_CHANNELS} channels for everyone.`,
     );
     return Promise.reject(new Error("TOO_MANY_PINNED"));
   }
-  return settings.pinChannel
-    .mutateAsync({ conversationId, pinned })
+  const pin =
+    scope === "you" ? settings.pinChannel : settings.pinChannelForEveryone;
+  return pin
+    .mutateAsync({ conversationId: channel.conversationId, pinned })
     .catch((error: unknown) => {
       Alert.alert("Couldn't Change Channel", "Try again.");
       throw error;

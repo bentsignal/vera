@@ -376,6 +376,10 @@ export type ComponentApi<Name extends string | undefined = string | undefined> =
                 args: { conversationId: string; pinned: boolean };
                 type: "pinChannel";
               }
+            | {
+                args: { conversationId: string; pinned: boolean };
+                type: "pinChannelForEveryone";
+              }
             | { args: { conversationId: string }; type: "deleteChannel" }
             | {
                 args: {
@@ -634,6 +638,7 @@ export type ComponentApi<Name extends string | undefined = string | undefined> =
           }
         | { routes?: Array<string>; type: "renameChannel"; value: null }
         | { routes?: Array<string>; type: "pinChannel"; value: null }
+        | { routes?: Array<string>; type: "pinChannelForEveryone"; value: null }
         | { routes?: Array<string>; type: "deleteChannel"; value: null }
         | { routes?: Array<string>; type: "registerPushToken"; value: null }
         | { routes?: Array<string>; type: "unregisterPushToken"; value: null },
@@ -2855,6 +2860,8 @@ export type ComponentApi<Name extends string | undefined = string | undefined> =
                   name: string;
                   photoUrl?: string;
                   pinned?: boolean;
+                  pinnedByCaller?: boolean;
+                  pinnedForEveryone?: boolean;
                   position: number;
                   showInInbox?: boolean;
                   unreadCount: number;
@@ -2883,6 +2890,8 @@ export type ComponentApi<Name extends string | undefined = string | undefined> =
                   name: string;
                   photoUrl?: string;
                   pinned?: boolean;
+                  pinnedByCaller?: boolean;
+                  pinnedForEveryone?: boolean;
                   position: number;
                   showInInbox?: boolean;
                   unreadCount: number;
@@ -2924,6 +2933,8 @@ export type ComponentApi<Name extends string | undefined = string | undefined> =
                   name: string;
                   photoUrl?: string;
                   pinned?: boolean;
+                  pinnedByCaller?: boolean;
+                  pinnedForEveryone?: boolean;
                   position: number;
                   showInInbox?: boolean;
                   unreadCount: number;
@@ -2952,6 +2963,8 @@ export type ComponentApi<Name extends string | undefined = string | undefined> =
                   name: string;
                   photoUrl?: string;
                   pinned?: boolean;
+                  pinnedByCaller?: boolean;
+                  pinnedForEveryone?: boolean;
                   position: number;
                   showInInbox?: boolean;
                   unreadCount: number;
@@ -3019,6 +3032,8 @@ export type ComponentApi<Name extends string | undefined = string | undefined> =
                   name: string;
                   photoUrl?: string;
                   pinned?: boolean;
+                  pinnedByCaller?: boolean;
+                  pinnedForEveryone?: boolean;
                   position: number;
                   showInInbox?: boolean;
                   unreadCount: number;
@@ -5424,6 +5439,8 @@ export type ComponentApi<Name extends string | undefined = string | undefined> =
                 name: string;
                 photoUrl?: string;
                 pinned?: boolean;
+                pinnedByCaller?: boolean;
+                pinnedForEveryone?: boolean;
                 position: number;
                 showInInbox?: boolean;
                 unreadCount: number;
@@ -5452,6 +5469,8 @@ export type ComponentApi<Name extends string | undefined = string | undefined> =
                 name: string;
                 photoUrl?: string;
                 pinned?: boolean;
+                pinnedByCaller?: boolean;
+                pinnedForEveryone?: boolean;
                 position: number;
                 showInInbox?: boolean;
                 unreadCount: number;
@@ -5493,6 +5512,8 @@ export type ComponentApi<Name extends string | undefined = string | undefined> =
                 name: string;
                 photoUrl?: string;
                 pinned?: boolean;
+                pinnedByCaller?: boolean;
+                pinnedForEveryone?: boolean;
                 position: number;
                 showInInbox?: boolean;
                 unreadCount: number;
@@ -5521,6 +5542,8 @@ export type ComponentApi<Name extends string | undefined = string | undefined> =
                 name: string;
                 photoUrl?: string;
                 pinned?: boolean;
+                pinnedByCaller?: boolean;
+                pinnedForEveryone?: boolean;
                 position: number;
                 showInInbox?: boolean;
                 unreadCount: number;
@@ -5588,6 +5611,8 @@ export type ComponentApi<Name extends string | undefined = string | undefined> =
                 name: string;
                 photoUrl?: string;
                 pinned?: boolean;
+                pinnedByCaller?: boolean;
+                pinnedForEveryone?: boolean;
                 position: number;
                 showInInbox?: boolean;
                 unreadCount: number;

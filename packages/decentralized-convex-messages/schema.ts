@@ -39,7 +39,7 @@ export default defineSchema({
     name: v.optional(v.string()),
     // A channel's photo, in its space's host's media.
     photoUrl: v.optional(v.string()),
-    // A channel pinned to its space's page.
+    // A channel pinned to its space's page for everyone.
     pinned: v.optional(v.boolean()),
     position: v.optional(v.number()),
     spaceId: v.optional(v.string()),

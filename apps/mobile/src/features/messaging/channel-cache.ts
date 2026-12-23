@@ -1,6 +1,5 @@
 import type { Channel, Space } from "@decentralized-convex/messages";
 import type { PdsOptimisticLocalStore } from "@decentralized-convex/tanstack-query";
-import { MAX_PINNED_CHANNELS } from "@decentralized-convex/messages";
 import { pds } from "@vera/backend/pds";
 
 import { updateSpace } from "./space-cache";
@@ -102,24 +101,66 @@ function findChannel(store: Store, conversationId: string) {
   return undefined;
 }
 
-/** Shows a channel pinned to its space's page, or taken off it. */
+/**
+ * Changes a channel's pins wherever it's loaded, and the pinned list on
+ * its space's page: the account's own pins in the order pinned, then the
+ * space's by position, as the PDS answers.
+ */
+function changePins(
+  store: Store,
+  conversationId: string,
+  change: (channel: Channel) => Channel,
+) {
+  const found = findChannel(store, conversationId);
+  updateChannel(store, conversationId, change);
+  if (found === undefined) return;
+  const changed = change(found.channel);
+  updateSpace(store, found.spaceId, (space) => {
+    const pinned = space.pinnedChannels ?? [];
+    const listed = pinned.some(
+      (item) => item.conversationId === conversationId,
+    );
+    const next = (listed ? pinned : [...pinned, changed]).filter(
+      (item) => item.pinned === true,
+    );
+    return {
+      ...space,
+      pinnedChannels: [
+        ...next.filter((item) => item.pinnedByCaller === true),
+        ...next
+          .filter((item) => item.pinnedByCaller !== true)
+          .sort((left, right) => left.position - right.position),
+      ],
+    };
+  });
+}
+
+/** Shows a channel on your own page of its space, or taken off it. */
 export function showPin(
   store: Store,
   args: { conversationId: string; pinned: boolean },
 ) {
-  const { conversationId, pinned } = args;
-  const found = findChannel(store, conversationId);
-  updateChannel(store, conversationId, (channel) => ({ ...channel, pinned }));
-  if (found === undefined) return;
-  updateSpace(store, found.spaceId, (space) => {
-    const others = (space.pinnedChannels ?? []).filter(
-      (item) => item.conversationId !== conversationId,
-    );
-    const next = pinned
-      ? [...others, { ...found.channel, pinned }]
-          .sort((left, right) => left.position - right.position)
-          .slice(0, MAX_PINNED_CHANNELS)
-      : others;
-    return { ...space, pinnedChannels: next };
-  });
+  const pinned = args.pinned ? true : undefined;
+  changePins(store, args.conversationId, (channel) => ({
+    ...channel,
+    pinned,
+    // The space's own pin only comes back.
+    pinnedByCaller: channel.pinnedForEveryone === true ? undefined : pinned,
+  }));
+}
+
+/**
+ * Shows a channel pinned to everyone's page of its space, or taken off
+ * it; one you pinned yourself stays on yours.
+ */
+export function showPinForEveryone(
+  store: Store,
+  args: { conversationId: string; pinned: boolean },
+) {
+  const pinned = args.pinned ? true : undefined;
+  changePins(store, args.conversationId, (channel) => ({
+    ...channel,
+    pinned: pinned ?? channel.pinnedByCaller,
+    pinnedForEveryone: pinned,
+  }));
 }

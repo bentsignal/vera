@@ -394,10 +394,19 @@ export const messagesProtocol = definePluginProtocol({
       returns: v.null(),
     }),
     /**
-     * Pins a channel to its space's page, or unpins it
-     * (`manageChannels`). A space pins at most `MAX_PINNED_CHANNELS`.
+     * Puts a channel on the caller's own page of its space, or takes it
+     * off, one the space pins included. They pin at most
+     * `MAX_PINNED_CHANNELS` of their own.
      */
     pinChannel: defineOperation({
+      args: v.object({ conversationId: v.string(), pinned: v.boolean() }),
+      returns: v.null(),
+    }),
+    /**
+     * Pins a channel to everyone's page of its space, or takes it off
+     * (`manageChannels`). A space pins at most `MAX_PINNED_CHANNELS`.
+     */
+    pinChannelForEveryone: defineOperation({
       args: v.object({ conversationId: v.string(), pinned: v.boolean() }),
       returns: v.null(),
     }),

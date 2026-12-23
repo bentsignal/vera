@@ -125,7 +125,7 @@ function SpacePage({
       <Animated.View entering={FadeIn.duration(220)} style={{ flex: 1 }}>
         <SpacePageList header={header} space={space} onCollapse={setCollapsed}>
           <FieldGroup.Section title={title}>
-            {can(space, "manageChannels") && (
+            {space.pinnedChannels !== undefined && (
               <FieldGroup.SectionHeader>
                 <SectionHeaderWithEdit title={title} onEdit={editPins} />
               </FieldGroup.SectionHeader>
@@ -182,7 +182,6 @@ function PageRows({ space }: { space: SpaceInfo }) {
   return (
     <FieldGroup.Section>
       <NavigationRow
-        besideTiles
         icon={{ android: "tag", ios: "number" }}
         label="Text Channels"
         value={memberCount(space.channels.length, space.moreChannels === true)}
@@ -191,7 +190,6 @@ function PageRows({ space }: { space: SpaceInfo }) {
         }
       />
       <NavigationRow
-        besideTiles
         icon={{ android: "group", ios: "person.2" }}
         label="Members"
         value={memberCount(space.members.length, space.moreMembers === true)}
@@ -200,7 +198,6 @@ function PageRows({ space }: { space: SpaceInfo }) {
         }
       />
       <NavigationRow
-        besideTiles
         icon={{ android: "notifications", ios: "bell" }}
         label="Notifications"
         value={alerts?.label}
@@ -210,7 +207,6 @@ function PageRows({ space }: { space: SpaceInfo }) {
       />
       {showsEmoji && (
         <NavigationRow
-          besideTiles
           // iOS fills the face in dark mode, unless it's the inverse one.
           icon={{
             android: "add_reaction",
@@ -222,7 +218,6 @@ function PageRows({ space }: { space: SpaceInfo }) {
       )}
       {(can(space, "invite") || links > 0) && (
         <NavigationRow
-          besideTiles
           icon={{ android: "link", ios: "link" }}
           label="Invite Links"
           value={links > 0 ? String(links) : undefined}
@@ -245,7 +240,6 @@ function ManageRows({ space }: { space: SpaceInfo }) {
     <FieldGroup.Section>
       {can(space, "editSpace") && (
         <NavigationRow
-          besideTiles
           icon={{ android: "settings", ios: "gearshape" }}
           label="Space Settings"
           onPress={() =>
@@ -255,7 +249,6 @@ function ManageRows({ space }: { space: SpaceInfo }) {
       )}
       {can(space, "manageRoles") && (
         <NavigationRow
-          besideTiles
           icon={{
             android: "shield_person",
             ios: "person.badge.shield.checkmark",

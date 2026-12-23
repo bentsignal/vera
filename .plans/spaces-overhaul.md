@@ -66,7 +66,7 @@ space writes go to the host (a later change; nothing here blocks it).
 | Permission       | Lets you                                                                                                 | Everyone (default) |
 | ---------------- | -------------------------------------------------------------------------------------------------------- | ------------------ |
 | `editSpace`      | Change the space's name, photo and banner                                                                | no                 |
-| `manageChannels` | Add, rename and delete channels; set their photos; pin them to the space's page; set new-member defaults | no                 |
+| `manageChannels` | Add, rename and delete channels; set their photos; pin them for everyone; set new-member defaults    | no                 |
 | `invite`         | Invite people and make invite links                                                                      | **yes**            |
 | `manageInvites`  | See and delete everyone's invite links                                                                   | no                 |
 | `addEmoji`       | Add to the space's custom emoji                                                                          | **yes**            |
@@ -223,10 +223,10 @@ From the top:
    once the header scrolls away.
 2. **Create Invite** button, for anyone with `invite`. Makes a link and
    opens it to share, as Create Invite Link does now.
-3. **Pinned channels**: the channels the space chose to pin, in their
-   order, each a row that opens the channel. New spaces pin #general.
-   A space with nothing pinned (every space today) shows its first
-   channel by position until someone pins one.
+3. **Pinned channels**: your own pins, then the ones the space pins for
+   everyone (see Pins below), each a row that opens the channel. New
+   spaces pin #general. With nothing pinned (every space today), it
+   shows the first channel by position.
 4. **Rows**, each pushing its own page, styled like the Emojis row:
    Text Channels (count), Members (count), Notifications (your current
    level as the value), Invite Links (for anyone with `invite` or
@@ -241,14 +241,14 @@ Every channel by position, with a search field (`useSearchText`,
 big spaces work). Rows show the channel's photo or a hashtag, the name, a
 pin for pinned ones, and the bell and unread badge flush right (#237).
 An Add button in the header for `manageChannels`. Touch and hold keeps
-today's menu (Show in Inbox, alerts), plus Pin to Space Page, Settings,
-and Delete for managers.
+today's menu (Show in Inbox, alerts), plus Pin, and Pin for Everyone,
+Settings, and Delete for managers.
 
 ### Channel settings (managers)
 
 Reached from the channel's menu (not the info screen: that's outside the
-Home stack, so it would jump tabs). Name, photo, Pin to
-Space Page, and **For New Members**: Show in Inbox (at most three
+Home stack, so it would jump tabs). Name, photo, Pin for
+Everyone, and **For New Members**: Show in Inbox (at most three
 channels; see below) and Start Muted. The new-channel screen has the same
 toggles, starting at hidden and muted.
 
@@ -299,8 +299,18 @@ later; the server already supports reordering (`updateSpaceRole`'s
 - Roles have a color (`color`, `#RRGGBB`) and show how many hold them.
   Members lists the owner and highest roles first.
 - A channel can be made with a photo (`createChannel`'s `photoUrl`).
-- Pinned has an Edit button for `manageChannels`, to a page that checks
-  the channels to pin.
+- **Pins** are per person, in one list with the space's. Anyone can pin
+  up to 5 channels to their own page, and `manageChannels` pins up to 5
+  for everyone. Your own come first, in the order pinned; a channel
+  pinned both ways is listed once. You can take the space's pins off your
+  own page, and pinning one again puts it back among the space's. New
+  members see the space's pins. Pinned has an Edit button to a page that
+  checks the channels; with `manageChannels` it switches between You and
+  Everyone.
+- Rows are spaced as iOS spaces its own (`ListItem`): icons are native
+  labels, centered in one column at the text's size, and photos are
+  centered between the card's edge and the label. Icon and photo rows'
+  labels line up.
 - A space opened from a list shows from what the list has (`useSpace`),
   so its header doesn't change once the space itself loads.
 - Home's space rows show how many members, not how many channels, and the

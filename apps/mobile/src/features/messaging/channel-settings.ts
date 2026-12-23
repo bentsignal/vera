@@ -6,7 +6,7 @@ import { pdsMutation } from "@decentralized-convex/tanstack-query";
 import { pds } from "@vera/backend/pds";
 
 import { useAccount } from "./account";
-import { showPin, updateChannel } from "./channel-cache";
+import { showPin, showPinForEveryone, updateChannel } from "./channel-cache";
 import { removeFromInboxLists } from "./inbox-rows";
 import { updateSpace } from "./space-cache";
 
@@ -150,6 +150,13 @@ export function useChannelSettings() {
       pdsMutation({
         mutation: pds.messages.pinChannel,
         optimisticUpdate: showPin,
+        session,
+      }),
+    ),
+    pinChannelForEveryone: useMutation(
+      pdsMutation({
+        mutation: pds.messages.pinChannelForEveryone,
+        optimisticUpdate: showPinForEveryone,
         session,
       }),
     ),

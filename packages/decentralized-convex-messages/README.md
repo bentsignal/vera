@@ -122,6 +122,13 @@ and everyone else `invite` and `addEmoji`. Refusals fail with
 `SPACE_PERMISSION_REQUIRED`, `SPACE_ROLE_RANKS_ABOVE`, or
 `SPACE_MEMBER_RANKS_ABOVE`.
 
+Pinned channels: a space's page shows a few of its channels, listed per
+person in `pinnedChannels`: the ones they pinned (`messages.pinChannel`,
+stored on their member row), then the ones the space pins for everyone
+(`messages.pinChannelForEveryone`, with `manageChannels`). They can take
+the space's pins off their own page with `pinChannel` too. Each limit is
+`MAX_PINNED_CHANNELS`; past it, `TOO_MANY_PINNED`.
+
 Mentions: `messages.send` takes `mentions`, each an `accountId` and the
 `name` written after its `@` in the body (the display name at the time).
 The PDS keeps only mentions of other members of the group or channel whose

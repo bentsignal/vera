@@ -77,6 +77,7 @@ import type * as sightings from "../sightings.js";
 import type * as sites from "../sites.js";
 import type * as spaceHandlers from "../spaceHandlers.js";
 import type * as spacePermissions from "../spacePermissions.js";
+import type * as spacePins from "../spacePins.js";
 import type * as spaceQueries from "../spaceQueries.js";
 import type * as spaceReads from "../spaceReads.js";
 import type * as spaceRemovals from "../spaceRemovals.js";
@@ -172,6 +173,7 @@ const fullApi: ApiFromModules<{
   sites: typeof sites;
   spaceHandlers: typeof spaceHandlers;
   spacePermissions: typeof spacePermissions;
+  spacePins: typeof spacePins;
   spaceQueries: typeof spaceQueries;
   spaceReads: typeof spaceReads;
   spaceRemovals: typeof spaceRemovals;

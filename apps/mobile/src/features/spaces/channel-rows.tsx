@@ -9,8 +9,7 @@ import { ChannelRow } from "./channel-row";
 
 /**
  * Draws a channel's row. Tap it to open the channel; touch and hold for
- * its settings (Show in Inbox, its alerts, and with `manageChannels` Pin
- * to Space Page, Channel Settings, and Delete). The rows go in their
+ * its settings (`channelMenuActions`). The rows go in their
  * section one by one: Android draws whatever one component renders as one
  * row, which piled a component's channels on top of each other.
  */
@@ -54,8 +53,8 @@ export function useChannelRow(space: Space) {
 }
 
 /**
- * The channels a space's page shows: those it pinned, or until it pins
- * one (and from hosts without pins), its first.
+ * The channels a space's page shows: your pins, then the space's, or
+ * while there are none (and from hosts without pins), its first.
  */
 export function pinnedChannels(space: Space) {
   const pinned = space.pinnedChannels ?? [];
