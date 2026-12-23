@@ -1,5 +1,5 @@
 import type { SymbolViewProps } from "expo-symbols";
-import { Text as NativeText } from "react-native";
+import { Text as NativeText, View } from "react-native";
 import { Text } from "@expo/ui";
 
 import { ListItem } from "~/components/list-item";
@@ -11,11 +11,20 @@ import { RowTrailing } from "./row-trailing";
  * icon, its label, and a chevron, after its current `value` if it has one.
  */
 export function NavigationRow({
+  besideTiles = false,
+  color,
   icon,
   label,
   onPress,
   value,
 }: {
+  /**
+   * Centers the icon in the width of a channel's photo, so labels line up
+   * with the channel rows on the same page.
+   */
+  besideTiles?: boolean;
+  /** The icon's color, when it isn't the accent. */
+  color?: string;
   icon: SymbolViewProps["name"];
   label: string;
   onPress: () => void;
@@ -24,7 +33,16 @@ export function NavigationRow({
   return (
     <ListItem
       leading={
-        <SymbolIcon name={icon} size={20} tintColorClassName="accent-accent" />
+        <View className={besideTiles ? "w-7 items-center" : undefined}>
+          <SymbolIcon
+            name={icon}
+            size={20}
+            tintColor={color}
+            tintColorClassName={
+              color === undefined ? "accent-accent" : undefined
+            }
+          />
+        </View>
       }
       trailing={
         <RowTrailing>

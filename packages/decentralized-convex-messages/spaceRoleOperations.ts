@@ -12,6 +12,7 @@ export const spaceRoleMutations = {
   createSpaceRole: defineOperation({
     args: v.object({
       admin: v.optional(v.boolean()),
+      color: v.optional(v.string()),
       name: v.string(),
       permissions: v.array(v.string()),
       roleId: v.optional(v.string()),
@@ -20,13 +21,15 @@ export const spaceRoleMutations = {
     returns: v.object({ roleId: v.string() }),
   }),
   /**
-   * Renames a role ranked below the caller's highest, changes what it
-   * grants (as in `createSpaceRole`), or moves it to `position` in the
-   * order, still below the caller's (`manageRoles`).
+   * Renames a role ranked below the caller's highest, changes its color
+   * (null clears it) or what it grants (as in `createSpaceRole`), or
+   * moves it to `position` in the order, still below the caller's
+   * (`manageRoles`).
    */
   updateSpaceRole: defineOperation({
     args: v.object({
       admin: v.optional(v.boolean()),
+      color: v.optional(v.union(v.null(), v.string())),
       name: v.optional(v.string()),
       permissions: v.optional(v.array(v.string())),
       position: v.optional(v.number()),

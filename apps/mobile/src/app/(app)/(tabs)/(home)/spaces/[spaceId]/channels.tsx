@@ -14,7 +14,7 @@ import { can } from "~/features/spaces/permissions";
 import { useChannelSearch } from "~/features/spaces/space-search";
 import { SpaceSubpage } from "~/features/spaces/space-subpage";
 import { secondaryTextStyle } from "~/lib/colors";
-import { linkButton } from "~/lib/ui-modifiers";
+import { firstSection, linkButton } from "~/lib/ui-modifiers";
 
 /** Every channel in a space, searchable; managers add channels here. */
 export default function TextChannelsScreen() {
@@ -60,7 +60,7 @@ function TextChannels({ query, space }: { query: string; space: Space }) {
       )}
       <NativeHost style={{ flex: 1 }}>
         <FieldList clearsTabBar>
-          <FieldGroup.Section>
+          <FieldGroup.Section modifiers={firstSection}>
             <ChannelRows channels={results ?? all.channels} space={space} />
             {results === undefined && all.hasMore && (
               <Button

@@ -158,3 +158,28 @@ void test("deleting a role takes away what it gave at once", async () => {
     [0],
   );
 });
+
+void test("a role's color is set, changed, and cleared", async () => {
+  const { ctx, spaceId } = await setup();
+  const { roleId } = await createSpaceRole(ctx, OWNER, {
+    color: "#ff9500",
+    name: "Artists",
+    permissions: [],
+    roleId: createdId("role", OWNER, uuid(80)),
+    spaceId,
+  });
+  async function color() {
+    const listed = await listSpaceRoles(ctx, OWNER, spaceId);
+    return listed?.roles.find((role) => role.roleId === roleId)?.color;
+  }
+  assert.equal(await color(), "#FF9500");
+  // Other changes leave it alone.
+  await updateSpaceRole(ctx, OWNER, { name: "Painters", roleId });
+  assert.equal(await color(), "#FF9500");
+  await assert.rejects(
+    updateSpaceRole(ctx, OWNER, { color: "red", roleId }),
+    /INVALID_COLOR/,
+  );
+  await updateSpaceRole(ctx, OWNER, { color: null, roleId });
+  assert.equal(await color(), undefined);
+});

@@ -33,6 +33,7 @@ import {
 } from "./spacePermissions.ts";
 import { noteRemoval } from "./spaceRemovals.ts";
 import { insertAdminRole } from "./spaceRoles.ts";
+import { pictureChange } from "./spaceUpdates.ts";
 import { deleteThreads } from "./threads.ts";
 
 type Mutations = (typeof messagesProtocol)["mutations"];
@@ -217,6 +218,7 @@ export async function createChannel(
     joinShowsInInbox,
     kind: "channel",
     name: normalizeChannelName(args.name),
+    ...pictureChange("photoUrl", args.photoUrl),
     position: (last?.position ?? -1) + 1,
     spaceId: args.spaceId,
     updatedAt: Date.now(),

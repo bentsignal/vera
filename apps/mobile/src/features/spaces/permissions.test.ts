@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { can, canRemove, rankOf } from "./permissions.ts";
+import { can, canRemove, rankOf, sortByRank } from "./permissions.ts";
 
 const roles = [
   { admin: true, name: "Admin", permissions: [], position: 0, roleId: "a" },
@@ -28,6 +28,21 @@ void test("people rank by their highest role", () => {
   assert.equal(rankOf({ role: "member", roleIds: ["m", "a"] }, roles), 0);
   assert.equal(rankOf({ role: "member", roleIds: ["gone"] }, roles), Infinity);
   assert.equal(rankOf({ role: "member" }, roles), Infinity);
+});
+
+void test("members list the owner, then the highest roles, first", () => {
+  const members = [
+    { id: "zed", role: "member" },
+    { id: "mod", role: "member", roleIds: ["m"] },
+    { id: "ann", role: "member" },
+    { id: "admin", role: "member", roleIds: ["m", "a"] },
+    { id: "owner", role: "owner" },
+  ] as const;
+  assert.deepEqual(
+    sortByRank(members, roles).map(({ id }) => id),
+    // People with the same rank keep their order.
+    ["owner", "admin", "mod", "zed", "ann"],
+  );
 });
 
 void test("you remove only people ranked below you", () => {

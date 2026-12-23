@@ -1,13 +1,12 @@
 import type { Space as SpaceInfo } from "@decentralized-convex/messages";
 import { useState } from "react";
-import { Alert } from "react-native";
+import { Alert, Platform, useColorScheme } from "react-native";
 import Animated, { FadeIn } from "react-native-reanimated";
 import { Stack, useLocalSearchParams, useRouter } from "expo-router";
-import { Button, FieldGroup, Text } from "@expo/ui";
+import PersonAdd from "@expo/material-symbols/person_add.xml";
+import { FieldGroup, Text } from "@expo/ui";
 
-import { FieldList } from "~/components/field-list";
 import { ListItem } from "~/components/list-item";
-import { NativeHost } from "~/components/native-host";
 import { NavigationRow } from "~/components/navigation-row";
 import { addsToSpaceEmoji } from "~/features/emoji-picker/custom-emoji";
 import { useCustomEmoji } from "~/features/emoji-picker/use-custom-emoji";
@@ -23,14 +22,8 @@ import { ChannelRows, pinnedChannels } from "~/features/spaces/channel-rows";
 import { useCreateInviteLink } from "~/features/spaces/invite-links-section";
 import { can } from "~/features/spaces/permissions";
 import { markLeaving } from "~/features/spaces/removal";
-import { SpaceHeader } from "~/features/spaces/space-header";
+import { SpacePageList } from "~/features/spaces/space-page-list";
 import { nativeColors } from "~/lib/colors";
-import {
-  fillWidth,
-  plainRow,
-  prominentButton,
-  underStatusBar,
-} from "~/lib/ui-modifiers";
 
 export default function SpaceScreen() {
   const { account, name, spaceId } = useLocalSearchParams<{
@@ -114,68 +107,59 @@ function SpacePage({
   onLeave: () => void;
   space: SpaceInfo;
 }) {
-  // A space with a photo or banner draws its own header.
+  // A space with a photo or banner draws its own header, whose name moves
+  // up into the native one as it scrolls under it.
   const header = space.bannerUrl !== undefined || space.photoUrl !== undefined;
+  const [collapsed, setCollapsed] = useState(false);
+  const pinned = pinnedChannels(space);
   return (
     <>
-      {/* With pictures, the page draws the name itself (`SpaceHeader`). */}
       <Stack.Screen options={{ headerLargeTitleEnabled: !header }} />
-      <Stack.Title>{header ? "" : space.name}</Stack.Title>
+      <Stack.Title>{header && !collapsed ? "" : space.name}</Stack.Title>
+      {can(space, "invite") && <CreateInvite spaceId={space.spaceId} />}
       {/* Fades in once loaded instead of popping in. */}
       <Animated.View entering={FadeIn.duration(220)} style={{ flex: 1 }}>
-        <NativeHost style={{ flex: 1 }}>
-          <FieldList
-            clearsTabBar
-            modifiers={space.bannerUrl === undefined ? [] : underStatusBar}
+        <SpacePageList header={header} space={space} onCollapse={setCollapsed}>
+          <FieldGroup.Section
+            title={pinned[0]?.pinned === true ? "Pinned" : "Channels"}
           >
-            {header && <SpaceHeader space={space} />}
-            {can(space, "invite") && <CreateInvite spaceId={space.spaceId} />}
+            <ChannelRows channels={pinned} space={space} />
+          </FieldGroup.Section>
+          <PageRows links={links} space={space} />
+          <ManageRows space={space} />
+          {space.role !== "owner" && (
             <FieldGroup.Section>
-              <ChannelRows channels={pinnedChannels(space)} space={space} />
+              {/* The whole row takes the tap, like Create Invite Link. */}
+              <ListItem onPress={onLeave}>
+                <Text textStyle={{ color: nativeColors.destructive }}>
+                  Leave Space
+                </Text>
+              </ListItem>
             </FieldGroup.Section>
-            <PageRows links={links} space={space} />
-            {space.role !== "owner" && (
-              <FieldGroup.Section>
-                {/* The whole row takes the tap, like Create Invite Link. */}
-                <ListItem onPress={onLeave}>
-                  <Text textStyle={{ color: nativeColors.destructive }}>
-                    Leave Space
-                  </Text>
-                </ListItem>
-              </FieldGroup.Section>
-            )}
-          </FieldList>
-        </NativeHost>
+          )}
+        </SpacePageList>
       </Animated.View>
     </>
   );
 }
 
-/** Makes an invite link and opens it to share. */
+/** Makes an invite link and opens it to share, from the header. */
 function CreateInvite({ spaceId }: { spaceId: string }) {
   const create = useCreateInviteLink(spaceId);
   return (
-    <FieldGroup.Section>
-      <Button
-        variant="filled"
-        modifiers={[...prominentButton, ...plainRow]}
+    <Stack.Toolbar placement="right">
+      <Stack.Toolbar.Button
+        icon={Platform.OS === "ios" ? "person.badge.plus" : PersonAdd}
+        accessibilityLabel="Create Invite"
         onPress={create}
-      >
-        <Text
-          modifiers={fillWidth}
-          textStyle={{ fontSize: 17, fontWeight: "600", textAlign: "center" }}
-        >
-          Create Invite
-        </Text>
-      </Button>
-    </FieldGroup.Section>
+      />
+    </Stack.Toolbar>
   );
 }
 
 /**
  * Rows to the space's other pages: Text Channels, Members, Notifications,
- * Invite Links (for people who can invite or have links), Space Settings
- * (`editSpace`), Roles (`manageRoles`), and Emojis.
+ * Emojis, and Invite Links (for people who can invite or have links).
  */
 function PageRows({ links, space }: { links: number; space: SpaceInfo }) {
   const router = useRouter();
@@ -188,6 +172,7 @@ function PageRows({ links, space }: { links: number; space: SpaceInfo }) {
   return (
     <FieldGroup.Section>
       <NavigationRow
+        besideTiles
         icon={{ android: "tag", ios: "number" }}
         label="Text Channels"
         value={memberCount(space.channels.length, space.moreChannels === true)}
@@ -196,6 +181,7 @@ function PageRows({ links, space }: { links: number; space: SpaceInfo }) {
         }
       />
       <NavigationRow
+        besideTiles
         icon={{ android: "group", ios: "person.2" }}
         label="Members"
         value={memberCount(space.members.length, space.moreMembers === true)}
@@ -204,6 +190,7 @@ function PageRows({ links, space }: { links: number; space: SpaceInfo }) {
         }
       />
       <NavigationRow
+        besideTiles
         icon={{ android: "notifications", ios: "bell" }}
         label="Notifications"
         value={alerts?.label}
@@ -211,8 +198,10 @@ function PageRows({ links, space }: { links: number; space: SpaceInfo }) {
           router.push({ params, pathname: "/spaces/[spaceId]/notifications" })
         }
       />
+      <EmojisRow space={space} />
       {(can(space, "invite") || links > 0) && (
         <NavigationRow
+          besideTiles
           icon={{ android: "link", ios: "link" }}
           label="Invite Links"
           value={links > 0 ? String(links) : undefined}
@@ -221,8 +210,21 @@ function PageRows({ links, space }: { links: number; space: SpaceInfo }) {
           }
         />
       )}
+    </FieldGroup.Section>
+  );
+}
+
+/** Rows for running it: Space Settings (`editSpace`) and Roles (`manageRoles`). */
+function ManageRows({ space }: { space: SpaceInfo }) {
+  const router = useRouter();
+  const { address: account } = useAccount();
+  const params = { account, spaceId: space.spaceId };
+  if (!can(space, "editSpace") && !can(space, "manageRoles")) return null;
+  return (
+    <FieldGroup.Section>
       {can(space, "editSpace") && (
         <NavigationRow
+          besideTiles
           icon={{ android: "settings", ios: "gearshape" }}
           label="Space Settings"
           onPress={() =>
@@ -232,6 +234,7 @@ function PageRows({ links, space }: { links: number; space: SpaceInfo }) {
       )}
       {can(space, "manageRoles") && (
         <NavigationRow
+          besideTiles
           icon={{
             android: "shield_person",
             ios: "person.badge.shield.checkmark",
@@ -242,7 +245,6 @@ function PageRows({ links, space }: { links: number; space: SpaceInfo }) {
           }
         />
       )}
-      <EmojisRow space={space} />
     </FieldGroup.Section>
   );
 }
@@ -256,11 +258,17 @@ function EmojisRow({ space }: { space: SpaceInfo }) {
   const { address: account } = useAccount();
   const { spaceId } = space;
   const emoji = useCustomEmoji(spaceId);
+  const dark = useColorScheme() === "dark";
   const adds = addsToSpaceEmoji(account, spaceId) && can(space, "addEmoji");
   if (!adds && !emoji?.length) return null;
   return (
     <NavigationRow
-      icon={{ android: "add_reaction", ios: "face.smiling.inverse" }}
+      besideTiles
+      // iOS fills the face in dark mode, unless it's the inverse one.
+      icon={{
+        android: "add_reaction",
+        ios: dark ? "face.smiling.inverse" : "face.smiling",
+      }}
       label="Emojis"
       onPress={() =>
         router.push({ params: { account, spaceId }, pathname: "/custom-emoji" })

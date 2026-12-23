@@ -55,6 +55,8 @@ export const MAX_SPACE_ROLES = 50;
  */
 export const spaceRoleInfo = v.object({
   admin: v.boolean(),
+  /** Its color, as `#RRGGBB` (absent: none, or an older PDS). */
+  color: v.optional(v.string()),
   name: v.string(),
   permissions: v.array(v.string()),
   position: v.number(),

@@ -1,4 +1,3 @@
-import type { SymbolViewProps } from "expo-symbols";
 import { Text, View } from "react-native";
 import { Image } from "expo-image";
 import { withUniwind } from "uniwind";
@@ -12,48 +11,65 @@ const StyledImage = withUniwind(Image);
 // iMessage's monogram: white initials on a soft gray gradient.
 const MONOGRAM_GRADIENT = "linear-gradient(180deg, #a6abb8, #858994)";
 
+const CHANNEL_SYMBOL = { android: "tag", ios: "number" } as const;
+
 const SIZES = {
-  xs: { box: "size-[18px]", text: "text-[8px]", glyph: 9 },
-  // In a list row's leading icon slot, where a symbol would go.
-  icon: { box: "size-[22px]", text: "text-[9px]", glyph: 10 },
-  sm: { box: "size-7", text: "text-caption", glyph: 13 },
-  row: { box: "size-9", text: "text-footnote", glyph: 16 },
-  list: { box: "size-[46px]", text: "text-[19px]", glyph: 20 },
-  md: { box: "size-12", text: "text-headline", glyph: 21 },
-  header: { box: "size-[52px]", text: "text-[21px]", glyph: 23 },
-  lg: { box: "size-20", text: "text-title", glyph: 34 },
-  xl: { box: "size-[104px]", text: "text-[42px]", glyph: 44 },
+  xs: { box: "size-[18px]", px: 18, text: "text-[8px]" },
+  sm: { box: "size-7", px: 28, text: "text-caption" },
+  row: { box: "size-9", px: 36, text: "text-footnote" },
+  list: { box: "size-[46px]", px: 46, text: "text-[19px]" },
+  md: { box: "size-12", px: 48, text: "text-headline" },
+  header: { box: "size-[52px]", px: 52, text: "text-[21px]" },
+  lg: { box: "size-20", px: 80, text: "text-title" },
+  xl: { box: "size-[104px]", px: 104, text: "text-[42px]" },
 };
 
-/** A symbol standing in for initials, such as `#` for a channel. */
-export type AvatarGlyph = SymbolViewProps["name"];
+export type AvatarSize = keyof typeof SIZES;
 
+/** A circle for people and groups; a channel's squircle, as its space's. */
+function shapeOf(px: number, channel: boolean) {
+  return channel
+    ? ({ borderCurve: "continuous", borderRadius: px / 4 } as const)
+    : { borderRadius: px / 2 };
+}
+
+/**
+ * A person's or group's photo in a circle, over their initials; or a
+ * channel's in a squircle like its space's (`SpaceIcon`), over a hashtag.
+ */
 export function Avatar({
   name,
   size = "md",
   uri,
-  glyph,
+  channel = false,
 }: {
   name: string;
-  size?: keyof typeof SIZES;
+  size?: AvatarSize;
   /** Profile photo; it fades in over the initials once loaded. */
   uri?: string | null;
-  /** Shown instead of initials when there is no photo. */
-  glyph?: AvatarGlyph;
+  channel?: boolean;
 }) {
-  const { box, text, glyph: glyphSize } = SIZES[size];
+  const { box, px, text } = SIZES[size];
+  const shape = shapeOf(px, channel);
   return (
-    <View accessibilityLabel={name} className={cn("rounded-full", box)}>
+    <View accessibilityLabel={name} className={box} style={shape}>
       <View
         className={cn(
-          "absolute items-center justify-center rounded-full",
+          "absolute items-center justify-center",
           // Under a photo, the monogram stays a point inside its edge, so
           // the gray doesn't show through the photo's smoothed rim as a ring.
           uri ? "inset-px" : "inset-0",
         )}
-        style={{ experimental_backgroundImage: MONOGRAM_GRADIENT }}
+        style={[shape, { experimental_backgroundImage: MONOGRAM_GRADIENT }]}
       >
-        {glyph === undefined ? (
+        {channel ? (
+          <SymbolIcon
+            name={CHANNEL_SYMBOL}
+            size={Math.round(px * 0.44)}
+            weight="semibold"
+            tintColor="#ffffff"
+          />
+        ) : (
           // Across the circle, not sized to the letter: iOS measures a lone
           // narrow letter ("I" in the header) a hair short and drops it.
           <Text
@@ -64,13 +80,6 @@ export function Avatar({
           >
             {initials(name)}
           </Text>
-        ) : (
-          <SymbolIcon
-            name={glyph}
-            size={glyphSize}
-            weight="semibold"
-            tintColor="#ffffff"
-          />
         )}
       </View>
       {uri ? (
@@ -79,7 +88,8 @@ export function Avatar({
           contentFit="cover"
           // Fades over the initials instead of popping in.
           transition={180}
-          className="absolute inset-0 rounded-full"
+          className="absolute inset-0"
+          style={shape}
         />
       ) : null}
     </View>

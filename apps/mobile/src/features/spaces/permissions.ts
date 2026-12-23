@@ -35,6 +35,19 @@ export function rankOf(member: Access, roles: readonly SpaceRoleInfo[]) {
   return Math.min(Infinity, ...held.map((role) => role.position));
 }
 
+/** Members with the owner first, then by their highest role. */
+export function sortByRank<Member extends Access>(
+  members: readonly Member[],
+  roles: readonly SpaceRoleInfo[],
+) {
+  return members
+    .map((member) => ({ member, rank: rankOf(member, roles) }))
+    .sort((left, right) =>
+      left.rank === right.rank ? 0 : left.rank - right.rank,
+    )
+    .map(({ member }) => member);
+}
+
 /**
  * Whether you may remove `member` from the space: with `removeMembers`,
  * only people ranked below you, and never the owner.

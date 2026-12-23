@@ -1,5 +1,9 @@
-import type { Space, SpaceMember } from "@decentralized-convex/messages";
-import { Platform } from "react-native";
+import type {
+  Space,
+  SpaceMember,
+  SpaceRoleInfo,
+} from "@decentralized-convex/messages";
+import { Text as NativeText, Platform, View } from "react-native";
 import { Stack, useRouter } from "expo-router";
 import PersonAdd from "@expo/material-symbols/person_add.xml";
 import { Button, FieldGroup, Text } from "@expo/ui";
@@ -8,6 +12,7 @@ import { Avatar } from "~/components/avatar";
 import { FieldList } from "~/components/field-list";
 import { ListItem } from "~/components/list-item";
 import { NativeHost } from "~/components/native-host";
+import { RowTrailing } from "~/components/row-trailing";
 import { useAccount } from "~/features/messaging/account";
 import { useProfiles } from "~/features/messaging/profiles";
 import { useSpaceMembers, useSpaceRoles } from "~/features/messaging/spaces";
@@ -15,17 +20,18 @@ import { useOpenProfile } from "~/features/profile/use-open-profile";
 import { normalizeSearch } from "~/features/search/debounce";
 import { useSearchText } from "~/features/search/use-search-query";
 import { useMemberPress } from "~/features/spaces/member-press";
-import { can } from "~/features/spaces/permissions";
+import { can, sortByRank } from "~/features/spaces/permissions";
 import {
   searchedMembers,
   useMemberSearch,
 } from "~/features/spaces/space-search";
 import { SpaceSubpage } from "~/features/spaces/space-subpage";
 import { secondaryTextStyle } from "~/lib/colors";
-import { linkButton } from "~/lib/ui-modifiers";
+import { firstSection, linkButton } from "~/lib/ui-modifiers";
 
 /**
- * A space's members, with their roles, then the people invited. A search
+ * A space's members, the owner and highest roles first, then the people
+ * invited. A search
  * matches addresses on the space's host and the names of members already
  * loaded.
  */
@@ -48,17 +54,21 @@ export default function MembersScreen() {
   );
 }
 
-/** What a member's row says under their address: Owner, or their roles. */
-function useRoleLabel(spaceId: string) {
-  const roles = useSpaceRoles(spaceId);
-  return (member: SpaceMember) => {
-    if (member.role === "owner") return "Owner";
-    const held = new Set(member.roleIds ?? []);
-    return roles
-      .filter((role) => held.has(role.roleId))
-      .map((role) => role.name)
-      .join(", ");
-  };
+/** What a member's row says at its end. */
+interface Standing {
+  color: string | undefined;
+  label: string;
+}
+
+/** Owner, or someone's highest role and how many more they have. */
+function standingOf(member: SpaceMember, roles: readonly SpaceRoleInfo[]) {
+  if (member.role === "owner") return { color: undefined, label: "Owner" };
+  const [highest, ...others] = roles.filter(
+    (role) => member.roleIds?.includes(role.roleId) === true,
+  );
+  if (highest === undefined) return null;
+  const more = others.length > 0 ? ` +${others.length}` : "";
+  return { color: highest.color, label: `${highest.name}${more}` };
 }
 
 /**
@@ -126,18 +136,18 @@ function Members({ query, space }: { query: string; space: Space }) {
   } = useShownPeople(space, query);
   const openProfile = useOpenProfile();
   const onMemberPress = useMemberPress(space, openProfile);
-  const roleOf = useRoleLabel(space.spaceId);
+  const roles = useSpaceRoles(space.spaceId);
   return (
     <>
       <AddPeopleButton space={space} />
       <NativeHost style={{ flex: 1 }}>
         <FieldList clearsTabBar>
-          <FieldGroup.Section>
-            {members.map((member) => (
+          <FieldGroup.Section modifiers={firstSection}>
+            {sortByRank(members, roles).map((member) => (
               <PersonRow
                 key={member.accountId}
                 address={member.accountId}
-                detail={roleOf(member)}
+                standing={standingOf(member, roles)}
                 profile={profileOf(member.accountId)}
                 onPress={() => onMemberPress(member)}
               />
@@ -160,7 +170,6 @@ function Members({ query, space }: { query: string; space: Space }) {
                 <PersonRow
                   key={address}
                   address={address}
-                  detail=""
                   profile={profileOf(address)}
                   onPress={() => openProfile(address)}
                 />
@@ -173,31 +182,46 @@ function Members({ query, space }: { query: string; space: Space }) {
   );
 }
 
-/** Someone in the list: their name, then their address and `detail`. */
+/** Someone in the list: their name over their address, and their role. */
 function PersonRow({
   address,
-  detail,
   onPress,
   profile,
+  standing = null,
 }: {
   address: string;
-  detail: string;
   onPress: () => void;
   profile: { avatarUrl: string | null; displayName: string };
+  standing?: Standing | null;
 }) {
   return (
     <ListItem
       leading={
-        <Avatar name={profile.displayName} size="sm" uri={profile.avatarUrl} />
+        <Avatar name={profile.displayName} size="row" uri={profile.avatarUrl} />
       }
       supportingText={
-        <Text textStyle={secondaryTextStyle}>
-          {detail === "" ? address : `${address} · ${detail}`}
+        <Text numberOfLines={1} textStyle={secondaryTextStyle}>
+          {address}
         </Text>
+      }
+      trailing={
+        standing !== null && (
+          <RowTrailing>
+            {standing.color !== undefined && (
+              <View
+                className="size-2 rounded-full"
+                style={{ backgroundColor: standing.color }}
+              />
+            )}
+            <NativeText className="text-subhead text-muted">
+              {standing.label}
+            </NativeText>
+          </RowTrailing>
+        )
       }
       onPress={onPress}
     >
-      {profile.displayName}
+      <Text numberOfLines={1}>{profile.displayName}</Text>
     </ListItem>
   );
 }

@@ -24,6 +24,7 @@ export const spaceTables = {
   // 0, 1, 2… by every change). See `spaceRoleInfo`.
   spaceRoles: defineTable({
     admin: v.optional(v.boolean()),
+    color: v.optional(v.string()),
     name: v.string(),
     permissions: v.array(v.string()),
     position: v.number(),

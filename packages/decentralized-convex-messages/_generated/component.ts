@@ -305,6 +305,7 @@ export type ComponentApi<Name extends string | undefined = string | undefined> =
             | {
                 args: {
                   admin?: boolean;
+                  color?: string;
                   name: string;
                   permissions: Array<string>;
                   roleId?: string;
@@ -315,6 +316,7 @@ export type ComponentApi<Name extends string | undefined = string | undefined> =
             | {
                 args: {
                   admin?: boolean;
+                  color?: null | string;
                   name?: string;
                   permissions?: Array<string>;
                   position?: number;
@@ -361,6 +363,7 @@ export type ComponentApi<Name extends string | undefined = string | undefined> =
                   joinMuted?: boolean;
                   joinShowsInInbox?: boolean;
                   name: string;
+                  photoUrl?: string;
                   spaceId: string;
                 };
                 type: "createChannel";
@@ -3045,6 +3048,7 @@ export type ComponentApi<Name extends string | undefined = string | undefined> =
               value: null | {
                 roles: Array<{
                   admin: boolean;
+                  color?: string;
                   name: string;
                   permissions: Array<string>;
                   position: number;
@@ -5613,6 +5617,7 @@ export type ComponentApi<Name extends string | undefined = string | undefined> =
             value: null | {
               roles: Array<{
                 admin: boolean;
+                color?: string;
                 name: string;
                 permissions: Array<string>;
                 position: number;

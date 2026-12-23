@@ -16,7 +16,7 @@ export interface ChannelRowProps {
 }
 
 /**
- * A channel's row: its name, a crossed-out bell while its alerts are
+ * A channel's row: its photo (or a gray hashtag), its name, a crossed-out bell while its alerts are
  * hidden or an @ while it alerts only about mentions (its own choice, not
  * its space's), and its unread count. Android passes its taps as `modifiers` (a long press
  * included); iOS passes `onPress` and wraps the row in a menu.
@@ -36,15 +36,7 @@ export function ChannelListItem({
   return (
     <ListItem
       leading={
-        channel.photoUrl === undefined ? (
-          <SymbolIcon
-            name={{ android: "tag", ios: "number" }}
-            size={20}
-            tintColorClassName="accent-accent"
-          />
-        ) : (
-          <Avatar name={channel.name} size="icon" uri={channel.photoUrl} />
-        )
+        <Avatar channel name={channel.name} size="sm" uri={channel.photoUrl} />
       }
       trailing={
         <RowTrailing>

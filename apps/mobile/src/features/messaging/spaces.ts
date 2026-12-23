@@ -81,6 +81,11 @@ export function memberCount(loaded: number, more: boolean) {
   return more ? `${loaded}+` : String(loaded);
 }
 
+/** `memberCount` with its noun: "1 member", "50+ members". */
+export function countLabel(loaded: number, more: boolean, noun: string) {
+  return `${memberCount(loaded, more)} ${noun}${loaded === 1 && !more ? "" : "s"}`;
+}
+
 /**
  * The query for the page of a space's members after `after` (the page
  * before's last).

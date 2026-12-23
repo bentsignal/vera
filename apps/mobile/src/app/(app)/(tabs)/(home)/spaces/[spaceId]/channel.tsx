@@ -5,16 +5,14 @@ import { useLocalSearchParams } from "expo-router";
 import { MAX_PINNED_CHANNELS } from "@decentralized-convex/messages";
 import { FieldGroup } from "@expo/ui";
 
-import { Avatar } from "~/components/avatar";
 import { FieldList } from "~/components/field-list";
-import { ListItem } from "~/components/list-item";
 import { NativeHost } from "~/components/native-host";
 import { OptimisticSwitch } from "~/components/optimistic-switch";
-import { SymbolIcon } from "~/components/symbol-icon";
 import { TextInput } from "~/components/text-input";
 import { useAccount } from "~/features/messaging/account";
 import { useChannelSettings } from "~/features/messaging/channel-settings";
 import { useSpaceUpdates } from "~/features/messaging/space-updates";
+import { ChannelPhotoSection } from "~/features/spaces/channel-photo-section";
 import { alertInboxFull, inboxFull } from "~/features/spaces/join-settings";
 import { homeOnHost } from "~/features/spaces/permissions";
 import { usePictureEditor } from "~/features/spaces/picture-editor";
@@ -23,7 +21,7 @@ import { SpaceSubpage } from "~/features/spaces/space-subpage";
 import { dismissKeyboardOnScroll } from "~/lib/ui-modifiers";
 
 /**
- * A channel's name, photo, place on the space's page, and what new
+ * A channel's photo, name, place on the space's page, and what new
  * members start with (`manageChannels`).
  */
 export default function ChannelSettingsScreen() {
@@ -112,6 +110,9 @@ function ChannelSettings({
   return (
     <NativeHost style={{ flex: 1 }}>
       <FieldList clearsTabBar modifiers={dismissKeyboardOnScroll}>
+        {homeOnHost(address, space.spaceId) && (
+          <ChannelPhotoSection name={channel.name} photo={photo} />
+        )}
         <FieldGroup.Section title="Name">
           <TextInput
             autoCapitalize="none"
@@ -125,24 +126,6 @@ function ChannelSettings({
           />
         </FieldGroup.Section>
         <FieldGroup.Section>
-          {homeOnHost(address, space.spaceId) && (
-            <ListItem
-              leading={
-                photo.shown === null ? (
-                  <SymbolIcon
-                    name={{ android: "tag", ios: "number" }}
-                    size={20}
-                    tintColorClassName="accent-accent"
-                  />
-                ) : (
-                  <Avatar name={channel.name} size="icon" uri={photo.shown} />
-                )
-              }
-              onPress={photo.edit}
-            >
-              Photo
-            </ListItem>
-          )}
           <PinSwitch channel={channel} space={space} />
         </FieldGroup.Section>
         <FieldGroup.Section title="For New Members">

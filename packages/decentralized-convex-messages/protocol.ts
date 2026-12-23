@@ -374,7 +374,8 @@ export const messagesProtocol = definePluginProtocol({
     /**
      * Adds a channel (`manageChannels`). App-made IDs: see `createdId`.
      * New members start with it hidden from their Inbox and muted unless
-     * `joinShowsInInbox` or `joinMuted` says otherwise.
+     * `joinShowsInInbox` or `joinMuted` says otherwise. `photoUrl` must
+     * be in the host's own media, as in `updateChannel`.
      */
     createChannel: defineOperation({
       args: v.object({
@@ -382,6 +383,7 @@ export const messagesProtocol = definePluginProtocol({
         joinMuted: v.optional(v.boolean()),
         joinShowsInInbox: v.optional(v.boolean()),
         name: v.string(),
+        photoUrl: v.optional(v.string()),
         spaceId: v.string(),
       }),
       returns: v.object({ conversationId: v.string() }),

@@ -24,7 +24,7 @@ type Args<Operation extends keyof Mutations> = OperationArgs<
  * written), or a new address. Fails `INVALID_PICTURE` for anything but
  * an https address.
  */
-function pictureChange(
+export function pictureChange(
   field: "bannerUrl" | "photoUrl",
   value: string | null | undefined,
 ) {

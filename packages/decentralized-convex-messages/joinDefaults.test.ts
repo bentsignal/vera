@@ -2,9 +2,10 @@ import assert from "node:assert/strict";
 import test from "node:test";
 
 import { addChannelBatch, joinBatch } from "./inboxMembers.ts";
+import { getConversation } from "./model.ts";
 import { createdId } from "./naming.ts";
 import { MAX_INBOX_CHANNELS } from "./protocol.ts";
-import { MAYA, OWNER, setup, uuid } from "./spaceRoles.testing.ts";
+import { MAYA, OWNER, setup, URL, uuid } from "./spaceRoles.testing.ts";
 import { createChannel } from "./spaces.ts";
 import { updateChannel } from "./spaceUpdates.ts";
 
@@ -136,4 +137,25 @@ void test("changing a channel's settings only changes what later joiners start w
   const general = createdId("channel", OWNER, uuid(1));
   assert.equal(memberRow(fake, NEWCOMER, general), undefined);
   assert.equal(entrySection(fake, NEWCOMER, general), "channels");
+});
+
+void test("a channel can be made with a photo", async () => {
+  const { ctx, spaceId } = await setup();
+  const { conversationId } = await createChannel(ctx, OWNER, {
+    conversationId: createdId("channel", OWNER, uuid(10)),
+    name: "art",
+    photoUrl: URL,
+    spaceId,
+  });
+  const made = await getConversation(ctx, conversationId);
+  assert.equal(made?.photoUrl, URL);
+  await assert.rejects(
+    createChannel(ctx, OWNER, {
+      conversationId: createdId("channel", OWNER, uuid(11)),
+      name: "bad",
+      photoUrl: "http://media.vera.chat/a.png",
+      spaceId,
+    }),
+    /INVALID_PICTURE/,
+  );
 });

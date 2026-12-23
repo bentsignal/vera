@@ -8,11 +8,15 @@ import { TextInput } from "~/components/text-input";
 import { sheetIcons } from "~/features/compose/sheet";
 import { AccountScope, useAccount } from "~/features/messaging/account";
 import { newId } from "~/features/messaging/optimistic";
+import { useSpaceUpdates } from "~/features/messaging/space-updates";
 import { useSpace, useSpaceActions } from "~/features/messaging/spaces";
+import { ChannelPhotoSection } from "~/features/spaces/channel-photo-section";
 import { alertInboxFull, inboxFull } from "~/features/spaces/join-settings";
+import { homeOnHost } from "~/features/spaces/permissions";
+import { usePictureEditor } from "~/features/spaces/picture-editor";
 
 /**
- * Names a new channel and what new members start with: out of their
+ * Names a new channel, its photo, and what new members start with: out of their
  * Inbox and muted unless turned on here. The sheet closes as it saves,
  * and the channel shows right away.
  */
@@ -24,18 +28,38 @@ function NewChannel({ spaceId }: { spaceId: string }) {
   const [name, setName] = useState("");
   const [showsInInbox, setShowsInInbox] = useState(false);
   const [muted, setMuted] = useState(true);
-  // The sheet closes as it creates; a second tap must not make another.
-  const created = useRef(false);
+  const [photoUrl, setPhotoUrl] = useState<string>();
+  // Set once it's created: the sheet closes as it creates, so a second
+  // tap must not make another, and a photo still uploading is added to it.
+  const created = useRef<string>(undefined);
+  const { updateChannel } = useSpaceUpdates();
+  const photo = usePictureEditor({
+    crop: "square",
+    noun: "Photo",
+    save: (url) => {
+      if (created.current !== undefined) {
+        return updateChannel.mutateAsync({
+          conversationId: created.current,
+          photoUrl: url,
+        });
+      }
+      setPhotoUrl(url ?? undefined);
+      return Promise.resolve();
+    },
+    url: photoUrl,
+  });
 
   function create() {
-    if (created.current) return;
-    created.current = true;
+    if (created.current !== undefined) return;
+    const conversationId = newId("channel", self);
+    created.current = conversationId;
     void createChannel
       .mutateAsync({
-        conversationId: newId("channel", self),
+        conversationId,
         joinMuted: muted,
         joinShowsInInbox: showsInInbox,
         name: name.trim(),
+        photoUrl,
         spaceId,
       })
       .catch(() =>
@@ -57,7 +81,10 @@ function NewChannel({ spaceId }: { spaceId: string }) {
       </Stack.Toolbar>
       <NativeHost style={{ flex: 1 }}>
         <FieldGroup>
-          <FieldGroup.Section title="Channel Name">
+          {homeOnHost(self, spaceId) && (
+            <ChannelPhotoSection name={name} photo={photo} />
+          )}
+          <FieldGroup.Section title="Name">
             <TextInput
               autoFocus
               autoCapitalize="none"

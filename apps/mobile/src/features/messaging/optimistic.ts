@@ -155,13 +155,7 @@ export function openDirect(self: string) {
 export function createChannel(self: string) {
   return (
     store: Store,
-    args: {
-      conversationId?: string;
-      joinMuted?: boolean;
-      joinShowsInInbox?: boolean;
-      name: string;
-      spaceId: string;
-    },
+    args: Parameters<typeof pds.messages.createChannel>[0],
   ) => {
     const { conversationId, spaceId } = args;
     if (conversationId === undefined) return;
@@ -176,6 +170,7 @@ export function createChannel(self: string) {
       joinShowsInInbox,
       ...(joinMuted ? { alerts: "none" as const, muted: true } : {}),
       name: channelName(args.name),
+      photoUrl: args.photoUrl,
       position: Math.max(-1, ...channels.map(({ position }) => position)) + 1,
       showInInbox: joinShowsInInbox,
       unreadCount: 0,
@@ -194,6 +189,7 @@ export function createChannel(self: string) {
           members: space?.members.map(({ accountId }) => accountId) ?? [self],
           muted: joinMuted,
           name: channel.name,
+          photoUrl: args.photoUrl,
           showInInbox: joinShowsInInbox,
           spaceId,
           ...(space === undefined ? {} : { spaceName: space.name }),

@@ -5,7 +5,7 @@ import type { AccountSpace } from "~/features/messaging/spaces";
 import { SpaceIcon } from "~/components/space-icon";
 import { SymbolIcon } from "~/components/symbol-icon";
 import { usernameOf } from "~/features/messaging/profiles";
-import { memberCount } from "~/features/messaging/spaces";
+import { countLabel } from "~/features/messaging/spaces";
 
 export function SpaceRow({
   space,
@@ -36,8 +36,16 @@ export function SpaceRow({
             </Text>
             <Text numberOfLines={1} className="text-subhead text-muted">
               {[
-                `${memberCount(space.members.length, space.moreMembers === true)} members`,
-                `${memberCount(space.channels.length, space.moreChannels === true)} channels`,
+                countLabel(
+                  space.members.length,
+                  space.moreMembers === true,
+                  "member",
+                ),
+                countLabel(
+                  space.channels.length,
+                  space.moreChannels === true,
+                  "channel",
+                ),
                 ...(showAccount ? [usernameOf(space.account)] : []),
               ].join(" · ")}
             </Text>

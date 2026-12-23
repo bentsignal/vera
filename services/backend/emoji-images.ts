@@ -42,6 +42,7 @@ export function mediaBases(environment: Environment) {
 /** The picture fields each write checked here sets. */
 const PICTURE_FIELDS: Readonly<Record<string, readonly string[]>> = {
   addCustomEmoji: ["url"],
+  createChannel: ["photoUrl"],
   updateChannel: ["photoUrl"],
   updateSpace: ["photoUrl", "bannerUrl"],
 };

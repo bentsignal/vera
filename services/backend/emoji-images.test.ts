@@ -110,4 +110,16 @@ void test("space and channel pictures must be in this PDS's media", () => {
       ),
     /PICTURE_NOT_LOCAL/,
   );
+  assert.throws(
+    () =>
+      checkEmojiImage(
+        update("createChannel", {
+          name: "art",
+          photoUrl: remote,
+          spaceId: "s",
+        }),
+        env,
+      ),
+    /PICTURE_NOT_LOCAL/,
+  );
 });

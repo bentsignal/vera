@@ -75,6 +75,7 @@ function showCreate(
   store: Store,
   args: {
     admin?: boolean;
+    color?: string;
     name: string;
     permissions: string[];
     roleId?: string;
@@ -87,6 +88,7 @@ function showCreate(
     ...roles.filter((role) => role.roleId !== roleId),
     {
       admin: args.admin === true,
+      ...(args.color === undefined ? {} : { color: args.color }),
       name: args.name.trim(),
       permissions: args.permissions,
       position: roles.length,
@@ -99,6 +101,7 @@ function showUpdate(
   store: Store,
   args: {
     admin?: boolean;
+    color?: string | null;
     name?: string;
     permissions?: string[];
     position?: number;
@@ -113,6 +116,9 @@ function showUpdate(
         ? {
             ...role,
             ...(args.admin === undefined ? {} : { admin: args.admin }),
+            ...(args.color === undefined
+              ? {}
+              : { color: args.color ?? undefined }),
             ...(args.name === undefined ? {} : { name: args.name.trim() }),
             ...(args.permissions === undefined
               ? {}

@@ -11,7 +11,9 @@ import {
   ignoreSafeArea,
   listRowBackground,
   listRowInsets,
+  listRowSeparator,
   listSectionMargins,
+  listSectionSpacing,
   scrollDismissesKeyboard,
 } from "@expo/ui/swift-ui/modifiers";
 
@@ -65,7 +67,21 @@ export const bleedSection = [
 export const bleedRow = [
   listRowInsets({ bottom: 0, leading: 0, top: 0, trailing: 0 }),
   listRowBackground("clear"),
+  listRowSeparator("hidden"),
 ];
+/** How much narrower than the window a `bleedRow`'s content is. */
+export const BLEED_INSET = 0;
+/** A card\'s margin, for one drawn in a `bleedRow`. */
+export const CARD_MARGIN = 16;
+/** Sections closer together than a form's usual, for a page of rows. */
+export const closeSections = [listSectionSpacing(20)];
+/** The first section, right under the search bar or header. */
+export const firstSection = [listSectionMargins({ edges: "top", length: 8 })];
+/**
+ * A first section that starts at the very top of the list, without the
+ * margin a form puts there (it showed as a bar above a space's banner).
+ */
+export const topSection = [listSectionMargins({ edges: "top", length: 0 })];
 /** A full-width form row drawn straight on the page, without a card. */
 export const plainRow = [
   frame({ maxWidth: Infinity }),

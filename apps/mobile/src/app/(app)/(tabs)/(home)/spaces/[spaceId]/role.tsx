@@ -12,6 +12,7 @@ import {
 } from "@decentralized-convex/messages";
 import { FieldGroup, Text } from "@expo/ui";
 
+import { Carousel, ColorChoice } from "~/components/carousel";
 import { FieldList } from "~/components/field-list";
 import { ListItem } from "~/components/list-item";
 import { NativeHost } from "~/components/native-host";
@@ -21,8 +22,10 @@ import { useSpaceRoleActions } from "~/features/messaging/space-roles";
 import { useSpaceRoles } from "~/features/messaging/spaces";
 import {
   EVERYONE,
+  PERMISSION_GROUPS,
   PERMISSION_LABELS,
 } from "~/features/spaces/permission-labels";
+import { ROLE_COLORS } from "~/features/spaces/role-look";
 import { SpaceSubpage } from "~/features/spaces/space-subpage";
 import { nativeColors } from "~/lib/colors";
 
@@ -35,7 +38,7 @@ function reported<T>(change: Promise<T>) {
 }
 
 /**
- * One role: its name, the Administrator switch (every permission, later
+ * One role: its name, color, the Administrator switch (every permission, later
  * ones too), its permissions, and Delete. For Everyone, only the
  * permissions everyone in the space has.
  */
@@ -102,9 +105,9 @@ function PermissionSwitches({
   has: (permission: SpacePermission) => boolean;
   onChange: (permission: SpacePermission, on: boolean) => Promise<unknown>;
 }) {
-  return (
-    <FieldGroup.Section title="Permissions">
-      {SPACE_PERMISSIONS.map((permission) => (
+  return PERMISSION_GROUPS.map(({ permissions, title }) => (
+    <FieldGroup.Section key={title} title={title}>
+      {permissions.map((permission) => (
         <OptimisticSwitch
           key={permission}
           label={PERMISSION_LABELS[permission]}
@@ -112,6 +115,31 @@ function PermissionSwitches({
           onChange={(on) => onChange(permission, on)}
         />
       ))}
+    </FieldGroup.Section>
+  ));
+}
+
+/** The role's color; tapping the one it has clears it. */
+function ColorSection({
+  color,
+  onChange,
+}: {
+  color: string | undefined;
+  onChange: (color: string | null) => void;
+}) {
+  return (
+    <FieldGroup.Section title="Color">
+      <Carousel>
+        {ROLE_COLORS.map(({ name, value }) => (
+          <ColorChoice
+            key={value}
+            color={value}
+            name={name}
+            selected={value === color}
+            onPress={() => onChange(value === color ? null : value)}
+          />
+        ))}
+      </Carousel>
     </FieldGroup.Section>
   );
 }
@@ -168,6 +196,16 @@ function Role({ roleId, space }: { roleId: string; space: Space }) {
             onSubmitEditing={rename}
           />
         </FieldGroup.Section>
+        <ColorSection
+          color={role.color}
+          onChange={(color) =>
+            void updateRole
+              .mutateAsync({ color, roleId })
+              .catch(() =>
+                Alert.alert("Couldn't Change Role", "Try again in a moment."),
+              )
+          }
+        />
         <FieldGroup.Section>
           <OptimisticSwitch
             label="Administrator"
