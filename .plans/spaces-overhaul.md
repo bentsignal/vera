@@ -286,6 +286,20 @@ Members). Listing a role's members and dragging to reorder are left for
 later; the server already supports reordering (`updateSpaceRole`'s
 `position`).
 
+### After Shawn's first look (#405)
+
+- Create Invite is an icon in the space page's header, not a button at the
+  top of the page. Space Settings and Roles have their own card.
+- The banner reaches the top of the screen, and the space's name moves
+  into the header as it scrolls away.
+- Channels are squircles everywhere, like spaces; people and groups stay
+  circles. Shawn is trying this in the Inbox and may take it back.
+- Notifications has one row per channel, whose menu sets its alerts and
+  Show in Inbox.
+- Roles have a color (`color`, `#RRGGBB`) and show how many hold them.
+  Members lists the owner and highest roles first.
+- A channel can be made with a photo (`createChannel`'s `photoUrl`).
+
 ### Space Settings
 
 Name, photo, banner (pick, crop, remove).
