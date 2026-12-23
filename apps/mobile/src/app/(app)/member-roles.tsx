@@ -38,7 +38,7 @@ function MemberRoles({
   const mine = rankOf(space, roles);
   return (
     <NativeHost style={{ flex: 1 }}>
-      <FieldList clearsTabBar>
+      <FieldList clearsNavigationBar>
         <FieldGroup.Section title={displayName}>
           {roles
             .filter((role) => role.position > mine)

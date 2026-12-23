@@ -126,12 +126,28 @@ async function channelPage(
   };
 }
 
-/** The channels pinned to the caller's page of a space (spacePins.ts). */
-async function pinnedChannels(ctx: QueryCtx, self: Doc<"spaceMembers">) {
-  const pinned = await pagePins(ctx, self);
-  return Promise.all(
-    pinned.map((conversation) => channelRow(ctx, conversation, self)),
+/**
+ * The channels pinned to the caller's page of a space, and to everyone's
+ * (spacePins.ts).
+ */
+async function pinnedChannels(
+  ctx: QueryCtx,
+  space: Doc<"spaces">,
+  self: Doc<"spaceMembers">,
+) {
+  const { page, shared } = await pagePins(ctx, space, self);
+  // Most are in both; each is read once.
+  const rows = new Map(
+    await Promise.all(
+      [...new Map([...page, ...shared].map((each) => [each._id, each]))].map(
+        async ([id, each]) => [id, await channelRow(ctx, each, self)] as const,
+      ),
+    ),
   );
+  return {
+    everyonePins: shared.flatMap((each) => rows.get(each._id) ?? []),
+    pinnedChannels: page.flatMap((each) => rows.get(each._id) ?? []),
+  };
 }
 
 /** A search, trimmed; undefined when there's nothing to search for. */
@@ -247,7 +263,7 @@ export async function toSpace(
       channelPage(ctx, self, undefined, size),
       notificationSettings(ctx, accountId),
       spaceRoles(ctx, space.spaceId),
-      pinnedChannels(ctx, self),
+      pinnedChannels(ctx, space, self),
     ]);
   const alerts = chosenAlerts(self) ?? settings.channelAlerts;
   const access = memberAccess(space, self, roles);
@@ -265,7 +281,7 @@ export async function toSpace(
     muted: alerts === "none",
     name: space.name,
     ...(space.photoUrl === undefined ? {} : { photoUrl: space.photoUrl }),
-    pinnedChannels: pinned,
+    ...pinned,
     permissions: SPACE_PERMISSIONS.filter((permission) =>
       access.permissions.has(permission),
     ),

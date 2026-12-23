@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { moved, slotAt, slotPosition } from "./reorder.ts";
+import { moved } from "../../lib/moved.ts";
+import { slotAt, slotPosition } from "./reorder.ts";
 
 void test("moving an item shifts the ones between", () => {
   assert.deepEqual(moved(["a", "b", "c", "d"], 0, 2), ["b", "c", "a", "d"]);

@@ -88,6 +88,7 @@ function Details({
                 members
               }
               more={spaceMembers}
+              spaceId={conversation.spaceId ?? undefined}
               // Anyone in a group can add people; a channel's members are
               // its space's.
               onAdd={

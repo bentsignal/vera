@@ -1,13 +1,10 @@
-import type {
-  Space,
-  SpaceMember,
-  SpaceRoleInfo,
-} from "@decentralized-convex/messages";
+import type { Space } from "@decentralized-convex/messages";
 import { Text as NativeText, Platform, View } from "react-native";
 import { Stack, useRouter } from "expo-router";
 import PersonAdd from "@expo/material-symbols/person_add.xml";
 import { Button, FieldGroup, Text } from "@expo/ui";
 
+import type { Standing } from "~/features/spaces/standing";
 import { Avatar } from "~/components/avatar";
 import { FieldList } from "~/components/field-list";
 import { ListItem } from "~/components/list-item";
@@ -26,6 +23,7 @@ import {
   useMemberSearch,
 } from "~/features/spaces/space-search";
 import { SpaceSubpage } from "~/features/spaces/space-subpage";
+import { standingOf } from "~/features/spaces/standing";
 import { secondaryTextStyle } from "~/lib/colors";
 import { firstSection, linkButton } from "~/lib/ui-modifiers";
 
@@ -52,22 +50,6 @@ export default function MembersScreen() {
       </SpaceSubpage>
     </>
   );
-}
-
-/** What a member's row says at its end. */
-interface Standing {
-  color: string | undefined;
-  label: string;
-}
-
-/** Owner, or someone's highest role and how many more they have. */
-function standingOf(member: SpaceMember, roles: readonly SpaceRoleInfo[]) {
-  if (member.role === "owner") return { color: undefined, label: "Owner" };
-  const held = new Set(member.roleIds);
-  const [highest, ...others] = roles.filter((role) => held.has(role.roleId));
-  if (highest === undefined) return null;
-  const more = others.length > 0 ? ` +${others.length}` : "";
-  return { color: highest.color, label: `${highest.name}${more}` };
 }
 
 /**
@@ -133,7 +115,7 @@ function Members({ query, space }: { query: string; space: Space }) {
     profileOf,
     searching,
   } = useShownPeople(space, query);
-  const openProfile = useOpenProfile();
+  const openProfile = useOpenProfile(space.spaceId);
   const onMemberPress = useMemberPress(space, openProfile);
   const roles = useSpaceRoles(space.spaceId);
   return (

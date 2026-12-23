@@ -18,6 +18,9 @@ export const spaceTables = {
     bannerUrl: v.optional(v.string()),
     name: v.string(),
     photoUrl: v.optional(v.string()),
+    // The order of the channels it pins for everyone; ones it leaves out
+    // come last, by position (spacePins.ts).
+    pinOrder: v.optional(v.array(v.string())),
     spaceId: v.string(),
   }).index("by_space", ["spaceId"]),
   // A space's roles, in rank order (`position` 0 ranks highest; kept
@@ -42,6 +45,9 @@ export const spaceTables = {
     alertsSince: v.optional(v.number()),
     // Alerts hidden for every channel in the space.
     muted: v.optional(v.boolean()),
+    // The order of their own page, once they've changed it from their own
+    // pins, then the space's; ones it leaves out come last.
+    pinOrder: v.optional(v.array(v.string())),
     // The channels they pinned to their own page of the space, in the
     // order pinned; one deleted since is ignored (spacePins.ts).
     pinnedChannels: v.optional(v.array(v.string())),

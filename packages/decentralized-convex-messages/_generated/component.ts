@@ -339,6 +339,18 @@ export type ComponentApi<Name extends string | undefined = string | undefined> =
                 type: "setEveryonePermissions";
               }
             | {
+                args: { conversationIds: Array<string>; spaceId: string };
+                type: "orderPins";
+              }
+            | {
+                args: { conversationIds: Array<string>; spaceId: string };
+                type: "orderPinsForEveryone";
+              }
+            | {
+                args: { after: null | string; conversationId: string };
+                type: "moveChannel";
+              }
+            | {
                 args: {
                   bannerUrl?: null | string;
                   name?: string;
@@ -629,6 +641,9 @@ export type ComponentApi<Name extends string | undefined = string | undefined> =
             type: "setEveryonePermissions";
             value: null;
           }
+        | { routes?: Array<string>; type: "orderPins"; value: null }
+        | { routes?: Array<string>; type: "orderPinsForEveryone"; value: null }
+        | { routes?: Array<string>; type: "moveChannel"; value: null }
         | { routes?: Array<string>; type: "updateSpace"; value: null }
         | { routes?: Array<string>; type: "updateChannel"; value: null }
         | {
@@ -2867,6 +2882,21 @@ export type ComponentApi<Name extends string | undefined = string | undefined> =
                   unreadCount: number;
                 }>;
                 everyonePermissions?: Array<string>;
+                everyonePins?: Array<{
+                  alerts?: "all" | "mentions" | "none";
+                  conversationId: string;
+                  joinMuted?: boolean;
+                  joinShowsInInbox?: boolean;
+                  muted?: boolean;
+                  name: string;
+                  photoUrl?: string;
+                  pinned?: boolean;
+                  pinnedByCaller?: boolean;
+                  pinnedForEveryone?: boolean;
+                  position: number;
+                  showInInbox?: boolean;
+                  unreadCount: number;
+                }>;
                 invited?: Array<string>;
                 joinedAt?: number;
                 members: Array<{
@@ -2940,6 +2970,21 @@ export type ComponentApi<Name extends string | undefined = string | undefined> =
                   unreadCount: number;
                 }>;
                 everyonePermissions?: Array<string>;
+                everyonePins?: Array<{
+                  alerts?: "all" | "mentions" | "none";
+                  conversationId: string;
+                  joinMuted?: boolean;
+                  joinShowsInInbox?: boolean;
+                  muted?: boolean;
+                  name: string;
+                  photoUrl?: string;
+                  pinned?: boolean;
+                  pinnedByCaller?: boolean;
+                  pinnedForEveryone?: boolean;
+                  position: number;
+                  showInInbox?: boolean;
+                  unreadCount: number;
+                }>;
                 invited?: Array<string>;
                 joinedAt?: number;
                 members: Array<{
@@ -5446,6 +5491,21 @@ export type ComponentApi<Name extends string | undefined = string | undefined> =
                 unreadCount: number;
               }>;
               everyonePermissions?: Array<string>;
+              everyonePins?: Array<{
+                alerts?: "all" | "mentions" | "none";
+                conversationId: string;
+                joinMuted?: boolean;
+                joinShowsInInbox?: boolean;
+                muted?: boolean;
+                name: string;
+                photoUrl?: string;
+                pinned?: boolean;
+                pinnedByCaller?: boolean;
+                pinnedForEveryone?: boolean;
+                position: number;
+                showInInbox?: boolean;
+                unreadCount: number;
+              }>;
               invited?: Array<string>;
               joinedAt?: number;
               members: Array<{
@@ -5519,6 +5579,21 @@ export type ComponentApi<Name extends string | undefined = string | undefined> =
                 unreadCount: number;
               }>;
               everyonePermissions?: Array<string>;
+              everyonePins?: Array<{
+                alerts?: "all" | "mentions" | "none";
+                conversationId: string;
+                joinMuted?: boolean;
+                joinShowsInInbox?: boolean;
+                muted?: boolean;
+                name: string;
+                photoUrl?: string;
+                pinned?: boolean;
+                pinnedByCaller?: boolean;
+                pinnedForEveryone?: boolean;
+                position: number;
+                showInInbox?: boolean;
+                unreadCount: number;
+              }>;
               invited?: Array<string>;
               joinedAt?: number;
               members: Array<{

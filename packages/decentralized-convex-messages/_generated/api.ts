@@ -19,6 +19,7 @@ import type * as badgeCache from "../badgeCache.js";
 import type * as badgeClear from "../badgeClear.js";
 import type * as badges from "../badges.js";
 import type * as changes from "../changes.js";
+import type * as channelOrder from "../channelOrder.js";
 import type * as chatMessages from "../chatMessages.js";
 import type * as conversations from "../conversations.js";
 import type * as customEmoji from "../customEmoji.js";
@@ -115,6 +116,7 @@ const fullApi: ApiFromModules<{
   badgeClear: typeof badgeClear;
   badges: typeof badges;
   changes: typeof changes;
+  channelOrder: typeof channelOrder;
   chatMessages: typeof chatMessages;
   conversations: typeof conversations;
   customEmoji: typeof customEmoji;

@@ -28,15 +28,18 @@ export function MembersSection({
   members,
   more,
   onAdd,
+  spaceId,
 }: {
   members: readonly string[];
   /** A channel's: whether its space has more, and loading the next page. */
   more?: { readonly hasMore: boolean; readonly loadMore: () => void };
   onAdd?: () => void;
+  /** A channel's: its space, for the profiles opened from it. */
+  spaceId?: string;
 }) {
   const { address: self } = useAccount();
   const profileOf = useProfiles(members);
-  const openProfile = useOpenProfile();
+  const openProfile = useOpenProfile(spaceId);
   const title = countLabel(members.length, more?.hasMore === true, "Member");
   return (
     <FieldGroup.Section title={onAdd === undefined ? title : undefined}>

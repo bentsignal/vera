@@ -4,6 +4,8 @@ import { MAX_PINNED_CHANNELS } from "@decentralized-convex/messages";
 
 import type { useChannelSettings } from "~/features/messaging/channel-settings";
 
+type Settings = ReturnType<typeof useChannelSettings>;
+
 /** Whose page of a space a pin changes: your own, or everyone's. */
 export type PinScope = "everyone" | "you";
 
@@ -14,22 +16,22 @@ export function isPinned(channel: Channel, scope: PinScope) {
   );
 }
 
+/** The channels pinned to your page, or to everyone's, in order. */
+export function pinsOf(space: Space, scope: PinScope) {
+  return (scope === "you" ? space.pinnedChannels : space.everyonePins) ?? [];
+}
+
 /** Whether you, or the space, have no pins left for a channel. */
 function pinsFull(channel: Channel, scope: PinScope, space: Space) {
   if (scope === "you") {
     // One the space pins only comes back to its place.
     if (channel.pinnedForEveryone === true) return false;
-    const own = (space.pinnedChannels ?? []).filter(
+    const own = pinsOf(space, scope).filter(
       (item) => item.pinnedByCaller === true,
     );
     return own.length >= MAX_PINNED_CHANNELS;
   }
-  const shared = new Set(
-    [...space.channels, ...(space.pinnedChannels ?? [])]
-      .filter((item) => item.pinnedForEveryone === true)
-      .map((item) => item.conversationId),
-  );
-  return shared.size >= MAX_PINNED_CHANNELS;
+  return pinsOf(space, scope).length >= MAX_PINNED_CHANNELS;
 }
 
 /**
@@ -47,10 +49,7 @@ export function setPinned({
   channel: Channel;
   pinned: boolean;
   scope: PinScope;
-  settings: Pick<
-    ReturnType<typeof useChannelSettings>,
-    "pinChannel" | "pinChannelForEveryone"
-  >;
+  settings: Settings;
   space: Space;
 }) {
   if (pinned && pinsFull(channel, scope, space)) {
@@ -70,4 +69,23 @@ export function setPinned({
       Alert.alert("Couldn't Change Channel", "Try again.");
       throw error;
     });
+}
+
+/** Puts the channels on your page of a space, or everyone's, in order. */
+export function setPinOrder({
+  ids,
+  scope,
+  settings,
+  space: { spaceId },
+}: {
+  ids: readonly string[];
+  scope: PinScope;
+  settings: Settings;
+  space: Space;
+}) {
+  const order =
+    scope === "you" ? settings.orderPins : settings.orderPinsForEveryone;
+  void order
+    .mutateAsync({ conversationIds: [...ids], spaceId })
+    .catch(() => Alert.alert("Couldn't Change Order", "Try again."));
 }

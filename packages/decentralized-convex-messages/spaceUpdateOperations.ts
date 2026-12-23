@@ -7,6 +7,39 @@ const picture = v.optional(v.union(v.null(), v.string()));
 /** The writes that change a space or a channel, part of `messagesProtocol`. */
 export const spaceUpdateMutations = {
   /**
+   * Puts the channels on the caller's own page of a space (see
+   * `pinChannel`) in the order given. Ones it leaves out go last.
+   */
+  orderPins: defineOperation({
+    args: v.object({
+      conversationIds: v.array(v.string()),
+      spaceId: v.string(),
+    }),
+    returns: v.null(),
+  }),
+  /**
+   * Puts the channels a space pins for everyone in the order given
+   * (`manageChannels`). People who changed their own page's order keep it.
+   */
+  orderPinsForEveryone: defineOperation({
+    args: v.object({
+      conversationIds: v.array(v.string()),
+      spaceId: v.string(),
+    }),
+    returns: v.null(),
+  }),
+  /**
+   * Moves a channel in its space's list to just after the channel
+   * `after`, or to the top when it's null (`manageChannels`).
+   */
+  moveChannel: defineOperation({
+    args: v.object({
+      after: v.union(v.null(), v.string()),
+      conversationId: v.string(),
+    }),
+    returns: v.null(),
+  }),
+  /**
    * Renames a space or changes its photo or banner (`editSpace`).
    * Pictures must be in the host's own media; null clears one.
    * `renameSpace` stays for older apps.

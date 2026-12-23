@@ -2,10 +2,18 @@ import type { Channel, Space } from "@decentralized-convex/messages";
 import type { PdsOptimisticLocalStore } from "@decentralized-convex/tanstack-query";
 import { pds } from "@vera/backend/pds";
 
+import {
+  byPosition,
+  positionAfter,
+  withPin,
+  withPinForEveryone,
+  withPinOrder,
+  withPinOrderForEveryone,
+} from "./channel-lists";
 import { updateSpace } from "./space-cache";
 
 // A space's channels as the cache holds them: in each space's first page
-// and pinned list, and in the pages and searches loaded after.
+// and its pinned lists, and in the pages and searches loaded after.
 
 type Store = PdsOptimisticLocalStore;
 
@@ -21,10 +29,13 @@ function changeList(
   });
 }
 
-function lists(space: Space, conversationId: string) {
-  return [...space.channels, ...(space.pinnedChannels ?? [])].some(
-    (item) => item.conversationId === conversationId,
-  );
+/** The channels a space's own result lists, some of them twice. */
+function listed(space: Space) {
+  return [
+    ...space.channels,
+    ...(space.pinnedChannels ?? []),
+    ...(space.everyonePins ?? []),
+  ];
 }
 
 /** Every loaded space's ID. */
@@ -45,23 +56,23 @@ export function updateChannel(
   change: (channel: Channel) => Channel | null,
 ) {
   for (const spaceId of loadedSpaceIds(store)) {
-    updateSpace(store, spaceId, (space) =>
-      lists(space, conversationId)
-        ? {
-            ...space,
-            channels: changeList(space.channels, conversationId, change),
-            ...(space.pinnedChannels === undefined
-              ? {}
-              : {
-                  pinnedChannels: changeList(
-                    space.pinnedChannels,
-                    conversationId,
-                    change,
-                  ),
-                }),
-          }
-        : space,
-    );
+    updateSpace(store, spaceId, (space) => {
+      if (!listed(space).some((item) => item.conversationId === conversationId))
+        return space;
+      function changed(channels: readonly Channel[]) {
+        return changeList(channels, conversationId, change);
+      }
+      return {
+        ...space,
+        channels: changed(space.channels),
+        ...(space.everyonePins && {
+          everyonePins: changed(space.everyonePins),
+        }),
+        ...(space.pinnedChannels && {
+          pinnedChannels: changed(space.pinnedChannels),
+        }),
+      };
+    });
   }
   for (const { request, value } of store.getAllQueries(
     pds.messages.spaceChannels,
@@ -87,9 +98,7 @@ function findChannel(store: Store, conversationId: string) {
   ];
   for (const space of spaces) {
     if (space == null) continue;
-    const channel = [...space.channels, ...(space.pinnedChannels ?? [])].find(
-      match,
-    );
+    const channel = listed(space).find(match);
     if (channel !== undefined) return { channel, spaceId: space.spaceId };
   }
   for (const { args, value } of store.getAllQueries(
@@ -101,38 +110,21 @@ function findChannel(store: Store, conversationId: string) {
   return undefined;
 }
 
-/**
- * Changes a channel's pins wherever it's loaded, and the pinned list on
- * its space's page: the account's own pins in the order pinned, then the
- * space's by position, as the PDS answers.
- */
+/** Changes a channel's pins wherever it's loaded, then its space's lists. */
 function changePins(
   store: Store,
   conversationId: string,
   change: (channel: Channel) => Channel,
+  place: (space: Space, changed: Channel) => Partial<Space>,
 ) {
   const found = findChannel(store, conversationId);
   updateChannel(store, conversationId, change);
   if (found === undefined) return;
   const changed = change(found.channel);
-  updateSpace(store, found.spaceId, (space) => {
-    const pinned = space.pinnedChannels ?? [];
-    const listed = pinned.some(
-      (item) => item.conversationId === conversationId,
-    );
-    const next = (listed ? pinned : [...pinned, changed]).filter(
-      (item) => item.pinned === true,
-    );
-    return {
-      ...space,
-      pinnedChannels: [
-        ...next.filter((item) => item.pinnedByCaller === true),
-        ...next
-          .filter((item) => item.pinnedByCaller !== true)
-          .sort((left, right) => left.position - right.position),
-      ],
-    };
-  });
+  updateSpace(store, found.spaceId, (space) => ({
+    ...space,
+    ...place(space, changed),
+  }));
 }
 
 /** Shows a channel on your own page of its space, or taken off it. */
@@ -141,12 +133,17 @@ export function showPin(
   args: { conversationId: string; pinned: boolean },
 ) {
   const pinned = args.pinned ? true : undefined;
-  changePins(store, args.conversationId, (channel) => ({
-    ...channel,
-    pinned,
-    // The space's own pin only comes back.
-    pinnedByCaller: channel.pinnedForEveryone === true ? undefined : pinned,
-  }));
+  changePins(
+    store,
+    args.conversationId,
+    (channel) => ({
+      ...channel,
+      pinned,
+      // The space's own pin only comes back.
+      pinnedByCaller: channel.pinnedForEveryone === true ? undefined : pinned,
+    }),
+    withPin,
+  );
 }
 
 /**
@@ -158,9 +155,74 @@ export function showPinForEveryone(
   args: { conversationId: string; pinned: boolean },
 ) {
   const pinned = args.pinned ? true : undefined;
-  changePins(store, args.conversationId, (channel) => ({
-    ...channel,
-    pinned: pinned ?? channel.pinnedByCaller,
-    pinnedForEveryone: pinned,
+  changePins(
+    store,
+    args.conversationId,
+    (channel) => ({
+      ...channel,
+      pinned: pinned ?? channel.pinnedByCaller,
+      pinnedForEveryone: pinned,
+    }),
+    withPinForEveryone,
+  );
+}
+
+interface PinOrder {
+  conversationIds: readonly string[];
+  spaceId: string;
+}
+
+/** Shows your own page of a space in a new order. */
+export function showPinOrder(store: Store, args: PinOrder) {
+  updateSpace(store, args.spaceId, (space) => ({
+    ...space,
+    ...withPinOrder(space, args.conversationIds),
   }));
+}
+
+/** Shows a space's pins for everyone in a new order. */
+export function showPinOrderForEveryone(store: Store, args: PinOrder) {
+  updateSpace(store, args.spaceId, (space) => ({
+    ...space,
+    ...withPinOrderForEveryone(space, args.conversationIds),
+  }));
+}
+
+/** Shows a channel just after another in its space's list, or first. */
+export function showMoveChannel(
+  store: Store,
+  args: { after: string | null; conversationId: string },
+) {
+  const spaceId = findChannel(store, args.conversationId)?.spaceId;
+  if (spaceId === undefined) return;
+  const loaded = new Map<string, Channel>();
+  for (const channel of loadedChannels(store, spaceId)) {
+    loaded.set(channel.conversationId, channel);
+  }
+  const position = positionAfter([...loaded.values()], args);
+  updateChannel(store, args.conversationId, (channel) => ({
+    ...channel,
+    position,
+  }));
+  updateSpace(store, spaceId, (space) => ({
+    ...space,
+    channels: byPosition(space.channels),
+  }));
+}
+
+/** Every loaded channel of a space: its first page, and those after. */
+function loadedChannels(store: Store, spaceId: string) {
+  const space =
+    store.getQuery(pds.messages.space({ spaceId })) ??
+    store
+      .getAllQueries(pds.messages.spaces)
+      .flatMap(({ value }) => value ?? [])
+      .find((each) => each.spaceId === spaceId);
+  return [
+    ...(space?.channels ?? []),
+    ...store
+      .getAllQueries(pds.messages.spaceChannels)
+      .filter(({ args }) => args.spaceId === spaceId)
+      .flatMap(({ value }) => value?.channels ?? []),
+  ];
 }

@@ -303,10 +303,20 @@ later; the server already supports reordering (`updateSpaceRole`'s
   up to 5 channels to their own page, and `manageChannels` pins up to 5
   for everyone. Your own come first, in the order pinned; a channel
   pinned both ways is listed once. You can take the space's pins off your
-  own page, and pinning one again puts it back among the space's. New
-  members see the space's pins. Pinned has an Edit button to a page that
-  checks the channels; with `manageChannels` it switches between You and
-  Everyone.
+  own page. New members see the space's pins. With `manageChannels`, the
+  Edit page switches between You and Everyone.
+- **Order.** The Edit page has the pinned channels on top, to drag into
+  any order, over the rest to add. Your own order can mix your pins with
+  the space's; until you change it, your page follows the space's order.
+  `manageChannels` drags the whole channel list into order from Text
+  Channels, for everyone. Pins and the channel list are ordered
+  separately.
+- iOS lists reorder themselves (`List.ForEach`). Compose's can't, so
+  Android has its own drag list (`components/drag-list.tsx`). A library
+  for it would have changed the lockfile enough to need a native build.
+- **A profile opened from a space** (its channels, their info, or
+  Members) has the person's Roles there and Remove from Space, for those
+  who may. Profiles are due their own overhaul later.
 - Rows are spaced as iOS spaces its own (`ListItem`): icons are native
   labels, centered in one column at the text's size, and photos are
   centered between the card's edge and the label. Icon and photo rows'

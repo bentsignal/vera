@@ -35,11 +35,22 @@ export function spaceInviteLinksQuery(session: string, spaceId: string) {
   });
 }
 
+/** A space's roles; undefined while they load, or from a host without. */
+export function spaceRolesQuery(session: string, spaceId: string) {
+  return pdsQuery({
+    args: { spaceId },
+    options: { select: (result) => pdsResult(result)?.[0]?.roles },
+    query: pds.messages.spaceRoles,
+    session,
+  });
+}
+
 /** Starts loading a space the moment a finger lands on its row. */
 export function usePrefetchSpace() {
   const queryClient = useQueryClient();
   return (session: string, spaceId: string) => {
     void queryClient.prefetchQuery(spaceQuery(session, spaceId));
     void queryClient.prefetchQuery(spaceInviteLinksQuery(session, spaceId));
+    void queryClient.prefetchQuery(spaceRolesQuery(session, spaceId));
   };
 }

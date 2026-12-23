@@ -1,84 +1,39 @@
-import type { Space } from "@decentralized-convex/messages";
-import { Alert } from "react-native";
-import { useRouter } from "expo-router";
+import type { Space, SpaceMember } from "@decentralized-convex/messages";
 
 import { showActionSheet } from "~/components/action-sheet";
-import { useAccount } from "~/features/messaging/account";
 import { useProfiles } from "~/features/messaging/profiles";
-import { useSpaceActions, useSpaceRoles } from "~/features/messaging/spaces";
-import { canAssignRoles, canRemove } from "./permissions";
+import { useMemberActions } from "./member-actions";
 
 /**
  * What tapping a member of `space` does: a choice of their profile, their
- * Roles (`manageRoles`), and removing them (`removeMembers`), each only for
- * people ranked below you; with neither, their profile.
+ * Roles, and removing them; when you may do neither, their profile.
  */
 export function useMemberPress(
   space: Space,
   openProfile: (accountId: string) => void,
 ) {
-  const router = useRouter();
-  const { address: account } = useAccount();
-  const { removeMember } = useSpaceActions();
-  const roles = useSpaceRoles(space.spaceId);
+  const actionsFor = useMemberActions(space);
   const profileOf = useProfiles(
     space.members.map((member) => member.accountId),
   );
 
-  function confirmRemove(accountId: string) {
-    const name = profileOf(accountId).displayName;
-    Alert.alert(`Remove ${name} from ${space.name}?`, undefined, [
-      { style: "cancel", text: "Cancel" },
-      {
-        onPress: () =>
-          void removeMember
-            .mutateAsync({ accountId, spaceId: space.spaceId })
-            .catch(() =>
-              Alert.alert(
-                "Couldn't Remove Member",
-                "Check your connection and try again.",
-              ),
-            ),
-        style: "destructive",
-        text: "Remove",
-      },
-    ]);
-  }
-
-  function openRoles(accountId: string) {
-    router.push({
-      params: { account, accountId, spaceId: space.spaceId },
-      pathname: "/spaces/[spaceId]/member-roles",
-    });
-  }
-
-  function onMemberPress(member: Space["members"][number]) {
+  return (member: SpaceMember) => {
     const { accountId } = member;
-    const assigns = canAssignRoles(space, member, roles);
-    const removes = canRemove(space, member, roles);
-    if (!assigns && !removes) {
+    const { displayName } = profileOf(accountId);
+    const { openRoles, remove } = actionsFor(member, displayName);
+    if (openRoles === undefined && remove === undefined) {
       openProfile(accountId);
       return;
     }
     showActionSheet(
       [
         { label: "View Profile", onPress: () => openProfile(accountId) },
-        ...(assigns
-          ? [{ label: "Roles", onPress: () => openRoles(accountId) }]
-          : []),
-        ...(removes
-          ? [
-              {
-                destructive: true,
-                label: "Remove from Space",
-                onPress: () => confirmRemove(accountId),
-              },
-            ]
+        ...(openRoles ? [{ label: "Roles", onPress: openRoles }] : []),
+        ...(remove
+          ? [{ destructive: true, label: "Remove from Space", onPress: remove }]
           : []),
       ],
-      profileOf(accountId).displayName,
+      displayName,
     );
-  }
-
-  return onMemberPress;
+  };
 }

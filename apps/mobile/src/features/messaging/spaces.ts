@@ -13,11 +13,13 @@ import { pds } from "@vera/backend/pds";
 
 import { useAccount, useAccounts, useVisibleAccounts } from "./account";
 import { cachedSelect, chainAfter, morePages } from "./cached";
+import { byPosition } from "./channel-lists";
 import * as optimistic from "./optimistic";
-import { cachedSelected, pdsResult, pdsResultOr } from "./results";
+import { cachedSelected, pdsResultOr } from "./results";
 import {
   spaceInviteLinksQuery,
   spaceQuery,
+  spaceRolesQuery,
   spacesQuery,
 } from "./space-queries";
 
@@ -65,14 +67,8 @@ export function useSpace(spaceId: string) {
  */
 export function useSpaceRoles(spaceId: string) {
   const { address } = useAccount();
-  const { data } = useQuery(
-    pdsQuery({
-      args: { spaceId },
-      options: { select: (result) => pdsResult(result)?.[0]?.roles },
-      query: pds.messages.spaceRoles,
-      session: address,
-    }),
-  );
+  const query = spaceRolesQuery(address, spaceId);
+  const { data } = useQuery({ ...query, select: query.select });
   return data ?? [];
 }
 
@@ -168,12 +164,13 @@ export function useSpaceChannels(space: Space | undefined) {
   const seen = new Set(first.map((channel) => channel.conversationId));
   return {
     // A page starts after the last position, so ties can repeat.
-    channels: [
+    // One being moved can be in a page it's leaving; its position says.
+    channels: byPosition([
       ...first,
       ...results
         .flatMap((result) => result.data?.channels ?? [])
         .filter((channel) => !seen.has(channel.conversationId)),
-    ],
+    ]),
     hasMore,
     loadMore: () => {
       if (hasMore && results.at(-1)?.isFetching !== true) {

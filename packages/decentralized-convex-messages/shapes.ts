@@ -325,11 +325,16 @@ export const space = v.object({
   /** Its photo (absent: none, or an older PDS). */
   photoUrl: v.optional(v.string()),
   /**
-   * The channels on the caller's page of the space: those they pinned, in
-   * the order pinned, then the space's, by position (absent from older
-   * PDSs; empty when none are pinned).
+   * The channels on the caller's page of the space, in their order: at
+   * first those they pinned, then the space's (absent from older PDSs;
+   * empty when none are pinned).
    */
   pinnedChannels: v.optional(v.array(channel)),
+  /**
+   * The channels the space pins for everyone, in its order, the ones the
+   * caller took off their own page included (absent from older PDSs).
+   */
+  everyonePins: v.optional(v.array(channel)),
   /**
    * What Everyone may (see `SPACE_PERMISSIONS`). Absent from older PDSs,
    * where everyone may `invite` and `addEmoji`.

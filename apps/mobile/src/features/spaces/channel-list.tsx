@@ -10,7 +10,7 @@ import { useSearchText } from "~/features/search/use-search-query";
 import { useChannelSearch } from "~/features/spaces/space-search";
 import { SpaceSubpage } from "~/features/spaces/space-subpage";
 import { secondaryTextStyle } from "~/lib/colors";
-import { closeSections, firstSection, linkButton } from "~/lib/ui-modifiers";
+import { firstSection, linkButton } from "~/lib/ui-modifiers";
 
 /** A space's page with a search field in its header, for a `ChannelList`. */
 export function ChannelListPage({
@@ -43,13 +43,10 @@ export function ChannelListPage({
  * `renderRow`.
  */
 export function ChannelList({
-  header,
   query,
   renderRow,
   space,
 }: {
-  /** A section above the channels. */
-  header?: ReactNode;
   query: string;
   renderRow: (channel: Channel) => ReactNode;
   space: Space;
@@ -58,11 +55,8 @@ export function ChannelList({
   const results = useChannelSearch(space.spaceId, query).data;
   return (
     <NativeHost style={{ flex: 1 }}>
-      <FieldList clearsTabBar modifiers={closeSections}>
-        {header}
-        <FieldGroup.Section
-          modifiers={header === undefined ? firstSection : undefined}
-        >
+      <FieldList clearsTabBar>
+        <FieldGroup.Section modifiers={firstSection}>
           {(results ?? all.channels).map(renderRow)}
           {results === undefined && all.hasMore && (
             <Button
@@ -75,6 +69,19 @@ export function ChannelList({
           {results?.length === 0 && (
             <Text textStyle={secondaryTextStyle}>No Results</Text>
           )}
+        </FieldGroup.Section>
+      </FieldList>
+    </NativeHost>
+  );
+}
+
+/** What a search that found no channels shows. */
+export function NoResults() {
+  return (
+    <NativeHost style={{ flex: 1 }}>
+      <FieldList clearsTabBar>
+        <FieldGroup.Section modifiers={firstSection}>
+          <Text textStyle={secondaryTextStyle}>No Results</Text>
         </FieldGroup.Section>
       </FieldList>
     </NativeHost>

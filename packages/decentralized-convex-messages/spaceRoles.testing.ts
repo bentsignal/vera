@@ -5,7 +5,7 @@ import {
   listSpaceRoles,
   setSpaceMemberRole,
 } from "./spaceRoles.ts";
-import { createSpace } from "./spaces.ts";
+import { createChannel, createSpace } from "./spaces.ts";
 
 // Tests only: a space with an owner and four members, and roles made in
 // it. The second dot in its name keeps Convex from bundling it as a module.
@@ -60,4 +60,19 @@ export async function giveRole(
     spaceId,
   });
   return roleId;
+}
+
+/** The owner adds a channel, with `n` making its ID. */
+export async function addChannel(
+  ctx: Awaited<ReturnType<typeof setup>>["ctx"],
+  spaceId: string,
+  name: string,
+  n: number,
+) {
+  const { conversationId } = await createChannel(ctx, OWNER, {
+    conversationId: createdId("channel", OWNER, uuid(n)),
+    name,
+    spaceId,
+  });
+  return conversationId;
 }

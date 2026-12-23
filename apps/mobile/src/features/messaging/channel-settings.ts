@@ -6,7 +6,14 @@ import { pdsMutation } from "@decentralized-convex/tanstack-query";
 import { pds } from "@vera/backend/pds";
 
 import { useAccount } from "./account";
-import { showPin, showPinForEveryone, updateChannel } from "./channel-cache";
+import {
+  showMoveChannel,
+  showPin,
+  showPinForEveryone,
+  showPinOrder,
+  showPinOrderForEveryone,
+  updateChannel,
+} from "./channel-cache";
 import { removeFromInboxLists } from "./inbox-rows";
 import { updateSpace } from "./space-cache";
 
@@ -143,6 +150,27 @@ export function useChannelSettings() {
       pdsMutation({
         mutation: pds.messages.deleteChannel,
         optimisticUpdate: showDelete,
+        session,
+      }),
+    ),
+    moveChannel: useMutation(
+      pdsMutation({
+        mutation: pds.messages.moveChannel,
+        optimisticUpdate: showMoveChannel,
+        session,
+      }),
+    ),
+    orderPins: useMutation(
+      pdsMutation({
+        mutation: pds.messages.orderPins,
+        optimisticUpdate: showPinOrder,
+        session,
+      }),
+    ),
+    orderPinsForEveryone: useMutation(
+      pdsMutation({
+        mutation: pds.messages.orderPinsForEveryone,
+        optimisticUpdate: showPinOrderForEveryone,
         session,
       }),
     ),

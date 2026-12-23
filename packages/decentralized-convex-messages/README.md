@@ -128,6 +128,13 @@ stored on their member row), then the ones the space pins for everyone
 (`messages.pinChannelForEveryone`, with `manageChannels`). They can take
 the space's pins off their own page with `pinChannel` too. Each limit is
 `MAX_PINNED_CHANNELS`; past it, `TOO_MANY_PINNED`.
+`messages.orderPins` and `messages.orderPinsForEveryone` set the order of
+their page and of the space's pins. A page follows the space's order until
+the person changes their own.
+
+`messages.moveChannel` (`manageChannels`) moves a channel in its space's
+list by giving it a `position` between its new neighbors', so positions
+aren't always whole numbers.
 
 Mentions: `messages.send` takes `mentions`, each an `accountId` and the
 `name` written after its `@` in the body (the display name at the time).

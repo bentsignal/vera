@@ -3,6 +3,7 @@ import type { OperationHandlerContext } from "@decentralized-convex/server";
 
 import type { MutationCtx, QueryCtx } from "./_generated/server.js";
 import type { messagesProtocol } from "./protocol.ts";
+import { moveChannel } from "./channelOrder.ts";
 import * as invites from "./invites.ts";
 import { requireAccountId } from "./model.ts";
 import * as pins from "./spacePins.ts";
@@ -11,7 +12,7 @@ import * as roles from "./spaceRoles.ts";
 import * as updates from "./spaceUpdates.ts";
 
 // The dispatcher's handlers for reading spaces, changing their roles, and
-// pinning their channels.
+// pinning and ordering their channels.
 
 type Operations = (typeof messagesProtocol)["mutations"] &
   (typeof messagesProtocol)["queries"];
@@ -30,6 +31,14 @@ export const spaceMutationHandlers = {
     ctx: MutationCtx,
     { args, identity }: Request<"pinChannelForEveryone">,
   ) => pins.pinChannelForEveryone(ctx, requireAccountId(identity), args),
+  moveChannel: (ctx: MutationCtx, { args, identity }: Request<"moveChannel">) =>
+    moveChannel(ctx, requireAccountId(identity), args),
+  orderPins: (ctx: MutationCtx, { args, identity }: Request<"orderPins">) =>
+    pins.orderPins(ctx, requireAccountId(identity), args),
+  orderPinsForEveryone: (
+    ctx: MutationCtx,
+    { args, identity }: Request<"orderPinsForEveryone">,
+  ) => pins.orderPinsForEveryone(ctx, requireAccountId(identity), args),
   deleteSpaceRole: (
     ctx: MutationCtx,
     { args, identity }: Request<"deleteSpaceRole">,
