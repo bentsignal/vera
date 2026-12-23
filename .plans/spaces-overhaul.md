@@ -293,12 +293,18 @@ later; the server already supports reordering (`updateSpaceRole`'s
 - The banner reaches the top of the screen, and the space's name moves
   into the header as it scrolls away.
 - Channels are squircles everywhere, like spaces; people and groups stay
-  circles. Shawn is trying this in the Inbox and may take it back.
+  circles. Shawn tried this in the Inbox and is keeping it.
 - Notifications has one row per channel, whose menu sets its alerts and
   Show in Inbox.
 - Roles have a color (`color`, `#RRGGBB`) and show how many hold them.
   Members lists the owner and highest roles first.
 - A channel can be made with a photo (`createChannel`'s `photoUrl`).
+- Pinned has an Edit button for `manageChannels`, to a page that checks
+  the channels to pin.
+- A space opened from a list shows from what the list has (`useSpace`),
+  so its header doesn't change once the space itself loads.
+- Home's space rows show how many members, not how many channels, and the
+  account when several are signed in.
 
 ### Space Settings
 

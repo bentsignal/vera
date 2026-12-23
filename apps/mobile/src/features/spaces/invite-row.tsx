@@ -118,7 +118,7 @@ export function InviteRow({
       );
     if (isLast) router.back();
     router.navigate({
-      params: { account: invite.account, name: invite.name, spaceId },
+      params: { account: invite.account, spaceId },
       pathname: "/spaces/[spaceId]",
     });
   }

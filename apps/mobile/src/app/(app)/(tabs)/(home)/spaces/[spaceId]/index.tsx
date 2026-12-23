@@ -8,6 +8,7 @@ import { FieldGroup, Text } from "@expo/ui";
 
 import { ListItem } from "~/components/list-item";
 import { NavigationRow } from "~/components/navigation-row";
+import { SectionHeaderWithEdit } from "~/components/section-header";
 import { addsToSpaceEmoji } from "~/features/emoji-picker/custom-emoji";
 import { useCustomEmoji } from "~/features/emoji-picker/use-custom-emoji";
 import { AccountScope, useAccount } from "~/features/messaging/account";
@@ -26,15 +27,14 @@ import { SpacePageList } from "~/features/spaces/space-page-list";
 import { nativeColors } from "~/lib/colors";
 
 export default function SpaceScreen() {
-  const { account, name, spaceId } = useLocalSearchParams<{
+  const { account, spaceId } = useLocalSearchParams<{
     /** The signed-in account this space is opened as. */
     account?: string;
-    name?: string;
     spaceId: string;
   }>();
   return (
     <AccountScope address={account}>
-      <Space name={name} spaceId={spaceId} />
+      <Space spaceId={spaceId} />
     </AccountScope>
   );
 }
@@ -55,18 +55,18 @@ function useGoneAfterShowing({
   };
 }
 
-function Space({ name, spaceId }: { name?: string; spaceId: string }) {
+function Space({ spaceId }: { spaceId: string }) {
   const router = useRouter();
   const { address } = useAccount();
   const found = useSpace(spaceId);
   const { isLoading, space } = found;
-  const links = useSpaceInviteLinks(spaceId);
   const { removeMember } = useSpaceActions();
   const removed = useGoneAfterShowing(found);
 
-  // Wait for the links too (unless the space is gone), so they don't pop in.
-  if (isLoading || (space !== undefined && links.isLoading))
-    return <Stack.Title>{name ?? ""}</Stack.Title>;
+  // An empty header until it's known which kind the space has: a name
+  // here would only go away again over a space with pictures.
+  if (isLoading)
+    return <Stack.Screen options={{ headerLargeTitleEnabled: false }} />;
   // Gone after showing, the header stays as it was while the screen closes:
   // changing it then crashes Android's screen stack.
   if (removed.gone) return <Stack.Title>{removed.name}</Stack.Title>;
@@ -88,22 +88,14 @@ function Space({ name, spaceId }: { name?: string; spaceId: string }) {
     ]);
   }
 
-  return (
-    <SpacePage
-      links={links.links.length}
-      space={space}
-      onLeave={() => leave(space.name)}
-    />
-  );
+  return <SpacePage space={space} onLeave={() => leave(space.name)} />;
 }
 
 /** A loaded space's page. */
 function SpacePage({
-  links,
   onLeave,
   space,
 }: {
-  links: number;
   onLeave: () => void;
   space: SpaceInfo;
 }) {
@@ -112,7 +104,18 @@ function SpacePage({
   const header = space.bannerUrl !== undefined || space.photoUrl !== undefined;
   const [collapsed, setCollapsed] = useState(false);
   const pinned = pinnedChannels(space);
+  const title = pinned[0]?.pinned === true ? "Pinned" : "Channels";
   const channelRow = useChannelRow(space);
+  const router = useRouter();
+  const { address: account } = useAccount();
+
+  function editPins() {
+    router.push({
+      params: { account, spaceId: space.spaceId },
+      pathname: "/spaces/[spaceId]/pinned",
+    });
+  }
+
   return (
     <>
       <Stack.Screen options={{ headerLargeTitleEnabled: !header }} />
@@ -121,12 +124,15 @@ function SpacePage({
       {/* Fades in once loaded instead of popping in. */}
       <Animated.View entering={FadeIn.duration(220)} style={{ flex: 1 }}>
         <SpacePageList header={header} space={space} onCollapse={setCollapsed}>
-          <FieldGroup.Section
-            title={pinned[0]?.pinned === true ? "Pinned" : "Channels"}
-          >
+          <FieldGroup.Section title={title}>
+            {can(space, "manageChannels") && (
+              <FieldGroup.SectionHeader>
+                <SectionHeaderWithEdit title={title} onEdit={editPins} />
+              </FieldGroup.SectionHeader>
+            )}
             {pinned.map(channelRow)}
           </FieldGroup.Section>
-          <PageRows links={links} space={space} />
+          <PageRows space={space} />
           <ManageRows space={space} />
           {space.role !== "owner" && (
             <FieldGroup.Section>
@@ -162,7 +168,7 @@ function CreateInvite({ spaceId }: { spaceId: string }) {
  * Rows to the space's other pages: Text Channels, Members, Notifications,
  * Emojis, and Invite Links (for people who can invite or have links).
  */
-function PageRows({ links, space }: { links: number; space: SpaceInfo }) {
+function PageRows({ space }: { space: SpaceInfo }) {
   const router = useRouter();
   const { address: account } = useAccount();
   const { spaceId } = space;
@@ -170,6 +176,7 @@ function PageRows({ links, space }: { links: number; space: SpaceInfo }) {
     (choice) => choice.value === spaceAlerts(space),
   );
   const showsEmoji = useShowsEmoji(space);
+  const links = useSpaceInviteLinks(spaceId).links.length;
   const dark = useColorScheme() === "dark";
   const params = { account, spaceId };
   return (

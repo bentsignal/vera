@@ -60,7 +60,6 @@ function JoinCard({
       {
         params: {
           account: preview.account,
-          name: preview.name,
           spaceId: preview.spaceId,
         },
         pathname: "/spaces/[spaceId]",

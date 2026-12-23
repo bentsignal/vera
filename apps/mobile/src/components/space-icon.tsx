@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { Text, View } from "react-native";
 import { Image } from "expo-image";
 import { withUniwind } from "uniwind";
@@ -12,7 +13,9 @@ const SIZES = {
 };
 
 /**
- * A space's tile: its photo, or its first letter on the accent color.
+ * A space's tile: its photo, or its first letter on the accent color. The
+ * photo fades in over plain gray: over the letter, it looked like another
+ * icon for a moment each time a space opened.
  */
 export function SpaceIcon({
   name,
@@ -24,26 +27,31 @@ export function SpaceIcon({
   uri?: string | null;
 }) {
   const { box, text } = SIZES[size];
+  const [failed, setFailed] = useState<string>();
+  const photo = uri && uri !== failed ? uri : null;
   return (
     <View
       accessibilityLabel={name}
       className={cn(
-        "bg-accent items-center justify-center overflow-hidden",
+        "items-center justify-center overflow-hidden",
+        photo === null ? "bg-accent" : "bg-fill",
         box,
       )}
       style={{ borderCurve: "continuous" }}
     >
-      <Text className={cn("text-on-accent font-bold", text)}>
-        {name.charAt(0).toUpperCase()}
-      </Text>
-      {uri ? (
+      {photo === null ? (
+        <Text className={cn("text-on-accent font-bold", text)}>
+          {name.charAt(0).toUpperCase()}
+        </Text>
+      ) : (
         <StyledImage
-          source={{ uri }}
+          source={{ uri: photo }}
           contentFit="cover"
           transition={180}
           className="absolute inset-0"
+          onError={() => setFailed(photo)}
         />
-      ) : null}
+      )}
     </View>
   );
 }

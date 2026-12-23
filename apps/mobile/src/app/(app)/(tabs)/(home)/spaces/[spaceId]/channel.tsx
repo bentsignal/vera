@@ -2,7 +2,6 @@ import type { Channel, Space } from "@decentralized-convex/messages";
 import { useRef, useState } from "react";
 import { Alert } from "react-native";
 import { useLocalSearchParams } from "expo-router";
-import { MAX_PINNED_CHANNELS } from "@decentralized-convex/messages";
 import { FieldGroup } from "@expo/ui";
 
 import { FieldList } from "~/components/field-list";
@@ -16,6 +15,7 @@ import { ChannelPhotoSection } from "~/features/spaces/channel-photo-section";
 import { alertInboxFull, inboxFull } from "~/features/spaces/join-settings";
 import { homeOnHost } from "~/features/spaces/permissions";
 import { usePictureEditor } from "~/features/spaces/picture-editor";
+import { setPinned } from "~/features/spaces/pins";
 import { useChannelSearch } from "~/features/spaces/space-search";
 import { SpaceSubpage } from "~/features/spaces/space-subpage";
 import { dismissKeyboardOnScroll } from "~/lib/ui-modifiers";
@@ -152,30 +152,12 @@ function ChannelSettings({
 }
 
 function PinSwitch({ channel, space }: { channel: Channel; space: Space }) {
-  const { pinChannel } = useChannelSettings();
-  const { conversationId } = channel;
+  const settings = useChannelSettings();
   return (
     <OptimisticSwitch
       label="Pin to Space Page"
       value={channel.pinned === true}
-      onChange={(pinned) => {
-        if (
-          pinned &&
-          (space.pinnedChannels ?? []).length >= MAX_PINNED_CHANNELS
-        ) {
-          Alert.alert(
-            "Can't Pin Channel",
-            `A space pins up to ${MAX_PINNED_CHANNELS} channels.`,
-          );
-          return Promise.reject(new Error("TOO_MANY_PINNED"));
-        }
-        return pinChannel
-          .mutateAsync({ conversationId, pinned })
-          .catch((error: unknown) => {
-            Alert.alert("Couldn't Change Channel", "Try again.");
-            throw error;
-          });
-      }}
+      onChange={(pinned) => setPinned({ channel, pinned, settings, space })}
     />
   );
 }

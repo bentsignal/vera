@@ -67,7 +67,6 @@ export function useSearchResults(query: string) {
         ),
         target: {
           account: space.account,
-          name: space.name,
           spaceId: space.spaceId,
         },
         title: space.name,

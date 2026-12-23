@@ -14,20 +14,18 @@ import { pds } from "@vera/backend/pds";
 import { useAccount, useAccounts, useVisibleAccounts } from "./account";
 import { cachedSelect, chainAfter, morePages } from "./cached";
 import * as optimistic from "./optimistic";
-import { pdsResult, pdsResultOr } from "./results";
+import { cachedSelected, pdsResult, pdsResultOr } from "./results";
+import {
+  spaceInviteLinksQuery,
+  spaceQuery,
+  spacesQuery,
+} from "./space-queries";
 
 /** Spaces across the visible accounts, each tagged with its account. */
 export function useSpaces() {
   const accounts = useVisibleAccounts().map((account) => account.address);
   const results = useQueries({
-    queries: accounts.map((session) =>
-      pdsQuery({
-        args: {},
-        options: { select: pdsResult },
-        query: pds.messages.spaces,
-        session,
-      }),
-    ),
+    queries: accounts.map((session) => spacesQuery(session)),
   });
   return {
     isLoading: results.every((result) => result.data === undefined),
@@ -43,19 +41,21 @@ export function useSpaces() {
 
 export type AccountSpace = ReturnType<typeof useSpaces>["spaces"][number];
 
+/**
+ * A space: until its own query answers, as Home's list has it, so a space
+ * opened from there shows whole at once.
+ */
 export function useSpace(spaceId: string) {
   const { address } = useAccount();
-  const { data } = useQuery(
-    pdsQuery({
-      args: { spaceId },
-      options: {
-        // One home PDS answers; null means the space is not visible.
-        select: (result) => pdsResult(result)?.[0],
-      },
-      query: pds.messages.space,
-      session: address,
-    }),
-  );
+  const queryClient = useQueryClient();
+  const query = spaceQuery(address, spaceId);
+  const { data: own } = useQuery({ ...query, select: query.select });
+  const data =
+    own === undefined
+      ? cachedSelected(queryClient, spacesQuery(address))?.find(
+          (space) => space.spaceId === spaceId,
+        )
+      : own;
   return { isLoading: data === undefined, space: data ?? undefined };
 }
 
@@ -216,14 +216,8 @@ export type AccountSpaceInvite = ReturnType<
 /** A space's invite links that the account may see and turn off. */
 export function useSpaceInviteLinks(spaceId: string) {
   const { address } = useAccount();
-  const { data } = useQuery(
-    pdsQuery({
-      args: { spaceId },
-      options: { select: (result) => pdsResultOr(result, []) },
-      query: pds.messages.spaceInviteLinks,
-      session: address,
-    }),
-  );
+  const query = spaceInviteLinksQuery(address, spaceId);
+  const { data } = useQuery({ ...query, select: query.select });
   return { isLoading: data === undefined, links: data ?? [] };
 }
 

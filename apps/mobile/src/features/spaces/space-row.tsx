@@ -5,6 +5,7 @@ import type { AccountSpace } from "~/features/messaging/spaces";
 import { SpaceIcon } from "~/components/space-icon";
 import { SymbolIcon } from "~/components/symbol-icon";
 import { usernameOf } from "~/features/messaging/profiles";
+import { usePrefetchSpace } from "~/features/messaging/space-queries";
 import { countLabel } from "~/features/messaging/spaces";
 
 export function SpaceRow({
@@ -15,19 +16,22 @@ export function SpaceRow({
   /** Names the account the space belongs to, when several show. */
   showAccount: boolean;
 }) {
+  const prefetch = usePrefetchSpace();
   return (
     <Link
       href={{
         params: {
           account: space.account,
-          name: space.name,
           spaceId: space.spaceId,
         },
         pathname: "/spaces/[spaceId]",
       }}
       asChild
     >
-      <Pressable className="active:bg-fill flex-row items-center gap-3 pl-4">
+      <Pressable
+        className="active:bg-fill flex-row items-center gap-3 pl-4"
+        onPressIn={() => prefetch(space.account, space.spaceId)}
+      >
         <SpaceIcon name={space.name} uri={space.photoUrl} />
         <View className="border-b-hairline border-separator flex-1 flex-row items-center gap-2 py-3 pr-4">
           <View className="flex-1 gap-0.5">
@@ -40,11 +44,6 @@ export function SpaceRow({
                   space.members.length,
                   space.moreMembers === true,
                   "member",
-                ),
-                countLabel(
-                  space.channels.length,
-                  space.moreChannels === true,
-                  "channel",
                 ),
                 ...(showAccount ? [usernameOf(space.account)] : []),
               ].join(" · ")}

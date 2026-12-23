@@ -1,11 +1,11 @@
 import type { Channel, Space } from "@decentralized-convex/messages";
 import { Alert } from "react-native";
-import { MAX_PINNED_CHANNELS } from "@decentralized-convex/messages";
 
 import type { RowAction } from "~/features/inbox/row-actions";
 import type { useChannelSettings } from "~/features/messaging/channel-settings";
 import { alertMenuActions, channelAlerts } from "~/features/messaging/alerts";
 import { can } from "./permissions";
+import { setPinned } from "./pins";
 
 type Settings = ReturnType<typeof useChannelSettings>;
 
@@ -54,21 +54,11 @@ export function channelMenuActions({
       ? { android: "keep_off", ios: "pin.slash" }
       : { android: "push_pin", ios: "pin" },
     tone: "gray",
-    onPress: () => {
-      if (
-        !pinned &&
-        (space.pinnedChannels ?? []).length >= MAX_PINNED_CHANNELS
-      ) {
-        Alert.alert(
-          "Can't Pin Channel",
-          `A space pins up to ${MAX_PINNED_CHANNELS} channels.`,
-        );
-        return;
-      }
-      void settings.pinChannel
-        .mutateAsync({ conversationId, pinned: !pinned })
-        .catch(() => Alert.alert("Couldn't Change Channel", "Try again."));
-    },
+    onPress: () =>
+      // It has said so already when it fails.
+      void setPinned({ channel, pinned: !pinned, settings, space }).catch(
+        () => undefined,
+      ),
   } satisfies RowAction;
   const edit = {
     key: "settings",

@@ -61,7 +61,7 @@ function NewSpacePeople({ name }: { name: string }) {
     });
     closeSheet();
     router.push({
-      params: { account: self, name, spaceId },
+      params: { account: self, spaceId },
       pathname: "/spaces/[spaceId]",
     });
   }
