@@ -133,7 +133,7 @@ async function readPage(
 }
 
 /** A tweet's preview from its page on x.com; see `Attempt`. */
-export function tweetFromHtml(html: string, id: string): Attempt {
+function tweetFromHtml(html: string, id: string): Attempt {
   const preview = tweetPreview(metaTags(html), id);
   return preview === null
     ? { preview, tagged: false }
