@@ -3,13 +3,14 @@ import test from "node:test";
 import type { TestContext } from "node:test";
 
 import { fakeCtx } from "./fakeCtx.ts";
-import { inboxThreads, threads } from "./threadLists.ts";
+import { inboxThreads, threads, unreadThreadCount } from "./threadLists.ts";
 import {
   addReply,
   markThreadRead,
   replyTo,
   setThreadFollowed,
 } from "./threads.ts";
+import { markThreadUnread } from "./unreadMarks.ts";
 
 const ME = "me@vera.chat";
 const MAYA = "maya@vera.chat";
@@ -163,6 +164,30 @@ void test("the inbox lists the threads you follow outside muted conversations", 
     threadId: "mine",
   });
   assert.equal((await inboxThreads(ctx, ME)).at(1)?.unreadCount, 0);
+});
+
+void test("a thread marked unread stays so until you read it or reply", async (t) => {
+  const { ctx, say } = setup(t);
+  await say(ME, "mine");
+  await say(MAYA, "a", { threadId: "mine" });
+  const place = { conversationId: GROUP, threadId: "mine" };
+  async function unread() {
+    const [listed] = await inboxThreads(ctx, ME);
+    // The badge counts the threads the Inbox shows a dot on.
+    assert.equal(await unreadThreadCount(ctx, ME), listed?.unreadCount);
+    return listed?.unreadCount;
+  }
+  const readAt = Date.now();
+  await markThreadRead(ctx, ME, { ...place, readAt });
+  assert.equal(await unread(), 0);
+  await markThreadUnread(ctx, ME, place);
+  assert.equal(await unread(), 1);
+  // Reading up to the same reply is enough.
+  await markThreadRead(ctx, ME, { ...place, readAt });
+  assert.equal(await unread(), 0);
+  await markThreadUnread(ctx, ME, place);
+  await say(ME, "b", { threadId: "mine" });
+  assert.equal(await unread(), 0);
 });
 
 void test("turning a thread's bell off takes it out of your threads", async (t) => {

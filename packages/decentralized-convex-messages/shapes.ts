@@ -221,7 +221,8 @@ export const conversation = v.object({
   /**
    * Others' messages since the caller's place that still show: how many
    * in a direct message or a group; in a channel, 1 if any (its row shows
-   * a dot, and a badge counts a channel once).
+   * a dot, and a badge counts a channel once). At least 1 while the
+   * caller has it marked unread (`markUnread`).
    */
   unreadCount: v.number(),
   updatedAt: v.number(),
@@ -439,7 +440,8 @@ const threadListingFields = {
   /**
    * 1 if others replied here after `lastReadAt` (leaving out the first,
    * which shows, and is read, in the conversation), else 0: rows show a
-   * dot. Zero when the caller isn't following it. (PDSs before this
+   * dot. Also 1 while they have it marked unread (`markThreadUnread`).
+   * Zero when the caller isn't following it. (PDSs before this
    * counted them, at most `MAX_THREAD_UNREAD`.)
    */
   unreadCount: v.number(),

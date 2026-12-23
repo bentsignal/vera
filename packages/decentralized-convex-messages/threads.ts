@@ -170,7 +170,11 @@ export async function addReply(
     await ctx.db.patch(member._id, {
       lastReplyAt: sentAt,
       ...(member.accountId === authorId
-        ? { lastReadAt: sentAt, unfollowed: undefined }
+        ? {
+            lastReadAt: sentAt,
+            markedUnread: undefined,
+            unfollowed: undefined,
+          }
         : {}),
     });
   }
@@ -289,8 +293,12 @@ export async function markThreadRead(
   await requireAccess(ctx, args.conversationId, self);
   const readAt = Math.min(args.readAt, Date.now());
   const member = await threadMember(ctx, args.threadId, self);
-  if (member !== null && readAt > member.lastReadAt) {
-    await ctx.db.patch(member._id, { lastReadAt: readAt });
+  const marked = member?.markedUnread === true;
+  if (member !== null && (marked || readAt > member.lastReadAt)) {
+    await ctx.db.patch(member._id, {
+      lastReadAt: Math.max(readAt, member.lastReadAt),
+      markedUnread: undefined,
+    });
   }
   // Reading a thread sees its activity too, and its mentions of the caller.
   const now = Date.now();

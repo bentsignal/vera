@@ -44,14 +44,20 @@ export async function clearBadge(ctx: MutationCtx, self: string) {
     .order("desc")
     .take(MAX_THREADS_CLEARED);
   for (const member of memberships) {
-    if (member.unfollowed === true || member.lastReplyAt <= member.lastReadAt) {
+    if (
+      member.unfollowed === true ||
+      (member.lastReplyAt <= member.lastReadAt && member.markedUnread !== true)
+    ) {
       continue;
     }
     const access = await accessTo(member.conversationId);
     if (access === null || !isHeard(access, alertsFor(access, settings))) {
       continue;
     }
-    await ctx.db.patch(member._id, { lastReadAt: now });
+    await ctx.db.patch(member._id, {
+      lastReadAt: now,
+      markedUnread: undefined,
+    });
   }
 
   const shows = { mentions: true, threads: true };

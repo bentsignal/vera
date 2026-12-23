@@ -60,6 +60,8 @@ export default defineSchema({
     accountId: v.string(),
     conversationId: v.string(),
     lastReadAt: v.number(),
+    // The account marked it unread, until it next reads it.
+    markedUnread: v.optional(v.boolean()),
   }).index("by_conversation_account", ["conversationId", "accountId"]),
   // Direct and group members, plus per-account read state and settings for
   // channels.
@@ -232,6 +234,8 @@ export default defineSchema({
     // The thread's newest reply, so an account's threads list by activity.
     lastReplyAt: v.number(),
     lastReadAt: v.number(),
+    // The account marked it unread, until it next reads it.
+    markedUnread: v.optional(v.boolean()),
     // The account turned the thread's bell off.
     unfollowed: v.optional(v.boolean()),
     threadId: v.string(),

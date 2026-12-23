@@ -8,9 +8,9 @@ import type { AlertLevel, Conversation, Message } from "./protocol.ts";
 import type { SpaceReads } from "./spaceReads.ts";
 import { chosenAlerts } from "./alertChoice.ts";
 import { changedAtOf } from "./changes.ts";
-import { hasUnread, latestMessage, unreadCount } from "./chatMessages.ts";
+import { latestMessage, unreadOf } from "./chatMessages.ts";
 import { createdId, isCreatedId } from "./naming.ts";
-import { readPosition } from "./readStates.ts";
+import { readPlace } from "./readStates.ts";
 import {
   getSpace,
   getSpaceMember,
@@ -295,24 +295,6 @@ export function toMessage(message: Doc<"messages">): Message {
 }
 
 /**
- * A row's unread: how many for a direct message or a group (the app's
- * badge counts each message), and for a channel only whether anything is
- * (it shows as a dot, and the badge counts a channel once).
- */
-async function unreadOf(
-  ctx: QueryCtx,
-  conversation: Doc<"conversations">,
-  accountId: string,
-  readAt: number,
-) {
-  const { conversationId, kind } = conversation;
-  if (kind !== "channel") {
-    return unreadCount(ctx, conversationId, accountId, readAt);
-  }
-  return (await hasUnread(ctx, conversationId, accountId, readAt)) ? 1 : 0;
-}
-
-/**
  * `alerts` is what the conversation alerts the caller about (see
  * `alertsFor`), which the caller works out once for all they convert.
  */
@@ -333,9 +315,14 @@ export async function toConversation(
     conversation.kind === "channel"
       ? []
       : memberAddresses(ctx, conversation, spaces),
-    readPosition(ctx, access, accountId).then(async (readAt) => ({
-      readAt,
-      unread: await unreadOf(ctx, conversation, accountId, readAt),
+    readPlace(
+      ctx,
+      conversation.conversationId,
+      accountId,
+      access.readBefore,
+    ).then(async (place) => ({
+      readAt: place.readAt,
+      unread: await unreadOf(ctx, conversation, accountId, place),
     })),
     changedAtOf(ctx, conversation),
   ]);

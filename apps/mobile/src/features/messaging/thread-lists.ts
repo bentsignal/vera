@@ -286,6 +286,17 @@ export function showThreadFollowed(
   });
 }
 
+/** Shows a thread marked unread in loaded thread lists, with its dot. */
+export function showThreadUnread(
+  store: PdsOptimisticLocalStore,
+  args: { threadId: string },
+) {
+  updateThread(store, args.threadId, (item) => ({
+    ...item,
+    unreadCount: item.following ? Math.max(item.unreadCount, 1) : 0,
+  }));
+}
+
 /** Shows a thread read in loaded thread lists, its unread dot gone. */
 export function showThreadRead(
   store: PdsOptimisticLocalStore,

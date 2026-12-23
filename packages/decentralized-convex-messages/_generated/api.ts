@@ -65,6 +65,7 @@ import type * as queries from "../queries.js";
 import type * as quickReactions from "../quickReactions.js";
 import type * as reactionPush from "../reactionPush.js";
 import type * as reactions from "../reactions.js";
+import type * as readHandlers from "../readHandlers.js";
 import type * as readStates from "../readStates.js";
 import type * as readers from "../readers.js";
 import type * as sending from "../sending.js";
@@ -82,6 +83,7 @@ import type * as threadOperations from "../threadOperations.js";
 import type * as threads from "../threads.js";
 import type * as trust from "../trust.js";
 import type * as typing from "../typing.js";
+import type * as unreadMarks from "../unreadMarks.js";
 import type * as validation from "../validation.js";
 
 import type {
@@ -149,6 +151,7 @@ const fullApi: ApiFromModules<{
   quickReactions: typeof quickReactions;
   reactionPush: typeof reactionPush;
   reactions: typeof reactions;
+  readHandlers: typeof readHandlers;
   readStates: typeof readStates;
   readers: typeof readers;
   sending: typeof sending;
@@ -166,6 +169,7 @@ const fullApi: ApiFromModules<{
   threads: typeof threads;
   trust: typeof trust;
   typing: typeof typing;
+  unreadMarks: typeof unreadMarks;
   validation: typeof validation;
 }> = anyApi as any;
 

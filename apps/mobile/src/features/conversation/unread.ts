@@ -34,6 +34,7 @@ const SCANNED_UP_TO = 100;
 /**
  * Your place in `conversation` to keep for while it's open, or null with
  * nothing unread (or from a PDS that doesn't say where you'd read up to).
+ * One marked unread with nothing new since has no place either.
  */
 export function readPlaceOf(
   conversation: Pick<
@@ -43,6 +44,7 @@ export function readPlaceOf(
 ) {
   const { kind, readAt, unreadCount, updatedAt } = conversation;
   if (readAt === undefined || unreadCount === 0) return null;
+  if (updatedAt <= readAt) return null;
   return {
     counted: kind !== "channel" && unreadCount !== SCANNED_UP_TO,
     readAt,

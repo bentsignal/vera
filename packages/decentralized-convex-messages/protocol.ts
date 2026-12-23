@@ -118,6 +118,14 @@ export const messagesProtocol = definePluginProtocol({
       returns: v.null(),
     }),
     /**
+     * Marks a thread you're in unread: its `unreadCount` is 1 until you
+     * next read it (`markThreadRead`) or reply.
+     */
+    markThreadUnread: defineOperation({
+      args: v.object({ conversationId: v.string(), threadId: v.string() }),
+      returns: v.null(),
+    }),
+    /**
      * Turns a thread's notifications on or off for you (its bell). Its
      * original's author and everyone who replies start with them on.
      */
@@ -214,6 +222,14 @@ export const messagesProtocol = definePluginProtocol({
     }),
     markRead: defineOperation({
       args: v.object({ conversationId: v.string(), readAt: v.number() }),
+      returns: v.null(),
+    }),
+    /**
+     * Marks a conversation unread: its `unreadCount` is at least 1 until
+     * you next read it (`markRead`) or send in it. Your `readAt` stays.
+     */
+    markUnread: defineOperation({
+      args: v.object({ conversationId: v.string() }),
       returns: v.null(),
     }),
     /**

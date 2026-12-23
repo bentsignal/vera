@@ -24,7 +24,7 @@ Home replaced the separate Inbox and Spaces tabs. Tabs are now
   list. `joinedAt` comes from the caller's membership row; spaces from
   older PDSs have none and count as the oldest.
 - Inbox rows have no swipe actions, since a sideways swipe changes the
-  page. Pin, Mark as Read, Hide (channels), and Leave Group are in the
+  page. Pin, Mark as Read or Unread, Hide (channels), and Leave Group are in the
   long-press menu on both platforms.
 - Home has no badge (2026-10-13): Activity has the app's only badge, for
   everything not yet seen (`.plans/activity.md`). Space invitations moved

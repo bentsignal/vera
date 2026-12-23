@@ -25,6 +25,11 @@ const conversation = {
 void test("nothing unread, or no place from the PDS, keeps no place", () => {
   assert.equal(readPlaceOf({ ...conversation, unreadCount: 0 }), null);
   assert.equal(readPlaceOf({ ...conversation, readAt: undefined }), null);
+  // Marked unread after reading everything in it.
+  assert.equal(
+    readPlaceOf({ ...conversation, readAt: 400, unreadCount: 1 }),
+    null,
+  );
   assert.deepEqual(
     unreadState([message("a", 200)], {
       hasOlder: false,
