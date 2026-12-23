@@ -9,7 +9,7 @@ import { NativeHost } from "~/components/native-host";
 import { useAccount } from "~/features/messaging/account";
 import { useSpaceChannels } from "~/features/messaging/spaces";
 import { useSearchText } from "~/features/search/use-search-query";
-import { ChannelRows } from "~/features/spaces/channel-rows";
+import { useChannelRow } from "~/features/spaces/channel-rows";
 import { can } from "~/features/spaces/permissions";
 import { useChannelSearch } from "~/features/spaces/space-search";
 import { SpaceSubpage } from "~/features/spaces/space-subpage";
@@ -42,6 +42,7 @@ function TextChannels({ query, space }: { query: string; space: Space }) {
   const all = useSpaceChannels(space);
   const found = useChannelSearch(space.spaceId, query);
   const results = found.data;
+  const channelRow = useChannelRow(space);
   return (
     <>
       {can(space, "manageChannels") && (
@@ -61,7 +62,7 @@ function TextChannels({ query, space }: { query: string; space: Space }) {
       <NativeHost style={{ flex: 1 }}>
         <FieldList clearsTabBar>
           <FieldGroup.Section modifiers={firstSection}>
-            <ChannelRows channels={results ?? all.channels} space={space} />
+            {(results ?? all.channels).map(channelRow)}
             {results === undefined && all.hasMore && (
               <Button
                 label="Show More"

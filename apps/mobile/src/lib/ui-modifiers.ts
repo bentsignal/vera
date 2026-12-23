@@ -26,7 +26,7 @@ export const edgeToEdgeRow = [] satisfies ModifierConfig[];
 export const underStatusBar = [] satisfies ModifierConfig[];
 export const bleedSection = [] satisfies ModifierConfig[];
 export const bleedRow = [] satisfies ModifierConfig[];
-export const BLEED_INSET = 0;
+/** A card's margin, for one drawn in a `BleedSection`. */
 export const CARD_MARGIN = 0;
 export const closeSections = [] satisfies ModifierConfig[];
 export const firstSection = [] satisfies ModifierConfig[];

@@ -29,7 +29,11 @@ export function SpaceBanner({
     };
   });
   return (
-    <Animated.View style={[{ height, width }, stretch]}>
+    <Animated.View
+      // A card inside Android's margins; iOS's reaches the screen's edges.
+      className="android:rounded-[20px] overflow-hidden"
+      style={[{ height, width }, stretch]}
+    >
       <Image
         source={{ uri }}
         contentFit="cover"

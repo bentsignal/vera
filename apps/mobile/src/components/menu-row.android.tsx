@@ -44,7 +44,9 @@ export function MenuRow({
       </DropdownMenu.Trigger>
       <DropdownMenu.Items>
         {options.flatMap((group, index) => [
-          ...(index === 0 ? [] : [<HorizontalDivider key={`line${index}`} />]),
+          ...(index === 0
+            ? []
+            : [<HorizontalDivider key={`line-${group[0]?.key}`} />]),
           ...group.map((option) => (
             <DropdownMenuItem
               key={option.key}

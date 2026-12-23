@@ -33,7 +33,7 @@ export function NavigationRow({
   return (
     <ListItem
       leading={
-        <View className={besideTiles ? "w-7 items-center" : undefined}>
+        <View className={besideTiles ? "w-7 items-center" : "w-5 items-center"}>
           <SymbolIcon
             name={icon}
             size={20}

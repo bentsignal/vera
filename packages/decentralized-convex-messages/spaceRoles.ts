@@ -3,11 +3,7 @@ import { v } from "convex/values";
 
 import type { Doc } from "./_generated/dataModel.js";
 import type { MutationCtx, QueryCtx } from "./_generated/server.js";
-import type {
-  messagesProtocol,
-  SpacePermission,
-  SpaceRoleInfo,
-} from "./protocol.ts";
+import type { messagesProtocol, SpacePermission } from "./protocol.ts";
 import type { MemberAccess } from "./spacePermissions.ts";
 import { internal } from "./_generated/api.js";
 import { internalMutation } from "./_generated/server.js";
@@ -28,6 +24,7 @@ import {
   requirePermission,
   rolePermissions,
 } from "./spacePermissions.ts";
+import { colorChange, toRoleInfo } from "./spaceRoleFields.ts";
 
 // A space's roles: making, changing, ordering, and handing them out, and
 // what Everyone may. Each needs `manageRoles`, and reaches only roles
@@ -40,12 +37,6 @@ type Args<Operation extends keyof Mutations> = OperationArgs<
 
 /** Members a deleted role is taken off per run. */
 const FORGET_BATCH = 200;
-
-/** A role's color as stored; fails for anything but `#RRGGBB`. */
-function normalizeColor(color: string) {
-  if (!/^#[\da-f]{6}$/i.test(color)) fail("INVALID_COLOR");
-  return color.toUpperCase();
-}
 
 /** Known permissions, once each, in `SPACE_PERMISSIONS` order. */
 function normalizePermissions(names: readonly string[]) {
@@ -89,17 +80,6 @@ async function renumber(ctx: MutationCtx, roles: readonly Doc<"spaceRoles">[]) {
   for (const [position, role] of roles.entries()) {
     if (role.position !== position) await ctx.db.patch(role._id, { position });
   }
-}
-
-function toRoleInfo(role: Doc<"spaceRoles">): SpaceRoleInfo {
-  return {
-    admin: role.admin === true,
-    ...(role.color === undefined ? {} : { color: role.color }),
-    name: role.name,
-    permissions: rolePermissions(role),
-    position: role.position,
-    roleId: role.roleId,
-  };
 }
 
 /** The Admin role every new space starts with, held by nobody. */
@@ -166,7 +146,7 @@ export async function createSpaceRole(
   requireGrantable(access, [], permissions);
   await ctx.db.insert("spaceRoles", {
     admin,
-    ...(args.color === undefined ? {} : { color: normalizeColor(args.color) }),
+    ...colorChange(args.color),
     name: normalizeName(args.name),
     permissions,
     position: roles.length,
@@ -208,11 +188,7 @@ export async function updateSpaceRole(
     admin,
     permissions: after,
     ...(args.name === undefined ? {} : { name: normalizeName(args.name) }),
-    ...(args.color === undefined
-      ? {}
-      : {
-          color: args.color === null ? undefined : normalizeColor(args.color),
-        }),
+    ...colorChange(args.color),
   });
   if (args.position !== undefined && args.position !== role.position) {
     await moveRole(ctx, access, roles, role, args.position);

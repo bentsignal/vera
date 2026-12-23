@@ -1,6 +1,6 @@
 import type { SharedValue } from "react-native-reanimated";
 import { useState } from "react";
-import { useWindowDimensions, View } from "react-native";
+import { View } from "react-native";
 import Animated, {
   interpolate,
   useAnimatedReaction,
@@ -9,19 +9,13 @@ import Animated, {
 } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { scheduleOnRN } from "react-native-worklets";
-import { Column, FieldGroup, RNHostView } from "@expo/ui";
 import { useScrollGeometryChange } from "@expo/ui/swift-ui/modifiers";
 
 import type { SpacePageListProps } from "./space-page-list";
+import { BleedSection, useBleedWidth } from "~/components/bleed-section";
 import { FieldList } from "~/components/field-list";
 import { NativeHost } from "~/components/native-host";
-import {
-  bleedRow,
-  bleedSection,
-  closeSections,
-  topSection,
-  underStatusBar,
-} from "~/lib/ui-modifiers";
+import { closeSections, underStatusBar } from "~/lib/ui-modifiers";
 import { SpaceBanner, SpaceHeader } from "./space-header";
 
 /** The native header's height below the status bar. */
@@ -80,7 +74,7 @@ function ClearTop({
 
 /** iOS `SpacePageList` with a header, which scrolls with the list. */
 function WithHeader({ children, onCollapse, space }: SpacePageListProps) {
-  const { width } = useWindowDimensions();
+  const width = useBleedWidth();
   const { top } = useSafeAreaInsets();
   const banner = space.bannerUrl;
   const [height, setHeight] = useState(Infinity);
@@ -107,19 +101,15 @@ function WithHeader({ children, onCollapse, space }: SpacePageListProps) {
             ...(scroll === null ? [] : [scroll]),
           ]}
         >
-          <FieldGroup.Section modifiers={[...bleedSection, ...topSection]}>
-            <Column modifiers={bleedRow}>
-              <RNHostView matchContents>
-                <View
-                  onLayout={({ nativeEvent }) =>
-                    setHeight(nativeEvent.layout.height)
-                  }
-                >
-                  <SpaceHeader offset={offset} space={space} width={width} />
-                </View>
-              </RNHostView>
-            </Column>
-          </FieldGroup.Section>
+          <BleedSection flush>
+            <View
+              onLayout={({ nativeEvent }) =>
+                setHeight(nativeEvent.layout.height)
+              }
+            >
+              <SpaceHeader offset={offset} space={space} width={width} />
+            </View>
+          </BleedSection>
           {children}
         </FieldList>
       </NativeHost>

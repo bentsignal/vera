@@ -8,22 +8,18 @@ import { channelMenuActions } from "./channel-actions";
 import { ChannelRow } from "./channel-row";
 
 /**
- * Rows for some of a space's channels. Tap one to open it; touch and hold
- * for its settings (Show in Inbox, its alerts, and with `manageChannels`
- * Pin to Space Page, Channel Settings, and Delete).
+ * Draws a channel's row. Tap it to open the channel; touch and hold for
+ * its settings (Show in Inbox, its alerts, and with `manageChannels` Pin
+ * to Space Page, Channel Settings, and Delete). The rows go in their
+ * section one by one: Android draws whatever one component renders as one
+ * row, which piled a component's channels on top of each other.
  */
-export function ChannelRows({
-  channels,
-  space,
-}: {
-  channels: readonly Channel[];
-  space: Space;
-}) {
+export function useChannelRow(space: Space) {
   const router = useRouter();
   const { address: account } = useAccount();
   const settings = useChannelSettings();
   const prefetch = usePrefetchConversation();
-  return channels.map((channel) => (
+  return (channel: Channel) => (
     <ChannelRow
       key={channel.conversationId}
       channel={channel}
@@ -54,7 +50,7 @@ export function ChannelRows({
         });
       }}
     />
-  ));
+  );
 }
 
 /**

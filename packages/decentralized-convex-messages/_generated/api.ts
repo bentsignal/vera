@@ -80,6 +80,7 @@ import type * as spacePermissions from "../spacePermissions.js";
 import type * as spaceQueries from "../spaceQueries.js";
 import type * as spaceReads from "../spaceReads.js";
 import type * as spaceRemovals from "../spaceRemovals.js";
+import type * as spaceRoleFields from "../spaceRoleFields.js";
 import type * as spaceRoleOperations from "../spaceRoleOperations.js";
 import type * as spaceRoles from "../spaceRoles.js";
 import type * as spaceShapes from "../spaceShapes.js";
@@ -174,6 +175,7 @@ const fullApi: ApiFromModules<{
   spaceQueries: typeof spaceQueries;
   spaceReads: typeof spaceReads;
   spaceRemovals: typeof spaceRemovals;
+  spaceRoleFields: typeof spaceRoleFields;
   spaceRoleOperations: typeof spaceRoleOperations;
   spaceRoles: typeof spaceRoles;
   spaceShapes: typeof spaceShapes;

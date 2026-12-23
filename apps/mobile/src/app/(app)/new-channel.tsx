@@ -3,6 +3,7 @@ import { Alert } from "react-native";
 import { Stack, useLocalSearchParams, useRouter } from "expo-router";
 import { FieldGroup, Switch } from "@expo/ui";
 
+import { FieldList } from "~/components/field-list";
 import { NativeHost } from "~/components/native-host";
 import { TextInput } from "~/components/text-input";
 import { sheetIcons } from "~/features/compose/sheet";
@@ -80,7 +81,7 @@ function NewChannel({ spaceId }: { spaceId: string }) {
         />
       </Stack.Toolbar>
       <NativeHost style={{ flex: 1 }}>
-        <FieldGroup>
+        <FieldList clearsNavigationBar>
           {homeOnHost(self, spaceId) && (
             <ChannelPhotoSection name={name} photo={photo} />
           )}
@@ -110,7 +111,7 @@ function NewChannel({ spaceId }: { spaceId: string }) {
               onValueChange={setMuted}
             />
           </FieldGroup.Section>
-        </FieldGroup>
+        </FieldList>
       </NativeHost>
     </>
   );

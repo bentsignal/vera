@@ -69,9 +69,7 @@ export const bleedRow = [
   listRowBackground("clear"),
   listRowSeparator("hidden"),
 ];
-/** How much narrower than the window a `bleedRow`'s content is. */
-export const BLEED_INSET = 0;
-/** A card\'s margin, for one drawn in a `bleedRow`. */
+/** A card's margin, for one drawn in a `BleedSection`. */
 export const CARD_MARGIN = 16;
 /** Sections closer together than a form's usual, for a page of rows. */
 export const closeSections = [listSectionSpacing(20)];

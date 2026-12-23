@@ -63,9 +63,8 @@ interface Standing {
 /** Owner, or someone's highest role and how many more they have. */
 function standingOf(member: SpaceMember, roles: readonly SpaceRoleInfo[]) {
   if (member.role === "owner") return { color: undefined, label: "Owner" };
-  const [highest, ...others] = roles.filter(
-    (role) => member.roleIds?.includes(role.roleId) === true,
-  );
+  const held = new Set(member.roleIds);
+  const [highest, ...others] = roles.filter((role) => held.has(role.roleId));
   if (highest === undefined) return null;
   const more = others.length > 0 ? ` +${others.length}` : "";
   return { color: highest.color, label: `${highest.name}${more}` };

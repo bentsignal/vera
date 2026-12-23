@@ -18,7 +18,7 @@ import {
   useSpaceActions,
   useSpaceInviteLinks,
 } from "~/features/messaging/spaces";
-import { ChannelRows, pinnedChannels } from "~/features/spaces/channel-rows";
+import { pinnedChannels, useChannelRow } from "~/features/spaces/channel-rows";
 import { useCreateInviteLink } from "~/features/spaces/invite-links-section";
 import { can } from "~/features/spaces/permissions";
 import { markLeaving } from "~/features/spaces/removal";
@@ -112,6 +112,7 @@ function SpacePage({
   const header = space.bannerUrl !== undefined || space.photoUrl !== undefined;
   const [collapsed, setCollapsed] = useState(false);
   const pinned = pinnedChannels(space);
+  const channelRow = useChannelRow(space);
   return (
     <>
       <Stack.Screen options={{ headerLargeTitleEnabled: !header }} />
@@ -123,7 +124,7 @@ function SpacePage({
           <FieldGroup.Section
             title={pinned[0]?.pinned === true ? "Pinned" : "Channels"}
           >
-            <ChannelRows channels={pinned} space={space} />
+            {pinned.map(channelRow)}
           </FieldGroup.Section>
           <PageRows links={links} space={space} />
           <ManageRows space={space} />
@@ -168,6 +169,8 @@ function PageRows({ links, space }: { links: number; space: SpaceInfo }) {
   const alerts = ALERT_CHOICES.find(
     (choice) => choice.value === spaceAlerts(space),
   );
+  const showsEmoji = useShowsEmoji(space);
+  const dark = useColorScheme() === "dark";
   const params = { account, spaceId };
   return (
     <FieldGroup.Section>
@@ -198,7 +201,18 @@ function PageRows({ links, space }: { links: number; space: SpaceInfo }) {
           router.push({ params, pathname: "/spaces/[spaceId]/notifications" })
         }
       />
-      <EmojisRow space={space} />
+      {showsEmoji && (
+        <NavigationRow
+          besideTiles
+          // iOS fills the face in dark mode, unless it's the inverse one.
+          icon={{
+            android: "add_reaction",
+            ios: dark ? "face.smiling.inverse" : "face.smiling",
+          }}
+          label="Emojis"
+          onPress={() => router.push({ params, pathname: "/custom-emoji" })}
+        />
+      )}
       {(can(space, "invite") || links > 0) && (
         <NavigationRow
           besideTiles
@@ -250,29 +264,13 @@ function ManageRows({ space }: { space: SpaceInfo }) {
 }
 
 /**
- * The space's emoji: members on its host with `addEmoji` add to them;
- * others see them once there are some.
+ * Whether to list the space's emoji: members on its host with `addEmoji`
+ * add to them; others see them once there are some.
  */
-function EmojisRow({ space }: { space: SpaceInfo }) {
-  const router = useRouter();
+function useShowsEmoji(space: SpaceInfo) {
   const { address: account } = useAccount();
-  const { spaceId } = space;
-  const emoji = useCustomEmoji(spaceId);
-  const dark = useColorScheme() === "dark";
-  const adds = addsToSpaceEmoji(account, spaceId) && can(space, "addEmoji");
-  if (!adds && !emoji?.length) return null;
-  return (
-    <NavigationRow
-      besideTiles
-      // iOS fills the face in dark mode, unless it's the inverse one.
-      icon={{
-        android: "add_reaction",
-        ios: dark ? "face.smiling.inverse" : "face.smiling",
-      }}
-      label="Emojis"
-      onPress={() =>
-        router.push({ params: { account, spaceId }, pathname: "/custom-emoji" })
-      }
-    />
-  );
+  const emoji = useCustomEmoji(space.spaceId);
+  const adds =
+    addsToSpaceEmoji(account, space.spaceId) && can(space, "addEmoji");
+  return adds || (emoji?.length ?? 0) > 0;
 }

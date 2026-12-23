@@ -39,17 +39,20 @@ export function ChannelListItem({
         <Avatar channel name={channel.name} size="sm" uri={channel.photoUrl} />
       }
       trailing={
-        <RowTrailing>
-          {icon !== null && (
-            <SymbolIcon
-              accessibilityLabel={icon.label}
-              name={icon.name}
-              size={14}
-              tintColorClassName="accent-muted"
-            />
-          )}
-          <UnreadBadge count={channel.unreadCount} />
-        </RowTrailing>
+        // Nothing at all when empty: Android stretches an empty one.
+        (icon !== null || channel.unreadCount > 0) && (
+          <RowTrailing>
+            {icon !== null && (
+              <SymbolIcon
+                accessibilityLabel={icon.label}
+                name={icon.name}
+                size={14}
+                tintColorClassName="accent-muted"
+              />
+            )}
+            <UnreadBadge count={channel.unreadCount} />
+          </RowTrailing>
+        )
       }
       modifiers={modifiers}
       onPress={onPress}
