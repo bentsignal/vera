@@ -3,7 +3,6 @@ import { Text, View } from "react-native";
 import Animated, { FadeIn } from "react-native-reanimated";
 import { useLocalSearchParams, useRouter } from "expo-router";
 
-import type { AvatarGlyph } from "~/components/avatar";
 import { FieldList } from "~/components/field-list";
 import { NativeHost } from "~/components/native-host";
 import {
@@ -22,13 +21,11 @@ import {
 } from "~/features/messaging/thread-lists";
 import { ProfileCard } from "~/features/profile/profile-card";
 
-const CHANNEL_GLYPH = { android: "tag", ios: "number" } as const;
-
 interface CardProps {
   name: string;
   subtitle: string;
   avatarUrl?: string | null;
-  glyph?: AvatarGlyph;
+  channel?: boolean;
   onPressAffiliated?: () => void;
 }
 
@@ -91,6 +88,7 @@ function Details({
                 members
               }
               more={spaceMembers}
+              spaceId={conversation.spaceId ?? undefined}
               // Anyone in a group can add people; a channel's members are
               // its space's.
               onAdd={
@@ -132,7 +130,8 @@ function ChannelDetails({
       recent={recent}
       spaceMembers={spaceMembers}
       card={{
-        glyph: CHANNEL_GLYPH,
+        avatarUrl: conversation.photoUrl,
+        channel: true,
         name: title,
         subtitle: space === undefined ? "Channel" : `Channel in ${space.name}`,
       }}

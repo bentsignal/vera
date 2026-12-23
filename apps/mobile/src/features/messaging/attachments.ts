@@ -10,10 +10,16 @@ import {
   MAX_VIDEO_SECONDS,
 } from "@vera/backend/upload-limits";
 
+import type { PhotoCrop } from "./crop-photo";
 import type { PastedImage } from "~/lib/paste-images";
 import { formatBytes } from "~/lib/format";
 import { useAccount } from "./account";
-import { cropPhoto, cropsAfterPicking, cropsInPicker } from "./crop-photo";
+import {
+  cropAspect,
+  cropPhoto,
+  cropsAfterPicking,
+  cropsInPicker,
+} from "./crop-photo";
 import { nativePoster, needsShrinking } from "./media-tools";
 import { limitsSentence } from "./upload-errors";
 import { uploadStaged } from "./upload-staged";
@@ -145,11 +151,12 @@ function mediaOptions(
   source: "camera" | "library",
   limit: number,
   imagesOnly: boolean,
+  crop: PhotoCrop,
 ) {
   return {
     allowsMultipleSelection: source === "library" && !imagesOnly,
     allowsEditing: imagesOnly && cropsInPicker(source),
-    aspect: [1, 1],
+    aspect: [cropAspect(crop), 1],
     mediaTypes: imagesOnly ? ["images"] : ["images", "videos"],
     orderedSelection: true,
     // iOS hands over the library's own file instead of converting it.
@@ -168,8 +175,11 @@ function mediaOptions(
 }
 
 /** A profile photo, through the crop screen when it has one. */
-async function pickedPhoto(asset: ImagePicker.ImagePickerAsset | undefined) {
-  const kept = asset && (await cropPhoto(asset));
+async function pickedPhoto(
+  asset: ImagePicker.ImagePickerAsset | undefined,
+  crop: PhotoCrop,
+) {
+  const kept = asset && (await cropPhoto(asset, crop));
   return picked(kept ? [await fromMedia(kept)] : []);
 }
 
@@ -177,15 +187,16 @@ async function pickMedia(
   source: "camera" | "library",
   limit: number,
   imagesOnly: boolean,
+  crop: PhotoCrop = "circle",
 ) {
   if (source === "camera" && !(await cameraAllowed())) return picked([]);
-  const options = mediaOptions(source, limit, imagesOnly);
+  const options = mediaOptions(source, limit, imagesOnly, crop);
   const result =
     source === "camera"
       ? await ImagePicker.launchCameraAsync(options)
       : await ImagePicker.launchImageLibraryAsync(options);
   if (result.canceled) return picked([]);
-  if (imagesOnly) return pickedPhoto(result.assets[0]);
+  if (imagesOnly) return pickedPhoto(result.assets[0], crop);
   // Turned away before anything else is read from them, such as a poster
   // frame, so the alert comes up as the picker closes.
   const sendable = result.assets.filter((asset) => !tooLong(asset));
@@ -224,10 +235,16 @@ export function problemWith(file: StagedFile) {
  */
 export async function pickAttachments(
   source: AttachmentSource,
-  { limit = MAX_ATTACHMENTS, imagesOnly = false } = {},
+  {
+    crop,
+    limit = MAX_ATTACHMENTS,
+    imagesOnly = false,
+  }: { crop?: PhotoCrop; limit?: number; imagesOnly?: boolean } = {},
 ) {
   const result = await (
-    source === "files" ? pickFiles() : pickMedia(source, limit, imagesOnly)
+    source === "files"
+      ? pickFiles()
+      : pickMedia(source, limit, imagesOnly, crop)
   ).catch(() => {
     Alert.alert("Couldn't Add That", "Try picking it again.");
     return picked([]);
@@ -285,14 +302,21 @@ export function useAttachmentUploader() {
   return async (
     source: "camera" | "library",
     {
+      crop,
       imagesOnly = false,
       onPicked,
     }: {
+      /** How a photo is cropped, with `imagesOnly`. */
+      crop?: PhotoCrop;
       imagesOnly?: boolean;
       onPicked?: (files: readonly StagedFile[]) => void;
     } = {},
   ) => {
-    const files = await pickAttachments(source, { imagesOnly, limit: 1 });
+    const files = await pickAttachments(source, {
+      crop,
+      imagesOnly,
+      limit: 1,
+    });
     if (files.length > 0) onPicked?.(files);
     return Promise.all(files.map((file) => uploadStaged(session, file)));
   };

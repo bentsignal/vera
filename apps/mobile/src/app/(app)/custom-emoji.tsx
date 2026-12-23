@@ -16,21 +16,24 @@ import {
   usePendingEmoji,
 } from "~/features/emoji-picker/use-custom-emoji";
 import { AccountScope, useAccount } from "~/features/messaging/account";
+import { useSpace } from "~/features/messaging/spaces";
+import { can } from "~/features/spaces/permissions";
 
 /**
  * Your custom emoji, or a space's (`spaceId`). You add to and remove from
- * your own. In a space, members on its host add (`addsToSpaceEmoji`), and
- * its owner (`canRemove`) removes.
+ * your own. In a space, members on its host with `addEmoji` add
+ * (`addsToSpaceEmoji`), and `manageEmoji` removes.
  */
 function EmojiSet({
+  canAdd,
   canRemove,
   spaceId,
 }: {
+  canAdd: boolean;
   canRemove: boolean;
   spaceId?: string;
 }) {
   const { address } = useAccount();
-  const canAdd = spaceId === undefined || addsToSpaceEmoji(address, spaceId);
   const emoji = useCustomEmoji(spaceId);
   const pending = usePendingEmoji(spaceId ?? address);
   const { remove } = useCustomEmojiActions(spaceId);
@@ -67,22 +70,35 @@ function EmojiSet({
   );
 }
 
+/** A space's set, as what you may do there allows. */
+function SpaceEmojiSet({ spaceId }: { spaceId: string }) {
+  const { address } = useAccount();
+  const { space } = useSpace(spaceId);
+  if (space === undefined) return null;
+  return (
+    <EmojiSet
+      canAdd={addsToSpaceEmoji(address, spaceId) && can(space, "addEmoji")}
+      canRemove={can(space, "manageEmoji")}
+      spaceId={spaceId}
+    />
+  );
+}
+
 export default function CustomEmojiScreen() {
-  const { account, manage, spaceId } = useLocalSearchParams<{
+  const { account, spaceId } = useLocalSearchParams<{
     /** The signed-in account it's opened as. */
     account?: string;
-    /** "1" when the account owns the space, so removes from its set. */
-    manage?: string;
     spaceId?: string;
   }>();
   return (
     <AccountScope address={account}>
       <Stack.Screen options={{ headerLargeTitleEnabled: false }} />
       <Stack.Title>Emojis</Stack.Title>
-      <EmojiSet
-        canRemove={spaceId === undefined || manage === "1"}
-        spaceId={spaceId}
-      />
+      {spaceId === undefined ? (
+        <EmojiSet canAdd canRemove />
+      ) : (
+        <SpaceEmojiSet spaceId={spaceId} />
+      )}
     </AccountScope>
   );
 }

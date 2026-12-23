@@ -1,8 +1,4 @@
-import type {
-  AlertLevel,
-  Channel,
-  Conversation,
-} from "@decentralized-convex/messages";
+import type { AlertLevel, Conversation } from "@decentralized-convex/messages";
 import type { PdsOptimisticLocalStore } from "@decentralized-convex/tanstack-query";
 import { useMutation } from "@tanstack/react-query";
 import { channelName } from "@decentralized-convex/messages";
@@ -10,42 +6,22 @@ import { pdsMutation } from "@decentralized-convex/tanstack-query";
 import { pds } from "@vera/backend/pds";
 
 import { useAccount } from "./account";
+import {
+  showMoveChannel,
+  showPin,
+  showPinForEveryone,
+  showPinOrder,
+  showPinOrderForEveryone,
+  updateChannel,
+} from "./channel-cache";
 import { removeFromInboxLists } from "./inbox-rows";
 import { updateSpace } from "./space-cache";
 
-// A channel's own settings (Show in Inbox, its alerts, its name, deleting
-// it) and a space's alerts, each shown the moment it's changed.
+// A channel's own settings (Show in Inbox, its alerts, its name, pinning
+// it to its space's page, deleting it) and a space's alerts, each shown
+// the moment it's changed.
 
 type Store = PdsOptimisticLocalStore;
-
-/** Changes a channel in every loaded space that lists it. */
-function updateChannel(
-  store: Store,
-  conversationId: string,
-  change: (channel: Channel) => Channel | null,
-) {
-  const spaceIds = new Set([
-    ...store.getAllQueries(pds.messages.space).map(({ args }) => args.spaceId),
-    ...store
-      .getAllQueries(pds.messages.spaces)
-      .flatMap(({ value }) => value ?? [])
-      .map(({ spaceId }) => spaceId),
-  ]);
-  for (const spaceId of spaceIds) {
-    updateSpace(store, spaceId, (space) =>
-      space.channels.some((item) => item.conversationId === conversationId)
-        ? {
-            ...space,
-            channels: space.channels.flatMap((item) => {
-              if (item.conversationId !== conversationId) return [item];
-              const changed = change(item);
-              return changed === null ? [] : [changed];
-            }),
-          }
-        : space,
-    );
-  }
-}
 
 /** Changes a conversation in every loaded inbox and on its own. */
 function updateConversation(
@@ -117,18 +93,36 @@ function showShowInInbox(
   if (!show) updateConversation(store, conversationId, () => null);
 }
 
-function showRename(
+/**
+ * Shows a channel's new name, photo, or settings for new members, in its
+ * space and the inbox.
+ */
+export function showUpdateChannel(
   store: Store,
-  args: { conversationId: string; name: string },
+  args: {
+    conversationId: string;
+    joinMuted?: boolean;
+    joinShowsInInbox?: boolean;
+    name?: string;
+    photoUrl?: string | null;
+  },
 ) {
-  const name = channelName(args.name);
+  const name = args.name === undefined ? {} : { name: channelName(args.name) };
+  const photo =
+    args.photoUrl === undefined ? {} : { photoUrl: args.photoUrl ?? undefined };
   updateChannel(store, args.conversationId, (channel) => ({
     ...channel,
-    name,
+    ...name,
+    ...photo,
+    ...(args.joinMuted === undefined ? {} : { joinMuted: args.joinMuted }),
+    ...(args.joinShowsInInbox === undefined
+      ? {}
+      : { joinShowsInInbox: args.joinShowsInInbox }),
   }));
   updateConversation(store, args.conversationId, (item) => ({
     ...item,
-    name,
+    ...name,
+    ...photo,
   }));
 }
 
@@ -159,10 +153,38 @@ export function useChannelSettings() {
         session,
       }),
     ),
-    renameChannel: useMutation(
+    moveChannel: useMutation(
       pdsMutation({
-        mutation: pds.messages.renameChannel,
-        optimisticUpdate: showRename,
+        mutation: pds.messages.moveChannel,
+        optimisticUpdate: showMoveChannel,
+        session,
+      }),
+    ),
+    orderPins: useMutation(
+      pdsMutation({
+        mutation: pds.messages.orderPins,
+        optimisticUpdate: showPinOrder,
+        session,
+      }),
+    ),
+    orderPinsForEveryone: useMutation(
+      pdsMutation({
+        mutation: pds.messages.orderPinsForEveryone,
+        optimisticUpdate: showPinOrderForEveryone,
+        session,
+      }),
+    ),
+    pinChannel: useMutation(
+      pdsMutation({
+        mutation: pds.messages.pinChannel,
+        optimisticUpdate: showPin,
+        session,
+      }),
+    ),
+    pinChannelForEveryone: useMutation(
+      pdsMutation({
+        mutation: pds.messages.pinChannelForEveryone,
+        optimisticUpdate: showPinForEveryone,
         session,
       }),
     ),

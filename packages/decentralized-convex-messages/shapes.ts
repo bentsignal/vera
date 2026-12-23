@@ -2,6 +2,7 @@ import type { Infer } from "convex/values";
 import { v } from "convex/values";
 
 import { customEmojiRef, messageEmoji } from "./emojiShapes.ts";
+import { spaceMember, spaceRole } from "./spaceShapes.ts";
 
 // The values the messages operations take and return.
 
@@ -213,6 +214,8 @@ export const conversation = v.object({
    * was sent. Their own place, which nobody else is ever shown.
    */
   readAt: v.optional(v.number()),
+  /** Channels only: its photo (absent: none, or an older PDS). */
+  photoUrl: v.optional(v.string()),
   /** Channels only: whether the caller's inbox lists it. */
   showInInbox: v.optional(v.boolean()),
   spaceId: v.union(v.null(), v.string()),
@@ -236,9 +239,27 @@ export const channel = v.object({
    */
   alerts: v.optional(alertLevel),
   conversationId: v.string(),
+  /** Whether people who join the space start with it muted (absent: no). */
+  joinMuted: v.optional(v.boolean()),
+  /**
+   * Whether people who join the space start with it in their Inbox
+   * (absent: yes). At most `MAX_INBOX_CHANNELS` in a space.
+   */
+  joinShowsInInbox: v.optional(v.boolean()),
   /** Whether the caller hid its alerts (absent from older PDSs: no). */
   muted: v.optional(v.boolean()),
   name: v.string(),
+  /** Its photo (absent: none, or an older PDS). */
+  photoUrl: v.optional(v.string()),
+  /**
+   * On the caller's page of its space: pinned by them, or for everyone
+   * and they haven't taken it off (absent: no).
+   */
+  pinned: v.optional(v.boolean()),
+  /** Whether the caller pinned it themselves (absent: no). */
+  pinnedByCaller: v.optional(v.boolean()),
+  /** Whether the space pins it for everyone (absent: no). */
+  pinnedForEveryone: v.optional(v.boolean()),
   position: v.number(),
   /** Whether the caller's inbox lists it (absent from older PDSs: yes). */
   showInInbox: v.optional(v.boolean()),
@@ -246,14 +267,6 @@ export const channel = v.object({
 });
 
 export type Channel = Infer<typeof channel>;
-
-export const spaceRole = v.union(v.literal("owner"), v.literal("member"));
-
-/** One person in a space. */
-export const spaceMember = v.object({
-  accountId: v.string(),
-  role: spaceRole,
-});
 
 /**
  * How many of a space's members, channels, or invited people `space`
@@ -265,13 +278,13 @@ export const SPACE_PAGE_SIZE = 50;
 export const SPACE_PREVIEW_SIZE = 20;
 /** The most spaces `spaces` lists. */
 export const MAX_SPACES_LISTED = 50;
-
-/** A page of a space's members, by address (see `spaceMembers`). */
-export const spaceMemberPage = v.object({
-  members: v.array(spaceMember),
-  /** The `after` for the next page, or null at the end. */
-  next: v.union(v.null(), v.string()),
-});
+/**
+ * The most channels a space pins for everyone, and the most a member
+ * pins to their own page (see `pinChannel`).
+ */
+export const MAX_PINNED_CHANNELS = 5;
+/** The most channels a space lists in a new member's Inbox. */
+export const MAX_INBOX_CHANNELS = 3;
 
 /** A page of a space's channels, by position (see `spaceChannels`). */
 export const spaceChannelPage = v.object({
@@ -287,6 +300,8 @@ export const space = v.object({
    * from older PDSs: `muted` says).
    */
   alerts: v.optional(alertLevel),
+  /** Its banner, 2:1 (absent: none, or an older PDS). */
+  bannerUrl: v.optional(v.string()),
   channels: v.array(channel),
   /** People invited who haven't accepted yet (absent from older PDSs). */
   invited: v.optional(v.array(v.string())),
@@ -307,48 +322,37 @@ export const space = v.object({
    */
   muted: v.optional(v.boolean()),
   name: v.string(),
+  /** Its photo (absent: none, or an older PDS). */
+  photoUrl: v.optional(v.string()),
+  /**
+   * The channels on the caller's page of the space, in their order: at
+   * first those they pinned, then the space's (absent from older PDSs;
+   * empty when none are pinned).
+   */
+  pinnedChannels: v.optional(v.array(channel)),
+  /**
+   * The channels the space pins for everyone, in its order, the ones the
+   * caller took off their own page included (absent from older PDSs).
+   */
+  everyonePins: v.optional(v.array(channel)),
+  /**
+   * What Everyone may (see `SPACE_PERMISSIONS`). Absent from older PDSs,
+   * where everyone may `invite` and `addEmoji`.
+   */
+  everyonePermissions: v.optional(v.array(v.string())),
+  /**
+   * What the caller may (see `SPACE_PERMISSIONS`). Absent from older PDSs:
+   * the owner may do everything, and everyone else what Everyone may.
+   */
+  permissions: v.optional(v.array(v.string())),
   role: spaceRole,
+  /** The caller's roles (absent from older PDSs, and when they have none). */
+  roleIds: v.optional(v.array(v.string())),
   spaceId: v.string(),
   unreadCount: v.number(),
 });
 
 export type Space = Infer<typeof space>;
-
-/** A space the caller has been invited to and hasn't answered. */
-export const spaceInvite = v.object({
-  invitedAt: v.number(),
-  invitedBy: v.string(),
-  memberCount: v.number(),
-  name: v.string(),
-  spaceId: v.string(),
-});
-
-export type SpaceInvite = Infer<typeof spaceInvite>;
-
-/** A link anyone signed in can join a space with, until it expires. */
-export const spaceInviteLink = v.object({
-  code: v.string(),
-  createdAt: v.number(),
-  createdBy: v.string(),
-  /** Null when it never expires. */
-  expiresAt: v.union(v.null(), v.number()),
-});
-
-export type SpaceInviteLink = Infer<typeof spaceInviteLink>;
-
-/** The space an invite link leads to, shown before joining it. */
-export const spaceInviteLinkPreview = v.object({
-  expiresAt: v.union(v.null(), v.number()),
-  isMember: v.boolean(),
-  memberCount: v.number(),
-  name: v.string(),
-  spaceId: v.string(),
-});
-
-export type SpaceInviteLinkPreview = Infer<typeof spaceInviteLinkPreview>;
-
-/** The longest an invite link can last before it expires: a year. */
-export const MAX_INVITE_LINK_LIFETIME = 366 * 24 * 60 * 60 * 1000;
 
 /**
  * One account's emoji reaction to a message. A message with several parts

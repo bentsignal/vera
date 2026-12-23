@@ -23,6 +23,14 @@ export const dismissKeyboardOnScroll = [] satisfies ModifierConfig[];
 export const editingList = [] satisfies ModifierConfig[];
 export const hideKeyboardOnScroll = [] satisfies ModifierConfig[];
 export const edgeToEdgeRow = [] satisfies ModifierConfig[];
+export const underStatusBar = [] satisfies ModifierConfig[];
+export const bleedSection = [] satisfies ModifierConfig[];
+export const bleedRow = [] satisfies ModifierConfig[];
+/** A card's margin, for one drawn in a `BleedSection`. */
+export const CARD_MARGIN = 0;
+export const closeSections = [] satisfies ModifierConfig[];
+export const firstSection = [] satisfies ModifierConfig[];
+export const topSection = [] satisfies ModifierConfig[];
 export const plainRow = [] satisfies ModifierConfig[];
 export function choiceButton(_label: string, _selected: boolean) {
   return [] satisfies ModifierConfig[];

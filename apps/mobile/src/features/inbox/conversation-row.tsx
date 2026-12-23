@@ -10,8 +10,6 @@ import { usernameOf } from "~/features/messaging/profiles";
 import { AffiliatedBadge } from "~/features/profile/affiliated-badge";
 import { formatInboxTimestamp } from "~/lib/format";
 
-const CHANNEL_GLYPH = { android: "tag", ios: "number" } as const;
-
 /**
  * Every Inbox row is this tall. One fixed height keeps the list's layout
  * exact when rows reorder (pinning moves one to the top), and lets iOS
@@ -141,7 +139,7 @@ export function ConversationRowContent({
         name={title}
         size="list"
         uri={conversation.avatarUrl}
-        glyph={kind === "channel" ? CHANNEL_GLYPH : undefined}
+        channel={kind === "channel"}
       />
       <View
         className={`ml-3 min-h-[78px] flex-1 justify-center self-stretch py-2.5 pr-4 ${separator ? "border-b-hairline border-separator" : ""}`}

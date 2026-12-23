@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Stack, useRouter } from "expo-router";
-import { FieldGroup, Text } from "@expo/ui";
+import { FieldGroup } from "@expo/ui";
 
 import { FieldList } from "~/components/field-list";
 import { NativeHost } from "~/components/native-host";
@@ -51,9 +51,6 @@ export default function NewSpaceScreen() {
               placeholder="Space name"
               onChangeText={setName}
             />
-            <FieldGroup.SectionFooter>
-              <Text>Spaces start with a #general channel.</Text>
-            </FieldGroup.SectionFooter>
           </FieldGroup.Section>
         </FieldList>
       </NativeHost>

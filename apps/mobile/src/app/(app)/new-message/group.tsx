@@ -1,9 +1,10 @@
 import { useRef, useState } from "react";
 import { Alert } from "react-native";
 import { Stack, useLocalSearchParams, useRouter } from "expo-router";
-import { FieldGroup, ListItem, Text } from "@expo/ui";
+import { FieldGroup, Text } from "@expo/ui";
 
 import { Avatar } from "~/components/avatar";
+import { ListItem } from "~/components/list-item";
 import { NativeHost } from "~/components/native-host";
 import { TextInput } from "~/components/text-input";
 import { useDismissKeyboardOnDrag } from "~/features/compose/dismiss-keyboard-on-drag";
@@ -18,10 +19,7 @@ import {
 import { newId } from "~/features/messaging/optimistic";
 import { useProfiles } from "~/features/messaging/profiles";
 import { secondaryTextStyle } from "~/lib/colors";
-import {
-  dismissKeyboardOnScroll,
-  nestedListItemColors,
-} from "~/lib/ui-modifiers";
+import { dismissKeyboardOnScroll } from "~/lib/ui-modifiers";
 
 /** A member of the group being made, with a button to remove them. */
 function MemberRow({
@@ -36,7 +34,6 @@ function MemberRow({
   const { avatarUrl, displayName } = profile;
   return (
     <ListItem
-      colors={nestedListItemColors}
       leading={<Avatar name={displayName} size="sm" uri={avatarUrl} />}
       supportingText={<Text textStyle={secondaryTextStyle}>{address}</Text>}
       trailing={

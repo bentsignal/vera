@@ -9,7 +9,9 @@ import * as Crypto from "expo-crypto";
 import {
   channelName,
   createdId,
+  DEFAULT_EVERYONE_PERMISSIONS,
   directConversationId,
+  SPACE_PERMISSIONS,
 } from "@decentralized-convex/messages";
 import { pds } from "@vera/backend/pds";
 
@@ -73,7 +75,8 @@ function addToInboxes(store: Store, conversation: Conversation) {
  */
 function showConversation(store: Store, conversation: Conversation) {
   const { conversationId } = conversation;
-  addToInboxes(store, conversation);
+  // A channel hidden from the Inbox is still opened.
+  if (conversation.showInInbox !== false) addToInboxes(store, conversation);
   const request = pds.messages.conversation({ conversationId });
   if (store.getQuery(request) == null) store.setQuery(request, conversation);
   for (const { args, request: page, value } of store.getAllQueries(
@@ -152,17 +155,24 @@ export function openDirect(self: string) {
 export function createChannel(self: string) {
   return (
     store: Store,
-    args: { conversationId?: string; name: string; spaceId: string },
+    args: Parameters<typeof pds.messages.createChannel>[0],
   ) => {
     const { conversationId, spaceId } = args;
     if (conversationId === undefined) return;
     const space = findSpace(store, spaceId);
     const channels = space?.channels ?? [];
+    // Everyone in the space starts with it as new members will.
+    const joinShowsInInbox = args.joinShowsInInbox === true;
+    const joinMuted = args.joinMuted ?? true;
     const channel = {
       conversationId,
+      joinMuted,
+      joinShowsInInbox,
+      ...(joinMuted ? { alerts: "none" as const, muted: true } : {}),
       name: channelName(args.name),
+      photoUrl: args.photoUrl,
       position: Math.max(-1, ...channels.map(({ position }) => position)) + 1,
-      showInInbox: true,
+      showInInbox: joinShowsInInbox,
       unreadCount: 0,
     };
     updateSpace(store, spaceId, (current) =>
@@ -177,8 +187,10 @@ export function createChannel(self: string) {
           conversationId,
           kind: "channel",
           members: space?.members.map(({ accountId }) => accountId) ?? [self],
+          muted: joinMuted,
           name: channel.name,
-          showInInbox: true,
+          photoUrl: args.photoUrl,
+          showInInbox: joinShowsInInbox,
           spaceId,
           ...(space === undefined ? {} : { spaceName: space.name }),
         },
@@ -197,20 +209,23 @@ export function createSpace(self: string) {
     const { generalChannelId, spaceId } = args;
     if (spaceId === undefined || generalChannelId === undefined) return;
     const name = args.name.trim();
+    const general = {
+      conversationId: generalChannelId,
+      name: "general",
+      pinned: true,
+      position: 0,
+      showInInbox: true,
+      unreadCount: 0,
+    };
     const space = {
-      channels: [
-        {
-          conversationId: generalChannelId,
-          name: "general",
-          position: 0,
-          showInInbox: true,
-          unreadCount: 0,
-        },
-      ],
+      channels: [general],
       invited: [],
       joinedAt: Date.now(),
+      everyonePermissions: [...DEFAULT_EVERYONE_PERMISSIONS],
       members: [{ accountId: self, role: "owner" }],
       name,
+      permissions: [...SPACE_PERMISSIONS],
+      pinnedChannels: [general],
       role: "owner",
       spaceId,
       unreadCount: 0,

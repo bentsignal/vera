@@ -10,6 +10,7 @@ import { AccountScope, useAccount } from "~/features/messaging/account";
 import { useConversationActions } from "~/features/messaging/conversations";
 import { useProfile } from "~/features/messaging/profiles";
 import { ProfileCard } from "~/features/profile/profile-card";
+import { MemberSection } from "~/features/spaces/member-section";
 import { fillWidth, plainRow, prominentButton } from "~/lib/ui-modifiers";
 
 /** Opens (or starts) the direct conversation with `address`. */
@@ -53,7 +54,7 @@ function MessageButton({ address, name }: { address: string; name: string }) {
   );
 }
 
-function Profile({ address }: { address: string }) {
+function Profile({ address, spaceId }: { address: string; spaceId?: string }) {
   const router = useRouter();
   const { address: account } = useAccount();
   const profile = useProfile(address);
@@ -80,6 +81,13 @@ function Profile({ address }: { address: string }) {
           {address !== account && (
             <MessageButton address={address} name={profile.displayName} />
           )}
+          {spaceId !== undefined && address !== account && (
+            <MemberSection
+              accountId={address}
+              name={profile.displayName}
+              spaceId={spaceId}
+            />
+          )}
         </FieldList>
       </NativeHost>
     </Animated.View>
@@ -88,14 +96,16 @@ function Profile({ address }: { address: string }) {
 
 /** A person's profile, seen as the account in the `account` param. */
 export default function ProfileScreen() {
-  const { account, address } = useLocalSearchParams<{
+  const { account, address, spaceId } = useLocalSearchParams<{
     /** The signed-in account looking at the profile. */
     account?: string;
     address: string;
+    /** The space it was opened from, or whose channel it was. */
+    spaceId?: string;
   }>();
   return (
     <AccountScope address={account}>
-      <Profile address={address} />
+      <Profile address={address} spaceId={spaceId} />
     </AccountScope>
   );
 }

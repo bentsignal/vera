@@ -12,6 +12,7 @@ import { pds } from "@vera/backend/pds";
 import type { CustomScope } from "./custom-emoji";
 import { useAccount } from "~/features/messaging/account";
 import { pdsResult, pdsResultOr } from "~/features/messaging/results";
+import { can } from "~/features/spaces/permissions";
 
 // Custom emoji sets as the app reads and changes them: yours, and each
 // space's. All come from your home PDS.
@@ -89,6 +90,12 @@ function useOtherSpaces(except: string | undefined) {
     ),
   });
   return {
+    /** The spaces whose emoji you may add to (`addEmoji`). */
+    adds: new Set(
+      (spaces ?? [])
+        .filter((space) => can(space, "addEmoji"))
+        .map((space) => space.spaceId),
+    ),
     loaded: spaces !== undefined,
     others: others.map(
       (space, index) =>
@@ -109,7 +116,7 @@ export function useCustomScope(spaceId: string | undefined) {
   const { address } = useAccount();
   const mine = useCustomEmoji();
   const space = useCustomEmoji(spaceId);
-  const { loaded, others } = useOtherSpaces(spaceId);
+  const { adds, loaded, others } = useOtherSpaces(spaceId);
   const sets = [
     mine,
     spaceId === undefined ? [] : space,
@@ -122,6 +129,7 @@ export function useCustomScope(spaceId: string | undefined) {
   const spaces = new Set(others.map(({ id }) => id));
   if (spaceId !== undefined) spaces.add(spaceId);
   return {
+    adds,
     mine: mine ?? [],
     /** The other spaces you're in, each with its emoji. */
     others,

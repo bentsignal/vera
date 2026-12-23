@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Alert } from "react-native";
 
+import type { PhotoCrop } from "~/features/messaging/crop-photo";
 import { useAttachmentUploader } from "~/features/messaging/attachments";
 
 /**
@@ -11,10 +12,13 @@ import { useAttachmentUploader } from "~/features/messaging/attachments";
  */
 export function usePhotoChange({
   avatarUrl,
+  crop,
   save,
 }: {
   /** The photo the profile has now. */
   avatarUrl: string | null;
+  /** How it's cropped; a circle unless given. */
+  crop?: PhotoCrop;
   /** Saves the uploaded photo's URL to the profile. */
   save: (url: string) => Promise<unknown>;
 }) {
@@ -32,6 +36,7 @@ export function usePhotoChange({
   async function upload(source: "camera" | "library") {
     const picking = { picked: false };
     const [photo] = await uploadAttachments(source, {
+      crop,
       imagesOnly: true,
       onPicked: ([file]) => {
         if (!file) return;

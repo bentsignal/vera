@@ -9,6 +9,8 @@ import {
   sectionOf,
   upsertEntry,
 } from "./inboxEntries.ts";
+import { joinMember } from "./joinDefaults.ts";
+import { getMember } from "./model.ts";
 
 // Who has rows in inboxes (`inboxEntries`): a new channel, joining and
 // leaving a space, a channel deleted. Each is a job, a batch at a time,
@@ -49,8 +51,20 @@ export async function addChannelBatch(
     .take(CHANNEL_BATCH + 1);
   const activityAt = await conversationActivity(ctx, channel);
   const batch = members.slice(0, CHANNEL_BATCH);
-  for (const { accountId } of batch) {
-    await upsertEntry(ctx, accountId, channel, { activityAt });
+  for (const member of batch) {
+    // The channel is new to everyone in the space, so it starts them all
+    // as it starts people who join.
+    const own = await joinMember(
+      ctx,
+      member.accountId,
+      channel,
+      member._creationTime,
+      await getMember(ctx, conversationId, member.accountId),
+    );
+    await upsertEntry(ctx, member.accountId, channel, {
+      activityAt,
+      section: sectionOf(channel, own),
+    });
   }
   const last = batch.at(-1);
   if (members.length > CHANNEL_BATCH && last !== undefined) {
@@ -108,18 +122,19 @@ export async function joinBatch(
     .take(JOIN_BATCH + 1);
   const batch = channels.slice(0, JOIN_BATCH);
   for (const channel of batch) {
-    // Choices made before leaving and joining again still stand.
-    const [activityAt, own] = await Promise.all([
+    // Choices made before leaving and joining again still stand; without
+    // one, the channel's settings for new members apply.
+    const [activityAt, before] = await Promise.all([
       conversationActivity(ctx, channel),
-      ctx.db
-        .query("members")
-        .withIndex("by_conversation_account", (index) =>
-          index
-            .eq("conversationId", channel.conversationId)
-            .eq("accountId", accountId),
-        )
-        .unique(),
+      getMember(ctx, channel.conversationId, accountId),
     ]);
+    const own = await joinMember(
+      ctx,
+      accountId,
+      channel,
+      member._creationTime,
+      before,
+    );
     await upsertEntry(ctx, accountId, channel, {
       activityAt,
       pinnedAt: own?.pinnedAt ?? null,

@@ -13,6 +13,14 @@ export const dismissKeyboardOnScroll = [];
 export const editingList = [];
 export const hideKeyboardOnScroll = [];
 export const edgeToEdgeRow = [];
+export const underStatusBar = [];
+export const bleedSection = [];
+export const bleedRow = [];
+/** A card's margin, for one drawn in a `BleedSection`. */
+export const CARD_MARGIN = 0;
+export const closeSections = [];
+export const firstSection = [];
+export const topSection = [];
 export const plainRow = [fillMaxWidth()];
 export function choiceButton(_label: string, _selected: boolean) {
   return [];

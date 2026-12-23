@@ -13,21 +13,21 @@ import { pds } from "@vera/backend/pds";
 
 import { useAccount, useAccounts, useVisibleAccounts } from "./account";
 import { cachedSelect, chainAfter, morePages } from "./cached";
+import { byPosition } from "./channel-lists";
 import * as optimistic from "./optimistic";
-import { pdsResult, pdsResultOr } from "./results";
+import { cachedSelected, pdsResultOr } from "./results";
+import {
+  spaceInviteLinksQuery,
+  spaceQuery,
+  spaceRolesQuery,
+  spacesQuery,
+} from "./space-queries";
 
 /** Spaces across the visible accounts, each tagged with its account. */
 export function useSpaces() {
   const accounts = useVisibleAccounts().map((account) => account.address);
   const results = useQueries({
-    queries: accounts.map((session) =>
-      pdsQuery({
-        args: {},
-        options: { select: pdsResult },
-        query: pds.messages.spaces,
-        session,
-      }),
-    ),
+    queries: accounts.map((session) => spacesQuery(session)),
   });
   return {
     isLoading: results.every((result) => result.data === undefined),
@@ -43,25 +43,43 @@ export function useSpaces() {
 
 export type AccountSpace = ReturnType<typeof useSpaces>["spaces"][number];
 
+/**
+ * A space: until its own query answers, as Home's list has it, so a space
+ * opened from there shows whole at once.
+ */
 export function useSpace(spaceId: string) {
   const { address } = useAccount();
-  const { data } = useQuery(
-    pdsQuery({
-      args: { spaceId },
-      options: {
-        // One home PDS answers; null means the space is not visible.
-        select: (result) => pdsResult(result)?.[0],
-      },
-      query: pds.messages.space,
-      session: address,
-    }),
-  );
+  const queryClient = useQueryClient();
+  const query = spaceQuery(address, spaceId);
+  const { data: own } = useQuery({ ...query, select: query.select });
+  const data =
+    own === undefined
+      ? cachedSelected(queryClient, spacesQuery(address))?.find(
+          (space) => space.spaceId === spaceId,
+        )
+      : own;
   return { isLoading: data === undefined, space: data ?? undefined };
+}
+
+/**
+ * A space's roles in rank order; empty from a host that predates roles,
+ * or while they load.
+ */
+export function useSpaceRoles(spaceId: string) {
+  const { address } = useAccount();
+  const query = spaceRolesQuery(address, spaceId);
+  const { data } = useQuery({ ...query, select: query.select });
+  return data ?? [];
 }
 
 /** How many of something a space has: "50+" when only some are loaded. */
 export function memberCount(loaded: number, more: boolean) {
   return more ? `${loaded}+` : String(loaded);
+}
+
+/** `memberCount` with its noun: "1 member", "50+ members". */
+export function countLabel(loaded: number, more: boolean, noun: string) {
+  return `${memberCount(loaded, more)} ${noun}${loaded === 1 && !more ? "" : "s"}`;
 }
 
 /**
@@ -146,12 +164,13 @@ export function useSpaceChannels(space: Space | undefined) {
   const seen = new Set(first.map((channel) => channel.conversationId));
   return {
     // A page starts after the last position, so ties can repeat.
-    channels: [
+    // One being moved can be in a page it's leaving; its position says.
+    channels: byPosition([
       ...first,
       ...results
         .flatMap((result) => result.data?.channels ?? [])
         .filter((channel) => !seen.has(channel.conversationId)),
-    ],
+    ]),
     hasMore,
     loadMore: () => {
       if (hasMore && results.at(-1)?.isFetching !== true) {
@@ -194,14 +213,8 @@ export type AccountSpaceInvite = ReturnType<
 /** A space's invite links that the account may see and turn off. */
 export function useSpaceInviteLinks(spaceId: string) {
   const { address } = useAccount();
-  const { data } = useQuery(
-    pdsQuery({
-      args: { spaceId },
-      options: { select: (result) => pdsResultOr(result, []) },
-      query: pds.messages.spaceInviteLinks,
-      session: address,
-    }),
-  );
+  const query = spaceInviteLinksQuery(address, spaceId);
+  const { data } = useQuery({ ...query, select: query.select });
   return { isLoading: data === undefined, links: data ?? [] };
 }
 

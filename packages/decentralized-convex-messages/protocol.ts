@@ -16,13 +16,16 @@ import {
   mention,
   message,
   notificationSettingsChange,
-  spaceInviteLink,
 } from "./shapes.ts";
+import { spaceRoleMutations } from "./spaceRoleOperations.ts";
+import { spaceInviteLink } from "./spaceShapes.ts";
+import { spaceUpdateMutations } from "./spaceUpdateOperations.ts";
 
 export * from "./activityShapes.ts";
 export * from "./emojiShapes.ts";
 export * from "./inboxShapes.ts";
 export * from "./shapes.ts";
+export * from "./spaceShapes.ts";
 
 export const messagesProtocol = definePluginProtocol({
   lastChanged: decentralizedConvexPackage.lastChanged,
@@ -157,8 +160,8 @@ export const messagesProtocol = definePluginProtocol({
       returns: v.null(),
     }),
     /**
-     * Adds a custom emoji to your set, or with `spaceId`, to a space's (any
-     * member): `name` (see `CUSTOM_EMOJI_NAME`) and the image's public
+     * Adds a custom emoji to your set, or with `spaceId`, to a space's
+     * (`addEmoji`): `name` (see `CUSTOM_EMOJI_NAME`) and the image's public
      * address. Apps make `id` with `customEmojiId`. At most
      * `MAX_ACCOUNT_EMOJI` an account and `MAX_SPACE_EMOJI` a space.
      */
@@ -172,7 +175,7 @@ export const messagesProtocol = definePluginProtocol({
       returns: v.null(),
     }),
     /**
-     * Removes one of your custom emoji, or a space's (its owner only).
+     * Removes one of your custom emoji, or a space's (`manageEmoji`).
      * Reactions made with it keep showing it.
      */
     removeCustomEmoji: defineOperation({
@@ -297,19 +300,20 @@ export const messagesProtocol = definePluginProtocol({
       }),
       returns: v.object({ spaceId: v.string() }),
     }),
+    /** Renames a space (`editSpace`). */
     renameSpace: defineOperation({
       args: v.object({ name: v.string(), spaceId: v.string() }),
       returns: v.null(),
     }),
     /**
-     * Adds people to a space without asking them. Apps from before
-     * invitations call it; newer ones call `inviteToSpace`.
+     * Adds people to a space without asking them (`invite`). Apps from
+     * before invitations call it; newer ones call `inviteToSpace`.
      */
     addSpaceMembers: defineOperation({
       args: v.object({ members: v.array(v.string()), spaceId: v.string() }),
       returns: v.null(),
     }),
-    /** Invites people, who join when they accept. Any member may invite. */
+    /** Invites people, who join when they accept (`invite`). */
     inviteToSpace: defineOperation({
       args: v.object({ members: v.array(v.string()), spaceId: v.string() }),
       returns: v.null(),
@@ -324,7 +328,7 @@ export const messagesProtocol = definePluginProtocol({
     }),
     /**
      * Makes a link into a space that lasts `expiresIn` milliseconds, or
-     * forever without it. Any member may make one.
+     * forever without it (`invite`).
      */
     createSpaceInviteLink: defineOperation({
       args: v.object({
@@ -335,7 +339,8 @@ export const messagesProtocol = definePluginProtocol({
     }),
     /**
      * Changes how long a link lasts: `expiresIn` milliseconds from when it
-     * was made, or forever without it. Its maker or a space owner may. A
+     * was made, or forever without it. Its maker may, or anyone with
+     * `manageInvites`. A
      * lifetime that has already run out fails with `INVALID_EXPIRATION`.
      */
     setSpaceInviteLinkExpiry: defineOperation({
@@ -345,7 +350,7 @@ export const messagesProtocol = definePluginProtocol({
       }),
       returns: spaceInviteLink,
     }),
-    /** Deletes a link. Its maker or a space owner may. */
+    /** Deletes a link. Its maker may, or anyone with `manageInvites`. */
     revokeSpaceInviteLink: defineOperation({
       args: v.object({ code: v.string() }),
       returns: v.null(),
@@ -355,23 +360,57 @@ export const messagesProtocol = definePluginProtocol({
       args: v.object({ code: v.string() }),
       returns: v.object({ spaceId: v.string() }),
     }),
+    /**
+     * Removes someone from a space (`removeMembers`, and only people
+     * ranked below the caller: no role above theirs, never the owner), or
+     * with your own address, leaves it. The owner can't leave.
+     */
     removeSpaceMember: defineOperation({
       args: v.object({ accountId: v.string(), spaceId: v.string() }),
       returns: v.null(),
     }),
-    /** App-made IDs: see `createdId`. */
+    ...spaceRoleMutations,
+    ...spaceUpdateMutations,
+    /**
+     * Adds a channel (`manageChannels`). App-made IDs: see `createdId`.
+     * New members start with it hidden from their Inbox and muted unless
+     * `joinShowsInInbox` or `joinMuted` says otherwise. `photoUrl` must
+     * be in the host's own media, as in `updateChannel`.
+     */
     createChannel: defineOperation({
       args: v.object({
         conversationId: v.optional(v.string()),
+        joinMuted: v.optional(v.boolean()),
+        joinShowsInInbox: v.optional(v.boolean()),
         name: v.string(),
+        photoUrl: v.optional(v.string()),
         spaceId: v.string(),
       }),
       returns: v.object({ conversationId: v.string() }),
     }),
+    /** `manageChannels`. */
     renameChannel: defineOperation({
       args: v.object({ conversationId: v.string(), name: v.string() }),
       returns: v.null(),
     }),
+    /**
+     * Puts a channel on the caller's own page of its space, or takes it
+     * off, one the space pins included. They pin at most
+     * `MAX_PINNED_CHANNELS` of their own.
+     */
+    pinChannel: defineOperation({
+      args: v.object({ conversationId: v.string(), pinned: v.boolean() }),
+      returns: v.null(),
+    }),
+    /**
+     * Pins a channel to everyone's page of its space, or takes it off
+     * (`manageChannels`). A space pins at most `MAX_PINNED_CHANNELS`.
+     */
+    pinChannelForEveryone: defineOperation({
+      args: v.object({ conversationId: v.string(), pinned: v.boolean() }),
+      returns: v.null(),
+    }),
+    /** Deletes a channel and its messages (`manageChannels`). */
     deleteChannel: defineOperation({
       args: v.object({ conversationId: v.string() }),
       returns: v.null(),

@@ -1,3 +1,4 @@
+import type { ModifierConfig } from "@expo/ui/swift-ui/modifiers";
 import { FieldGroup } from "@expo/ui";
 import { Picker, Text } from "@expo/ui/swift-ui";
 import { listRowInsets, pickerStyle, tag } from "@expo/ui/swift-ui/modifiers";
@@ -10,16 +11,19 @@ import { plainRow } from "~/lib/ui-modifiers";
  * is the Compose version.
  */
 export function SegmentedSection<T extends string>({
+  modifiers,
   values,
   value,
   onChange,
 }: {
+  /** Its section's modifiers, such as `firstSection`. */
+  modifiers?: ModifierConfig[];
   values: readonly T[];
   value: T;
   onChange: (value: T) => void;
 }) {
   return (
-    <FieldGroup.Section>
+    <FieldGroup.Section modifiers={modifiers}>
       <Picker
         selection={value}
         onSelectionChange={(selection) => {
