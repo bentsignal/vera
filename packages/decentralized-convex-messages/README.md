@@ -316,6 +316,12 @@ ask for threads, since only they can open it). `messages.markThreadRead`
 sees the thread and its mentions of the caller, and `messages.threadState`
 is the caller's bell and read state.
 
+Marking unread: `messages.markUnread` and `messages.markThreadUnread` give a
+conversation or a thread an `unreadCount` of at least 1, and count it in the
+badge, until the caller next reads it or sends in it. It's a flag beside
+their place (`readAt`), which stays, so it works when the newest message is
+their own, and nothing they've seen comes back as new.
+
 Finding threads: `messages.threads` pages a conversation's threads, newest
 reply first (`THREAD_PAGE_SIZE` at a time, or fewer with `limit`, older
 than `before`), each with its original, its counts, and the caller's

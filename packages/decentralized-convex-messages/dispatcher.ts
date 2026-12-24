@@ -7,7 +7,6 @@ import {
 import { mutation, query } from "./_generated/server.js";
 import * as activity from "./activity.ts";
 import * as alerts from "./alerts.ts";
-import { clearBadge } from "./badgeClear.ts";
 import * as conversations from "./conversations.ts";
 import * as editing from "./editing.ts";
 import { emojiMutations, emojiQueries } from "./emojiHandlers.ts";
@@ -29,6 +28,7 @@ import { messagesProtocol } from "./protocol.ts";
 import * as push from "./pushTokens.ts";
 import * as reactions from "./reactions.ts";
 import * as readers from "./readers.ts";
+import { readMutations } from "./readHandlers.ts";
 import * as sending from "./sending.ts";
 import * as settings from "./settings.ts";
 import * as sightings from "./sightings.ts";
@@ -43,14 +43,13 @@ export const { dispatchMutation, dispatchQueries, dispatchQuery } =
     handlers: {
       mutations: {
         ...emojiMutations,
+        ...readMutations,
         acceptSpaceInvite: (ctx, { args, identity }) =>
           invites.acceptSpaceInvite(ctx, requireAccountId(identity), args),
         addGroupMembers: (ctx, { args, identity }) =>
           conversations.addGroupMembers(ctx, requireAccountId(identity), args),
         addSpaceMembers: (ctx, { args, identity }) =>
           spaces.addSpaceMembers(ctx, requireAccountId(identity), args),
-        clearBadge: (ctx, { identity }) =>
-          clearBadge(ctx, requireAccountId(identity)),
         createChannel: (ctx, { args, identity }) =>
           spaces.createChannel(ctx, requireAccountId(identity), args),
         createGroup: (ctx, { args, identity }) =>
@@ -87,10 +86,6 @@ export const { dispatchMutation, dispatchQueries, dispatchQuery } =
           ),
         markActivitySeen: (ctx, { args, identity }) =>
           sightings.markActivitySeen(ctx, requireAccountId(identity), args),
-        markRead: (ctx, { args, identity }) =>
-          conversations.markRead(ctx, requireAccountId(identity), args),
-        markThreadRead: (ctx, { args, identity }) =>
-          threads.markThreadRead(ctx, requireAccountId(identity), args),
         openDirect: (ctx, { args, identity }) =>
           conversations.openDirect(ctx, requireAccountId(identity), args),
         prefetchLinkPreviews: (ctx, { args, identity }) =>

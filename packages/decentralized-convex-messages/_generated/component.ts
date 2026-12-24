@@ -165,6 +165,10 @@ export type ComponentApi<Name extends string | undefined = string | undefined> =
                 type: "markThreadRead";
               }
             | {
+                args: { conversationId: string; threadId: string };
+                type: "markThreadUnread";
+              }
+            | {
                 args: {
                   conversationId: string;
                   followed: boolean;
@@ -220,6 +224,7 @@ export type ComponentApi<Name extends string | undefined = string | undefined> =
                 args: { conversationId: string; readAt: number };
                 type: "markRead";
               }
+            | { args: { conversationId: string }; type: "markUnread" }
             | {
                 args: { conversationId: string; threadId?: string };
                 type: "setReading";
@@ -491,6 +496,7 @@ export type ComponentApi<Name extends string | undefined = string | undefined> =
           }
         | { routes?: Array<string>; type: "deleteMessage"; value: null }
         | { routes?: Array<string>; type: "markThreadRead"; value: null }
+        | { routes?: Array<string>; type: "markThreadUnread"; value: null }
         | { routes?: Array<string>; type: "setThreadFollowed"; value: null }
         | { routes?: Array<string>; type: "prefetchLinkPreviews"; value: null }
         | { routes?: Array<string>; type: "react"; value: null }
@@ -500,6 +506,7 @@ export type ComponentApi<Name extends string | undefined = string | undefined> =
         | { routes?: Array<string>; type: "setTyping"; value: null }
         | { routes?: Array<string>; type: "markActivitySeen"; value: null }
         | { routes?: Array<string>; type: "markRead"; value: null }
+        | { routes?: Array<string>; type: "markUnread"; value: null }
         | { routes?: Array<string>; type: "setReading"; value: null }
         | { routes?: Array<string>; type: "clearBadge"; value: null }
         | { routes?: Array<string>; type: "setMuted"; value: null }
