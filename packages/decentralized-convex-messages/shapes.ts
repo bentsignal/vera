@@ -141,7 +141,10 @@ export const message = v.object({
    * previews, or mentions; any other deleted message is gone.
    */
   deletedAt: v.optional(v.number()),
-  /** When its author last changed its text (see `editMessage`). */
+  /**
+   * When its author last changed its text (see `editMessage`), leaving out
+   * changes within seconds of sending it.
+   */
   editedAt: v.optional(v.number()),
   /** The first link's preview, for apps from before `linkPreviews`. */
   linkPreview: v.union(v.null(), linkPreview),

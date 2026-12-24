@@ -1,6 +1,7 @@
 import type { ActionCtx } from "./_generated/server";
 import type { Identity } from "./devBots";
 import type { Author } from "./devSeed";
+import { components } from "./_generated/api";
 import { asAccount, botIdentity, BOTS, identityFor } from "./devBots";
 
 // Development only: edited and deleted messages in the seeded group and
@@ -32,14 +33,29 @@ async function send(ctx: ActionCtx, conversationId: string, post: Send) {
   return messageId;
 }
 
-async function edit(
+/**
+ * A message already marked edited. Edits this soon after sending aren't
+ * marked, so it's imported that way.
+ */
+async function sendEdited(
   ctx: ActionCtx,
   conversationId: string,
-  { by, messageId, body }: { by: Identity; messageId: string; body: string },
+  { body, by }: { body: string; by: Identity },
 ) {
-  await asAccount(ctx, by, {
-    args: { body, conversationId, messageId },
-    type: "editMessage",
+  const now = Date.now();
+  await ctx.runMutation(components.messages.history.importHistory, {
+    conversationId,
+    messages: [
+      {
+        attachments: [],
+        authorId: by.accountId,
+        authorName: by.name,
+        body,
+        editedAt: now,
+        messageId: crypto.randomUUID(),
+        sentAt: now,
+      },
+    ],
   });
 }
 
@@ -86,23 +102,13 @@ export async function seedGroupChanges(
     inChat: true,
   });
   await remove(ctx, conversationId, { by: priya, messageId: tent });
-  const mine = await send(ctx, conversationId, {
-    body: "Leaving at 9 tomorrow",
-    by: self,
-  });
-  await edit(ctx, conversationId, {
+  await sendEdited(ctx, conversationId, {
     body: "Leaving at 9:30 tomorrow",
     by: self,
-    messageId: mine,
   });
-  const snacks = await send(ctx, conversationId, {
-    body: "I'll grab snaks",
-    by: maya,
-  });
-  await edit(ctx, conversationId, {
+  await sendEdited(ctx, conversationId, {
     body: "I'll grab snacks",
     by: maya,
-    messageId: snacks,
   });
   const gas = await send(ctx, conversationId, {
     body: "Who's covering gas?",
@@ -134,23 +140,13 @@ export async function seedDirectChanges(
   them: Identity,
 ) {
   const self = identityFor(me.address, me.name);
-  const mine = await send(ctx, conversationId, {
-    body: "Dinner at 7?",
-    by: self,
-  });
-  await edit(ctx, conversationId, {
+  await sendEdited(ctx, conversationId, {
     body: "Dinner at 7:30?",
     by: self,
-    messageId: mine,
   });
-  const theirs = await send(ctx, conversationId, {
-    body: "Sounds good, see you thre",
-    by: them,
-  });
-  await edit(ctx, conversationId, {
+  await sendEdited(ctx, conversationId, {
     body: "Sounds good, see you there",
     by: them,
-    messageId: theirs,
   });
   const where = await send(ctx, conversationId, {
     body: "Wait, which place again?",

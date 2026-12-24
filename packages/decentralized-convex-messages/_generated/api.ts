@@ -25,6 +25,7 @@ import type * as customEmoji from "../customEmoji.js";
 import type * as customEmojiNames from "../customEmojiNames.js";
 import type * as delivery from "../delivery.js";
 import type * as dispatcher from "../dispatcher.js";
+import type * as editMarks from "../editMarks.js";
 import type * as editing from "../editing.js";
 import type * as emojiHandlers from "../emojiHandlers.js";
 import type * as emojiShapes from "../emojiShapes.js";
@@ -111,6 +112,7 @@ const fullApi: ApiFromModules<{
   customEmojiNames: typeof customEmojiNames;
   delivery: typeof delivery;
   dispatcher: typeof dispatcher;
+  editMarks: typeof editMarks;
   editing: typeof editing;
   emojiHandlers: typeof emojiHandlers;
   emojiShapes: typeof emojiShapes;

@@ -139,7 +139,8 @@ messages are `all` or `none`.
 
 Editing and deleting: `messages.editMessage` changes the text of the
 caller's own message, and who it mentions (as `send` takes them); its
-attachments stay, and it comes back with `editedAt`. Its link cards are
+attachments stay, and it comes back with `editedAt`, unless the edit came
+within 10 seconds of sending it (a quick typo fix). Its link cards are
 redone when its links change, and anyone it newly mentions finds it in
 their activity, without a push. `messages.deleteMessage` deletes the
 caller's own message for everyone, with the reactions and mentions stored
