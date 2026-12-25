@@ -84,7 +84,8 @@ export const messagesProtocol = definePluginProtocol({
     }),
     /**
      * Changes the text of your own message, and who it @mentions (as in
-     * `send`); its attachments stay. It comes back with `editedAt`.
+     * `send`); its attachments stay. It comes back with `editedAt`,
+     * unless it was sent only seconds ago (see `editedAtAfter`).
      * Fails with `NOT_MESSAGE_AUTHOR` for anyone else's message.
      */
     editMessage: defineOperation({
