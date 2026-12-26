@@ -333,6 +333,12 @@ export const space = v.object({
    */
   everyonePermissions: v.optional(v.array(v.string())),
   /**
+   * Whether only the owner may give Administrator roles, or make a role
+   * one; otherwise any Administrator may too. Absent from older PDSs,
+   * which have no such setting.
+   */
+  ownerOnlyAdmin: v.optional(v.boolean()),
+  /**
    * What the caller may (see `SPACE_PERMISSIONS`). Absent from older PDSs:
    * the owner may do everything, and everyone else what Everyone may.
    */

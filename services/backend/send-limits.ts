@@ -50,6 +50,7 @@ const messageWrites: Readonly<Record<string, "home" | "shared">> = {
   setEveryonePermissions: "shared",
   setMuted: "home",
   setNotificationSettings: "home",
+  setOwnerOnlyAdmin: "shared",
   setQuickReactions: "home",
   setPinned: "home",
   setReading: "home",

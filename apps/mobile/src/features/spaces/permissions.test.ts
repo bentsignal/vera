@@ -3,6 +3,7 @@ import { test } from "node:test";
 
 import {
   can,
+  canGiveAdmin,
   canGiveRole,
   canRemove,
   rankOf,
@@ -98,4 +99,23 @@ void test("you give only roles whose permissions you have", () => {
   const admin = { ...mod, roleIds: ["a"] } as const;
   assert.equal(canGiveRole(admin, adminRole, roles), true);
   assert.equal(canGiveRole({ role: "owner" }, builders, roles), true);
+});
+
+void test("a space can keep giving out Administrator to its owner", () => {
+  const [adminRole, mods] = roles;
+  assert.ok(adminRole && mods);
+  const admin = {
+    ownerOnlyAdmin: true,
+    permissions: ["manageRoles"],
+    role: "member",
+    roleIds: ["a"],
+  } as const;
+  assert.equal(canGiveAdmin(admin, roles), false);
+  assert.equal(canGiveRole(admin, adminRole, roles), false);
+  assert.equal(canGiveRole(admin, mods, roles), true);
+  assert.equal(canGiveAdmin({ ...admin, ownerOnlyAdmin: false }, roles), true);
+  assert.equal(
+    canGiveAdmin({ ownerOnlyAdmin: true, role: "owner" }, roles),
+    true,
+  );
 });

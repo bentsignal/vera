@@ -344,6 +344,10 @@ export type ComponentApi<Name extends string | undefined = string | undefined> =
                 type: "setEveryonePermissions";
               }
             | {
+                args: { on: boolean; spaceId: string };
+                type: "setOwnerOnlyAdmin";
+              }
+            | {
                 args: { conversationIds: Array<string>; spaceId: string };
                 type: "orderPins";
               }
@@ -648,6 +652,7 @@ export type ComponentApi<Name extends string | undefined = string | undefined> =
             type: "setEveryonePermissions";
             value: null;
           }
+        | { routes?: Array<string>; type: "setOwnerOnlyAdmin"; value: null }
         | { routes?: Array<string>; type: "orderPins"; value: null }
         | { routes?: Array<string>; type: "orderPinsForEveryone"; value: null }
         | { routes?: Array<string>; type: "moveChannel"; value: null }
@@ -2914,6 +2919,7 @@ export type ComponentApi<Name extends string | undefined = string | undefined> =
                 moreMembers?: boolean;
                 muted?: boolean;
                 name: string;
+                ownerOnlyAdmin?: boolean;
                 permissions?: Array<string>;
                 photoUrl?: string;
                 pinnedChannels?: Array<{
@@ -2999,6 +3005,7 @@ export type ComponentApi<Name extends string | undefined = string | undefined> =
                 moreMembers?: boolean;
                 muted?: boolean;
                 name: string;
+                ownerOnlyAdmin?: boolean;
                 permissions?: Array<string>;
                 photoUrl?: string;
                 pinnedChannels?: Array<{
@@ -5516,6 +5523,7 @@ export type ComponentApi<Name extends string | undefined = string | undefined> =
               moreMembers?: boolean;
               muted?: boolean;
               name: string;
+              ownerOnlyAdmin?: boolean;
               permissions?: Array<string>;
               photoUrl?: string;
               pinnedChannels?: Array<{
@@ -5601,6 +5609,7 @@ export type ComponentApi<Name extends string | undefined = string | undefined> =
               moreMembers?: boolean;
               muted?: boolean;
               name: string;
+              ownerOnlyAdmin?: boolean;
               permissions?: Array<string>;
               photoUrl?: string;
               pinnedChannels?: Array<{

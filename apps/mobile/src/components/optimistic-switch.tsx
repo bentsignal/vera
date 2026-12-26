@@ -8,10 +8,12 @@ import { Switch } from "@expo/ui";
  * shows here too. A failed save goes back to the server's value.
  */
 export function OptimisticSwitch({
+  disabled,
   label,
   value,
   onChange,
 }: {
+  disabled?: boolean;
   label: string;
   value: boolean;
   onChange: (value: boolean) => Promise<unknown>;
@@ -26,6 +28,7 @@ export function OptimisticSwitch({
   const shown = pending === null ? value : pending.choice;
   return (
     <Switch
+      disabled={disabled}
       label={label}
       value={shown}
       onValueChange={(next) => {

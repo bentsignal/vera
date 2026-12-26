@@ -278,6 +278,7 @@ export async function toSpace(
     ...(members.next === null ? {} : { moreMembers: true }),
     muted: alerts === "none",
     name: space.name,
+    ownerOnlyAdmin: space.ownerOnlyAdmin === true,
     ...(space.photoUrl === undefined ? {} : { photoUrl: space.photoUrl }),
     ...pinned,
     permissions: SPACE_PERMISSIONS.filter((permission) =>

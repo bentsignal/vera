@@ -14,6 +14,9 @@ export const spaceTables = {
     // What Everyone may (`SPACE_PERMISSIONS`); absent is
     // `DEFAULT_EVERYONE_PERMISSIONS`.
     everyonePermissions: v.optional(v.array(v.string())),
+    // Whether only the owner may give Administrator roles (absent: any
+    // Administrator may too).
+    ownerOnlyAdmin: v.optional(v.boolean()),
     // Its banner (2:1) and photo, in its host's media.
     bannerUrl: v.optional(v.string()),
     name: v.string(),

@@ -104,7 +104,9 @@ Like Discord: an Everyone section, and roles stacked on top of it.
 Rank comes from the role list's order: Owner, then each member's highest
 role, then people with no role. With `manageRoles` you can change,
 delete, and hand out only roles below your highest, and grant only
-permissions you hold (Administrator only if you have it). With
+permissions you hold (Administrator only if you have it, and only as the
+owner when the owner turns on "Only You Can Give Administrator" in
+Roles). With
 `removeMembers` you can remove only people ranked below you. Two admins
 can't remove each other; the owner can remove anyone.
 

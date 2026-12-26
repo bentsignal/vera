@@ -224,6 +224,7 @@ export function createSpace(self: string) {
       everyonePermissions: [...DEFAULT_EVERYONE_PERMISSIONS],
       members: [{ accountId: self, role: "owner" }],
       name,
+      ownerOnlyAdmin: false,
       permissions: [...SPACE_PERMISSIONS],
       everyonePins: [general],
       pinnedChannels: [],

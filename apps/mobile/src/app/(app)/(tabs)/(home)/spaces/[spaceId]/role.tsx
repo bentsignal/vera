@@ -25,6 +25,7 @@ import {
   PERMISSION_GROUPS,
   PERMISSION_LABELS,
 } from "~/features/spaces/permission-labels";
+import { canGiveAdmin, isAdmin } from "~/features/spaces/permissions";
 import { ROLE_COLORS } from "~/features/spaces/role-look";
 import { SpaceSubpage } from "~/features/spaces/space-subpage";
 import { nativeColors } from "~/lib/colors";
@@ -144,6 +145,41 @@ function ColorSection({
   );
 }
 
+/**
+ * Turns every permission on, later ones too. Turning it on needs you to
+ * be able to give out Administrator; turning it off, to be one.
+ */
+function AdministratorSwitch({
+  role,
+  space,
+}: {
+  role: SpaceRoleInfo;
+  space: Space;
+}) {
+  const roles = useSpaceRoles(space.spaceId);
+  const { updateRole } = useSpaceRoleActions();
+  return (
+    <FieldGroup.Section>
+      <OptimisticSwitch
+        disabled={
+          role.admin ? !isAdmin(space, roles) : !canGiveAdmin(space, roles)
+        }
+        label="Administrator"
+        value={role.admin}
+        onChange={(on) =>
+          reported(
+            updateRole.mutateAsync({
+              admin: on,
+              permissions: on ? [...SPACE_PERMISSIONS] : [],
+              roleId: role.roleId,
+            }),
+          )
+        }
+      />
+    </FieldGroup.Section>
+  );
+}
+
 function Role({ roleId, space }: { roleId: string; space: Space }) {
   const router = useRouter();
   const roles = useSpaceRoles(space.spaceId);
@@ -206,21 +242,7 @@ function Role({ roleId, space }: { roleId: string; space: Space }) {
               )
           }
         />
-        <FieldGroup.Section>
-          <OptimisticSwitch
-            label="Administrator"
-            value={admin}
-            onChange={(on) =>
-              reported(
-                updateRole.mutateAsync({
-                  admin: on,
-                  permissions: on ? [...SPACE_PERMISSIONS] : [],
-                  roleId,
-                }),
-              )
-            }
-          />
-        </FieldGroup.Section>
+        <AdministratorSwitch role={role} space={space} />
         <PermissionSwitches
           has={(permission) => admin || role.permissions.includes(permission)}
           onChange={(permission, on) =>

@@ -19,6 +19,7 @@ import {
   MAX_SPACE_ROLES,
   SPACE_PERMISSIONS,
 } from "./protocol.ts";
+import { requireAdminChange, requireAdminGivable } from "./spaceAdmins.ts";
 import {
   everyonePermissions,
   memberAccess,
@@ -63,8 +64,12 @@ function requireGrantable(
 }
 
 /** Refuses to give a role that grants what the caller doesn't have. */
-function requireGivable(access: MemberAccess, role: Doc<"spaceRoles">) {
-  if (role.admin === true && !access.admin) fail("SPACE_PERMISSION_REQUIRED");
+function requireGivable(
+  access: MemberAccess,
+  space: Doc<"spaces">,
+  role: Doc<"spaceRoles">,
+) {
+  if (role.admin === true) requireAdminGivable(access, space);
   requireGrantable(access, [], rolePermissions(role));
 }
 
@@ -121,14 +126,14 @@ export async function listSpaceRoles(
 
 /**
  * Makes a role, ranked below every other. Its permissions can only be
- * ones the caller has (and `admin` only if the caller has it).
+ * ones the caller has (and `admin` only if the caller may give it).
  */
 export async function createSpaceRole(
   ctx: MutationCtx,
   self: string,
   args: Args<"createSpaceRole">,
 ) {
-  const { access, roles } = await requirePermission(
+  const { access, roles, space } = await requirePermission(
     ctx,
     args.spaceId,
     self,
@@ -146,7 +151,7 @@ export async function createSpaceRole(
   }
   if (roles.length >= MAX_SPACE_ROLES) fail("TOO_MANY_ROLES");
   const admin = args.admin === true;
-  if (admin && !access.admin) fail("SPACE_PERMISSION_REQUIRED");
+  if (admin) requireAdminGivable(access, space);
   const permissions = admin
     ? [...SPACE_PERMISSIONS]
     : normalizePermissions(args.permissions);
@@ -173,7 +178,7 @@ export async function updateSpaceRole(
   args: Args<"updateSpaceRole">,
 ) {
   const role = await getRole(ctx, args.roleId);
-  const { access, roles } = await requirePermission(
+  const { access, roles, space } = await requirePermission(
     ctx,
     role.spaceId,
     self,
@@ -181,9 +186,7 @@ export async function updateSpaceRole(
   );
   requireBelow(access, role);
   const admin = args.admin ?? role.admin === true;
-  if (admin !== (role.admin === true) && !access.admin) {
-    fail("SPACE_PERMISSION_REQUIRED");
-  }
+  requireAdminChange(access, space, role.admin === true, admin);
   const before = rolePermissions(role);
   const after = admin
     ? [...SPACE_PERMISSIONS]
@@ -278,7 +281,7 @@ export async function setSpaceMemberRole(
   if (memberAccess(space, member, roles).rank <= access.rank) {
     fail("SPACE_MEMBER_RANKS_ABOVE");
   }
-  if (args.on) requireGivable(access, role);
+  if (args.on) requireGivable(access, space, role);
   const held = member.roleIds ?? [];
   if (held.includes(role.roleId) === args.on) return null;
   const roleIds = args.on
