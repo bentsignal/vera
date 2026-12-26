@@ -23,7 +23,7 @@ type Queries = (typeof messagesProtocol)["queries"];
  * instead. Unbounded: only until the inbox's rows are filled in
  * (`isFilled`), after which it reads them a page at a time.
  */
-async function everyAccess(
+export async function everyAccess(
   ctx: QueryCtx,
   self: string,
   channels: boolean,

@@ -9,6 +9,7 @@ import { scheduleBump } from "./inboxOrder.ts";
 import { cardsForMessage, GIVE_UP_AFTER_MS } from "./linkCache.ts";
 import { previewedUrls } from "./links.ts";
 import { recordMentions, validMentions } from "./mentions.ts";
+import { indexWords } from "./messageWords.ts";
 import { fail, requireAccess, toMessage } from "./model.ts";
 import { startFetches } from "./previews.ts";
 import { markReadUpTo } from "./readStates.ts";
@@ -136,7 +137,8 @@ export async function storeMessage(
     sentAt,
     ...replyFields(reply),
   };
-  await ctx.db.insert("messages", message);
+  const id = await ctx.db.insert("messages", message);
+  await indexWords(ctx, { ...message, _id: id });
   // A message the conversation shows gets its number once it settles
   // (sequences.ts); a reply kept in its thread doesn't count there.
   if (reply?.threadOnly !== true) {

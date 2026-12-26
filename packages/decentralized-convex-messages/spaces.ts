@@ -9,6 +9,7 @@ import {
   scheduleJoin,
   scheduleLeave,
 } from "./inboxMembers.ts";
+import { scheduleSweep } from "./messageWords.ts";
 import {
   fail,
   getConversation,
@@ -218,5 +219,6 @@ export async function deleteChannel(
   await deleteThreads(ctx, conversationId);
   await ctx.db.delete(channel._id);
   await scheduleForget(ctx, conversationId);
+  await scheduleSweep(ctx, conversationId);
   return null;
 }

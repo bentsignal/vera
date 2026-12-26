@@ -1,0 +1,112 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+
+import type { Doc } from "./_generated/dataModel.js";
+import type { QueryCtx } from "./_generated/server.js";
+import { backfillBatch, indexWords } from "./messageWords.ts";
+import {
+  fixture,
+  GROUP,
+  ids,
+  indexed,
+  ME,
+  message,
+  OTHER_SPACE,
+} from "./search.testing.ts";
+import { searchMessages } from "./search.ts";
+
+/** A group of mine with `count` messages saying "pizza", one a millisecond. */
+async function busyGroup(count: number, { sameTime = false } = {}) {
+  const fake = fixture({ filled: true });
+  for (let index = 1; index <= count; index += 1) {
+    await fake.ctx.db.insert(
+      "messages",
+      message(`p${index}`, GROUP, `pizza number ${index}`, {
+        sentAt: sameTime ? 500 : 1000 + index,
+      }),
+    );
+  }
+  return indexed(fake);
+}
+
+async function everyPage(
+  ctx: QueryCtx,
+  args: { conversationId?: string; text: string },
+) {
+  const pages: string[][] = [];
+  let cursor: string | undefined;
+  for (;;) {
+    const found = await searchMessages(ctx, ME, { ...args, cursor });
+    pages.push(ids(found));
+    if (found.next === null) return pages;
+    cursor = found.next;
+  }
+}
+
+void test("pages through every match, newest first, none twice", async () => {
+  const { ctx } = await busyGroup(130);
+  const pages = await everyPage(ctx, { text: "pizza" });
+  assert.ok(pages.length >= 3);
+  assert.ok((pages[0]?.length ?? 0) >= 50);
+  const all = pages.flat();
+  const expected = [
+    ...Array.from({ length: 130 }, (_, index) => `p${130 - index}`),
+    "m8",
+    "m7",
+    "m4",
+    "m2",
+    "m1",
+  ];
+  assert.deepEqual(all, expected);
+  // One conversation pages the same way.
+  const one = await everyPage(ctx, { conversationId: GROUP, text: "pizza" });
+  assert.deepEqual(one.flat(), [
+    ...expected.filter((id) => id.startsWith("p")),
+    "m7",
+    "m2",
+    "m1",
+  ]);
+});
+
+void test("pages through messages sent at the same moment", async () => {
+  const { ctx } = await busyGroup(120, { sameTime: true });
+  const all = (await everyPage(ctx, { text: "pizza" })).flat();
+  assert.equal(new Set(all).size, all.length);
+  assert.equal(all.filter((id) => id.startsWith("p")).length, 120);
+});
+
+void test("the backfill indexes older messages once", async () => {
+  const fake = fixture({ filled: true });
+  const [first] = fake.rows("messages");
+  assert.ok(first !== undefined);
+  // One message indexed already, as one sent after the index deployed.
+  // eslint-disable-next-line @typescript-eslint/consistent-type-assertions -- The fake's rows are untyped.
+  await indexWords(fake.ctx, first as unknown as Doc<"messages">);
+  const before = fake.rows("messageWords").length;
+  let cursor: string | null = null;
+  do cursor = await backfillBatch(fake.ctx, cursor);
+  while (cursor !== null);
+  const rows = fake.rows("messageWords");
+  const again = await indexed(fixture({ filled: true }));
+  assert.equal(rows.length, again.rows("messageWords").length);
+  assert.ok(rows.length > before);
+  assert.deepEqual(
+    ids(await searchMessages(fake.ctx, ME, { text: "pizza tonight" })),
+    ["m8", "m7", "m4", "m1"],
+  );
+});
+
+void test("reads nothing from conversations the searcher can't read", async () => {
+  const fake = fixture({ filled: true });
+  for (let index = 1; index <= 200; index += 1) {
+    await fake.ctx.db.insert(
+      "messages",
+      message(`s${index}`, OTHER_SPACE, `pizza secret ${index}`),
+    );
+  }
+  const { ctx, documentsRead } = await indexed(fake);
+  const start = documentsRead();
+  const found = await searchMessages(ctx, ME, { text: "pizza" });
+  assert.ok(ids(found).every((id) => !id.startsWith("s")));
+  assert.ok(documentsRead() - start < 40);
+});

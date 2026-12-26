@@ -37,7 +37,10 @@ function ConversationSearch({
   const searchBar = useRef<SearchBarCommands>(null);
   const navigation = useNavigation<StackEvents>();
   const { query: typed, onChangeText } = useSearchText();
-  const { hits, query } = useMessageSearch(typed, { account, conversationId });
+  const { complete, hits, loadMore, query } = useMessageSearch(typed, {
+    account,
+    conversationId,
+  });
   const words = searchWordsOf(query);
   // Opening the screen puts the field over the keyboard once it has slid
   // in: iOS ignores focusing a search bar that's still moving.
@@ -84,8 +87,9 @@ function ConversationSearch({
       <ScreenList
         data={hits ?? []}
         keyExtractor={(hit) => hit.key}
+        onEndReached={loadMore}
         ListEmptyComponent={
-          hits !== undefined && query.trim().length > 0 ? (
+          hits !== undefined && complete && query.trim().length > 0 ? (
             <Text className="text-body text-muted pt-16 text-center">
               No results
             </Text>

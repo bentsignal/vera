@@ -64,10 +64,13 @@ void test("a send writes only its own rows, never the conversation or its member
   await say(fake, MAYA, "hi");
   t.mock.timers.tick(10);
   await say(fake, MAYA, "again");
+  // Its word rows for search are its own too: one per start of each word.
   assert.deepEqual(fake.writes(), [
     "messages insert",
+    "messageWords insert",
     "readStates insert",
     "messages insert",
+    ...Array.from({ length: 4 }, () => "messageWords insert"),
     "readStates patch",
   ]);
 });

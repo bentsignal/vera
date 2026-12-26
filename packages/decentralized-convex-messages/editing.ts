@@ -8,6 +8,7 @@ import { markChanged } from "./changes.ts";
 import { messageEmojiIn } from "./customEmojiNames.ts";
 import { previewedUrls } from "./links.ts";
 import { recordMentions, validMentions } from "./mentions.ts";
+import { reindexWords } from "./messageWords.ts";
 import { fail, requireAccess, toMessage } from "./model.ts";
 import { MAX_REPLIERS } from "./protocol.ts";
 import { markNumberDeleted } from "./sequences.ts";
@@ -190,6 +191,7 @@ export async function editMessage(
     linkPreviews,
     mentions,
   };
+  await reindexWords(ctx, message, edited);
   // Undefined fields are removed (no mentions, no links).
   await ctx.db.patch(message._id, {
     body,
@@ -307,6 +309,7 @@ export async function deleteMessage(
   if (found.deletedAt !== undefined && found.authorId === self) return null;
   const message = await ownMessage(ctx, self, args);
   await forgetMentions(ctx, message, { saidTo: true });
+  await reindexWords(ctx, message, null);
   await deleteReactions(ctx, message);
   await deleteLinkWaits(ctx, message.messageId);
   await rewriteQuotes(ctx, message, ({ authorId }) => ({

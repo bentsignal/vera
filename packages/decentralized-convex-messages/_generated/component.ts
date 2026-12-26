@@ -2173,6 +2173,7 @@ export type ComponentApi<Name extends string | undefined = string | undefined> =
                   threadId?: string;
                   threadOnly?: boolean;
                 }>;
+                next: string | null;
               };
             }
           | {
@@ -3114,7 +3115,11 @@ export type ComponentApi<Name extends string | undefined = string | undefined> =
                 type: "list";
               }
             | {
-                args: { conversationId?: string; text: string };
+                args: {
+                  conversationId?: string;
+                  cursor?: string;
+                  text: string;
+                };
                 type: "searchMessages";
               }
             | { args: { conversationId: string }; type: "memberEvents" }
@@ -4752,6 +4757,7 @@ export type ComponentApi<Name extends string | undefined = string | undefined> =
                 threadId?: string;
                 threadOnly?: boolean;
               }>;
+              next: string | null;
             };
           }
         | {

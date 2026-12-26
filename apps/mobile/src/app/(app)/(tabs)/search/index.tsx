@@ -61,15 +61,12 @@ function Heading({ title }: { title: string }) {
   );
 }
 
-export default function SearchScreen() {
-  const router = useRouter();
-  const { query: typed, onChangeText } = useSearchText();
-  // Everything shows the search the messages answer, so chats and people
-  // never show for one search beside messages for another.
-  const { hits, query } = useMessageSearch(typed);
-  const results = useSearchResults(query);
-  const words = searchWordsOf(query);
-  const rows = [
+/** The screen's rows: chats, people, and spaces, then messages under a heading. */
+function rowsOf(
+  results: readonly SearchResult[],
+  hits: readonly MessageHit[] | undefined,
+) {
+  return [
     ...results.map((result) => ({
       id: result.id,
       kind: "result" as const,
@@ -90,6 +87,17 @@ export default function SearchScreen() {
       kind: "message" as const,
     })),
   ];
+}
+
+export default function SearchScreen() {
+  const router = useRouter();
+  const { query: typed, onChangeText } = useSearchText();
+  // Everything shows the search the messages answer, so chats and people
+  // never show for one search beside messages for another.
+  const { complete, hits, loadMore, query } = useMessageSearch(typed);
+  const results = useSearchResults(query);
+  const words = searchWordsOf(query);
+  const rows = rowsOf(results, hits);
 
   // Selecting the tab opens the search field over the keyboard. The frame
   // waits for the native search bar to attach on the first visit.
@@ -146,8 +154,9 @@ export default function SearchScreen() {
         data={rows}
         keyExtractor={(row) => row.id}
         getItemType={(row) => row.kind}
+        onEndReached={loadMore}
         ListEmptyComponent={
-          hits !== undefined && query.trim().length > 0 ? (
+          hits !== undefined && complete && query.trim().length > 0 ? (
             <Text className="text-body text-muted pt-16 text-center">
               No results
             </Text>

@@ -4,6 +4,7 @@ import type { Doc } from "./_generated/dataModel.js";
 import type { MutationCtx, QueryCtx } from "./_generated/server.js";
 import { internal } from "./_generated/api.js";
 import { internalMutation } from "./_generated/server.js";
+import { startWordsBackfill } from "./messageWords.ts";
 
 // Counting unread messages without reading them. Each message a
 // conversation shows gets a number, 1, 2, 3…, in the order they were sent
@@ -151,6 +152,7 @@ export const number = internalMutation({
   handler: async (ctx, { conversationId, force }) => {
     await numberMessages(ctx, conversationId, { force: force === true });
     await startBackfill(ctx);
+    await startWordsBackfill(ctx);
     return null;
   },
 });

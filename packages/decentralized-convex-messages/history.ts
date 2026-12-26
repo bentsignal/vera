@@ -3,6 +3,7 @@ import { v } from "convex/values";
 import type { Id, TableNames } from "./_generated/dataModel.js";
 import { mutation } from "./_generated/server.js";
 import { scheduleBump } from "./inboxOrder.ts";
+import { forgetWords, indexWords } from "./messageWords.ts";
 import { getConversation } from "./model.ts";
 import { attachment, linkCard, linkPreview } from "./protocol.ts";
 import { scheduleNumbering } from "./sequences.ts";
@@ -34,7 +35,11 @@ export const importHistory = mutation({
     if (conversation === null) throw new Error("Conversation not found");
     let latest = conversation.updatedAt;
     for (const message of messages) {
-      await ctx.db.insert("messages", { ...message, conversationId });
+      const stored = { ...message, conversationId };
+      await indexWords(ctx, {
+        ...stored,
+        _id: await ctx.db.insert("messages", stored),
+      });
       latest = Math.max(latest, message.sentAt);
     }
     await ctx.db.patch(conversation._id, { updatedAt: latest });
@@ -77,6 +82,7 @@ export const deleteConversation = mutation({
       await remove(waits);
     }
     if (await remove(messages)) return { done: false };
+    if (await forgetWords(ctx, conversationId, budget)) return { done: false };
     const members = await ctx.db
       .query("members")
       .withIndex("by_conversation_account", (q) =>
