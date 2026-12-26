@@ -19,7 +19,11 @@ import {
 import { clearOnJoin, pendingInvites } from "./pendingInvites.ts";
 import { MAX_INVITE_LINK_LIFETIME } from "./protocol.ts";
 import { forgetBadge } from "./pushBadges.ts";
-import { requirePermission, spaceAccess } from "./spacePermissions.ts";
+import {
+  mayStillInvite,
+  requirePermission,
+  spaceAccess,
+} from "./spacePermissions.ts";
 import { isLinkRevokedFor } from "./spaceRemovals.ts";
 
 type Mutations = (typeof messagesProtocol)["mutations"];
@@ -129,6 +133,9 @@ export async function acceptSpaceInvite(
   if (invite === null || (await getSpace(ctx, args.spaceId)) === null) {
     fail("SPACE_INVITE_NOT_FOUND");
   }
+  if (!(await mayStillInvite(ctx, args.spaceId, invite.invitedBy))) {
+    fail("SPACE_INVITE_NOT_FOUND");
+  }
   await join(ctx, args.spaceId, self);
   return null;
 }
@@ -224,6 +231,9 @@ export async function setSpaceInviteLinkExpiry(
   if (link === null || isExpired(link, Date.now()))
     fail("SPACE_INVITE_LINK_NOT_FOUND");
   await requireLinkAccess(ctx, link, self);
+  if (link.createdBy === self) {
+    await requirePermission(ctx, link.spaceId, self, "invite");
+  }
   const { expiresIn } = args;
   if (
     expiresIn !== undefined &&
@@ -282,6 +292,7 @@ export async function spaceInviteLinkPreview(
   if (link === null || isExpired(link)) return null;
   // To someone removed since it was made, it's a dead link.
   if (await isLinkRevokedFor(ctx, link, self)) return null;
+  if (!(await mayStillInvite(ctx, link.spaceId, link.createdBy))) return null;
   const space = await getSpace(ctx, link.spaceId);
   if (space === null) return null;
   return {
@@ -305,7 +316,8 @@ export async function joinSpaceWithLink(
     link === null ||
     (await getSpace(ctx, link.spaceId)) === null ||
     // An owner removed them after the link was made.
-    (await isLinkRevokedFor(ctx, link, self))
+    (await isLinkRevokedFor(ctx, link, self)) ||
+    !(await mayStillInvite(ctx, link.spaceId, link.createdBy))
   ) {
     fail("SPACE_INVITE_LINK_NOT_FOUND");
   }

@@ -1,7 +1,13 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { can, canRemove, rankOf, sortByRank } from "./permissions.ts";
+import {
+  can,
+  canGiveRole,
+  canRemove,
+  rankOf,
+  sortByRank,
+} from "./permissions.ts";
 
 const roles = [
   { admin: true, name: "Admin", permissions: [], position: 0, roleId: "a" },
@@ -69,4 +75,27 @@ void test("you remove only people ranked below you", () => {
     canRemove({ role: "owner" }, { role: "member", roleIds: ["a"] }, roles),
     true,
   );
+});
+
+void test("you give only roles whose permissions you have", () => {
+  const builders = {
+    admin: false,
+    name: "Builders",
+    permissions: ["manageChannels"],
+    position: 2,
+    roleId: "b",
+  };
+  const mod = {
+    permissions: ["manageRoles"],
+    role: "member",
+    roleIds: ["m"],
+  } as const;
+  const [adminRole, mods] = roles;
+  assert.ok(adminRole && mods);
+  assert.equal(canGiveRole(mod, builders, roles), false);
+  assert.equal(canGiveRole(mod, mods, roles), true);
+  assert.equal(canGiveRole(mod, adminRole, roles), false);
+  const admin = { ...mod, roleIds: ["a"] } as const;
+  assert.equal(canGiveRole(admin, adminRole, roles), true);
+  assert.equal(canGiveRole({ role: "owner" }, builders, roles), true);
 });

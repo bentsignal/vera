@@ -9,10 +9,13 @@ import { OptimisticSwitch } from "~/components/optimistic-switch";
 import { useProfile } from "~/features/messaging/profiles";
 import { useSpaceRoleActions } from "~/features/messaging/space-roles";
 import { useSpaceMembers, useSpaceRoles } from "~/features/messaging/spaces";
-import { rankOf } from "~/features/spaces/permissions";
+import { canGiveRole, rankOf } from "~/features/spaces/permissions";
 import { SpaceSubpage } from "~/features/spaces/space-subpage";
 
-/** Someone's roles in a space: each one ranked below yours, on or off. */
+/**
+ * Someone's roles in a space: each one ranked below yours, on or off.
+ * Roles you can't give show only while they hold them, to take away.
+ */
 export default function MemberRolesScreen() {
   const { accountId } = useLocalSearchParams<{ accountId: string }>();
   return (
@@ -41,7 +44,11 @@ function MemberRoles({
       <FieldList clearsNavigationBar>
         <FieldGroup.Section title={displayName}>
           {roles
-            .filter((role) => role.position > mine)
+            .filter(
+              (role) =>
+                role.position > mine &&
+                (held.has(role.roleId) || canGiveRole(space, role, roles)),
+            )
             .map((role) => (
               <OptimisticSwitch
                 key={role.roleId}

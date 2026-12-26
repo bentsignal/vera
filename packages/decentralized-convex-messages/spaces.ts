@@ -149,8 +149,6 @@ export async function removeSpaceMember(
   args: Args<"removeSpaceMember">,
 ) {
   const target = normalizeAddress(args.accountId);
-  // Their badge stops counting the space's channels.
-  await forgetBadge(ctx, target);
   if (target === self) {
     const { member } = await requireSpaceRole(
       ctx,
@@ -159,6 +157,8 @@ export async function removeSpaceMember(
       "member",
     );
     if (member.role === "owner") fail("SPACE_OWNER_CANNOT_LEAVE");
+    // Their badge stops counting the space's channels.
+    await forgetBadge(ctx, self);
     await ctx.db.delete(member._id);
     await scheduleLeave(ctx, args.spaceId, self);
     return null;
@@ -175,6 +175,7 @@ export async function removeSpaceMember(
   if (memberAccess(space, removed, roles).rank <= access.rank) {
     fail("SPACE_MEMBER_RANKS_ABOVE");
   }
+  await forgetBadge(ctx, target);
   await ctx.db.delete(removed._id);
   await noteRemoval(ctx, args.spaceId, target);
   await scheduleLeave(ctx, args.spaceId, removed.accountId);

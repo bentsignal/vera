@@ -75,6 +75,24 @@ export function canAssignRoles(
 }
 
 /**
+ * Whether you may give someone `role`: only with everything it grants,
+ * and an Administrator role only as an Administrator.
+ */
+export function canGiveRole(
+  space: Access,
+  role: SpaceRoleInfo,
+  roles: readonly SpaceRoleInfo[],
+) {
+  if (space.role === "owner") return true;
+  if (role.admin) {
+    const held = new Set(space.roleIds);
+    return roles.some((each) => each.admin && held.has(each.roleId));
+  }
+  const mine = new Set(space.permissions);
+  return role.permissions.every((permission) => mine.has(permission));
+}
+
+/**
  * Whether `address` has its home on the space's host (`space:<domain>:…`),
  * whose media takes uploads only from its own accounts: only they can
  * set the space's pictures.
