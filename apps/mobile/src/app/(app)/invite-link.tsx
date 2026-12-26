@@ -118,11 +118,6 @@ function InviteLink({ code, spaceId }: { code: string; spaceId: string }) {
             modifiers={linkButton}
             onPress={() => shareInviteLink(url)}
           />
-          <FieldGroup.SectionFooter>
-            <Text>
-              Anyone with the link can join the space until it expires.
-            </Text>
-          </FieldGroup.SectionFooter>
         </FieldGroup.Section>
         <FieldGroup.Section>
           <ExpiryRow link={link} />

@@ -199,9 +199,14 @@ Two more rules, also enforced by lint:
   for typing to pause, and the previous results stay up until the next ones
   arrive.
 
-**No explanation text under self-explanatory UI.** Don't add footers,
-captions, or hint text that explain an option, button, or field whose
-label already says what it does. Add one only when Shawn asks for it.
+**No explanation text under self-explanatory UI.** Vera's UI is minimal
+and shows only what the person needs. Don't add footers, captions,
+subtitles, empty-state blurbs, or hint text that explain an option,
+button, field, or screen ("Spaces start with a #general channel.",
+"They join once they accept."). If a line only describes what the
+screen already shows or what will obviously happen, it doesn't belong.
+Add one only when Shawn asks for it, and when you touch a screen that
+already has such text, remove it.
 
 **Keep what every PDS request loads small.** Convex loads all the code a
 function's module imports on every call, so the PDS router

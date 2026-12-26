@@ -1,7 +1,6 @@
 import { Pressable } from "react-native";
 import { Column, FieldGroup, RNHostView, Row, Text } from "@expo/ui";
 
-import type { AvatarGlyph } from "~/components/avatar";
 import { Avatar } from "~/components/avatar";
 import { secondaryTextStyle } from "~/lib/colors";
 import { plainRow } from "~/lib/ui-modifiers";
@@ -16,13 +15,13 @@ export function ProfileCard({
   name,
   subtitle,
   avatarUrl = null,
-  glyph,
+  channel,
   onPressAffiliated,
 }: {
   name: string;
   subtitle: string;
   avatarUrl?: string | null;
-  glyph?: AvatarGlyph;
+  channel?: boolean;
   /** Shows the verified check, which explains itself when tapped. */
   onPressAffiliated?: () => void;
 }) {
@@ -30,7 +29,7 @@ export function ProfileCard({
     <FieldGroup.Section>
       <Column alignment="center" spacing={4} modifiers={plainRow}>
         <RNHostView matchContents>
-          <Avatar name={name} size="xl" uri={avatarUrl} glyph={glyph} />
+          <Avatar name={name} size="xl" uri={avatarUrl} channel={channel} />
         </RNHostView>
         <Row alignment="center" spacing={6}>
           <Text

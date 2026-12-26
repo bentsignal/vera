@@ -1,9 +1,10 @@
 import type { Channel } from "@decentralized-convex/messages";
 import type { ListItemProps } from "@expo/ui";
-import { RNHostView, Row } from "@expo/ui";
 
 import type { RowAction } from "~/features/inbox/row-actions";
+import { Avatar } from "~/components/avatar";
 import { ListItem } from "~/components/list-item";
+import { RowTrailing } from "~/components/row-trailing";
 import { SymbolIcon } from "~/components/symbol-icon";
 import { UnreadBadge } from "~/components/unread-badge";
 import { alertsIcon } from "~/features/messaging/alerts";
@@ -15,7 +16,7 @@ export interface ChannelRowProps {
 }
 
 /**
- * A channel's row: its name, a crossed-out bell while its alerts are
+ * A channel's row: its photo (or a gray hashtag), its name, a crossed-out bell while its alerts are
  * hidden or an @ while it alerts only about mentions (its own choice, not
  * its space's), and its unread count. Android passes its taps as `modifiers` (a long press
  * included); iOS passes `onPress` and wraps the row in a menu.
@@ -35,29 +36,23 @@ export function ChannelListItem({
   return (
     <ListItem
       leading={
-        <SymbolIcon
-          name={{ android: "tag", ios: "number" }}
-          size={20}
-          tintColorClassName="accent-accent"
-        />
+        <Avatar channel name={channel.name} size="sm" uri={channel.photoUrl} />
       }
       trailing={
-        <Row alignment="center" spacing={6}>
-          {icon !== null && (
-            <SymbolIcon
-              accessibilityLabel={icon.label}
-              name={icon.name}
-              size={14}
-              tintColorClassName="accent-muted"
-            />
-          )}
-          {/* Sized to the badge; a native row would stretch it. */}
-          {channel.unreadCount > 0 && (
-            <RNHostView matchContents>
-              <UnreadBadge count={channel.unreadCount} />
-            </RNHostView>
-          )}
-        </Row>
+        // Nothing at all when empty: Android stretches an empty one.
+        (icon !== null || channel.unreadCount > 0) && (
+          <RowTrailing>
+            {icon !== null && (
+              <SymbolIcon
+                accessibilityLabel={icon.label}
+                name={icon.name}
+                size={14}
+                tintColorClassName="accent-muted"
+              />
+            )}
+            <UnreadBadge count={channel.unreadCount} />
+          </RowTrailing>
+        )
       }
       modifiers={modifiers}
       onPress={onPress}

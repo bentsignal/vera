@@ -81,6 +81,12 @@ const EMOJI_PICKER_OPTIONS = {
   title: "Emoji",
 } satisfies ComponentProps<typeof Stack.Screen>["options"];
 
+/** A page topped by its `ProfileCard`, which runs up under the header. */
+const CARD_PAGE = {
+  headerTransparent: Platform.OS === "ios",
+  title: "",
+} satisfies ComponentProps<typeof Stack.Screen>["options"];
+
 function AppStack() {
   const formScreen = useFormScreenOptions();
   return (
@@ -99,16 +105,14 @@ function AppStack() {
       />
       <Stack.Screen
         name="conversation-info/[conversationId]"
-        options={{ headerTransparent: Platform.OS === "ios", title: "" }}
+        options={CARD_PAGE}
       />
       <Stack.Screen
         name="conversation-threads/[conversationId]"
         options={{ ...formScreen, title: "Threads" }}
       />
-      <Stack.Screen
-        name="profile/[address]"
-        options={{ headerTransparent: Platform.OS === "ios", title: "" }}
-      />
+      <Stack.Screen name="profile/[address]" options={CARD_PAGE} />
+      <Stack.Screen name="member-roles" options={formScreen} />
       <Stack.Screen
         name="affiliated"
         options={{

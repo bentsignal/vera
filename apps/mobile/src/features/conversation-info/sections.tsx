@@ -15,7 +15,7 @@ import { useAccount } from "~/features/messaging/account";
 import { ALERT_CHOICES, conversationAlerts } from "~/features/messaging/alerts";
 import { showSetAlerts } from "~/features/messaging/channel-settings";
 import { useProfiles } from "~/features/messaging/profiles";
-import { memberCount } from "~/features/messaging/spaces";
+import { countLabel } from "~/features/messaging/spaces";
 import { useOpenProfile } from "~/features/profile/use-open-profile";
 import { secondaryTextStyle } from "~/lib/colors";
 import { destructive, linkButton } from "~/lib/ui-modifiers";
@@ -28,16 +28,19 @@ export function MembersSection({
   members,
   more,
   onAdd,
+  spaceId,
 }: {
   members: readonly string[];
   /** A channel's: whether its space has more, and loading the next page. */
   more?: { readonly hasMore: boolean; readonly loadMore: () => void };
   onAdd?: () => void;
+  /** A channel's: its space, for the profiles opened from it. */
+  spaceId?: string;
 }) {
   const { address: self } = useAccount();
   const profileOf = useProfiles(members);
-  const openProfile = useOpenProfile();
-  const title = `${memberCount(members.length, more?.hasMore === true)} Members`;
+  const openProfile = useOpenProfile(spaceId);
+  const title = countLabel(members.length, more?.hasMore === true, "Member");
   return (
     <FieldGroup.Section title={onAdd === undefined ? title : undefined}>
       {onAdd !== undefined && (

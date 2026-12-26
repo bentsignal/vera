@@ -1,10 +1,9 @@
-import { ActivityIndicator, View } from "react-native";
-import Animated, { FadeIn, FadeOut } from "react-native-reanimated";
+import { View } from "react-native";
 import { FieldGroup, Text } from "@expo/ui";
 
 import { Avatar } from "~/components/avatar";
 import { ListItem } from "~/components/list-item";
-import { SymbolIcon } from "~/components/symbol-icon";
+import { CameraBadge, UploadingCover } from "~/components/picture-edit";
 import { secondaryTextStyle } from "~/lib/colors";
 
 /**
@@ -31,23 +30,8 @@ export function ProfileSection({
         leading={
           <View accessibilityHint="Changes your photo" className="size-20">
             <Avatar name={displayName} size="lg" uri={avatarUrl} />
-            {uploading && (
-              <Animated.View
-                entering={FadeIn.duration(220)}
-                exiting={FadeOut.duration(220)}
-                accessibilityLabel="Uploading photo"
-                className="absolute inset-0 items-center justify-center rounded-full bg-black/40"
-              >
-                <ActivityIndicator color="#ffffff" />
-              </Animated.View>
-            )}
-            <View className="border-background-elevated bg-accent absolute right-0 bottom-0 size-7 items-center justify-center rounded-full border-2">
-              <SymbolIcon
-                name={{ android: "photo_camera", ios: "camera.fill" }}
-                size={13}
-                tintColor="#ffffff"
-              />
-            </View>
+            {uploading && <UploadingCover radius={40} />}
+            <CameraBadge className="border-background-elevated right-0 bottom-0" />
           </View>
         }
         supportingText={<Text textStyle={secondaryTextStyle}>{address}</Text>}

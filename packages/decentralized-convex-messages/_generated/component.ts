@@ -309,8 +309,78 @@ export type ComponentApi<Name extends string | undefined = string | undefined> =
               }
             | {
                 args: {
-                  conversationId?: string;
+                  admin?: boolean;
+                  color?: string;
                   name: string;
+                  permissions: Array<string>;
+                  roleId?: string;
+                  spaceId: string;
+                };
+                type: "createSpaceRole";
+              }
+            | {
+                args: {
+                  admin?: boolean;
+                  color?: null | string;
+                  name?: string;
+                  permissions?: Array<string>;
+                  position?: number;
+                  roleId: string;
+                };
+                type: "updateSpaceRole";
+              }
+            | { args: { roleId: string }; type: "deleteSpaceRole" }
+            | {
+                args: {
+                  accountId: string;
+                  on: boolean;
+                  roleId: string;
+                  spaceId: string;
+                };
+                type: "setSpaceMemberRole";
+              }
+            | {
+                args: { permissions: Array<string>; spaceId: string };
+                type: "setEveryonePermissions";
+              }
+            | {
+                args: { conversationIds: Array<string>; spaceId: string };
+                type: "orderPins";
+              }
+            | {
+                args: { conversationIds: Array<string>; spaceId: string };
+                type: "orderPinsForEveryone";
+              }
+            | {
+                args: { after: null | string; conversationId: string };
+                type: "moveChannel";
+              }
+            | {
+                args: {
+                  bannerUrl?: null | string;
+                  name?: string;
+                  photoUrl?: null | string;
+                  spaceId: string;
+                };
+                type: "updateSpace";
+              }
+            | {
+                args: {
+                  conversationId: string;
+                  joinMuted?: boolean;
+                  joinShowsInInbox?: boolean;
+                  name?: string;
+                  photoUrl?: null | string;
+                };
+                type: "updateChannel";
+              }
+            | {
+                args: {
+                  conversationId?: string;
+                  joinMuted?: boolean;
+                  joinShowsInInbox?: boolean;
+                  name: string;
+                  photoUrl?: string;
                   spaceId: string;
                 };
                 type: "createChannel";
@@ -318,6 +388,14 @@ export type ComponentApi<Name extends string | undefined = string | undefined> =
             | {
                 args: { conversationId: string; name: string };
                 type: "renameChannel";
+              }
+            | {
+                args: { conversationId: string; pinned: boolean };
+                type: "pinChannel";
+              }
+            | {
+                args: { conversationId: string; pinned: boolean };
+                type: "pinChannelForEveryone";
               }
             | { args: { conversationId: string }; type: "deleteChannel" }
             | {
@@ -559,10 +637,30 @@ export type ComponentApi<Name extends string | undefined = string | undefined> =
         | { routes?: Array<string>; type: "removeSpaceMember"; value: null }
         | {
             routes?: Array<string>;
+            type: "createSpaceRole";
+            value: { roleId: string };
+          }
+        | { routes?: Array<string>; type: "updateSpaceRole"; value: null }
+        | { routes?: Array<string>; type: "deleteSpaceRole"; value: null }
+        | { routes?: Array<string>; type: "setSpaceMemberRole"; value: null }
+        | {
+            routes?: Array<string>;
+            type: "setEveryonePermissions";
+            value: null;
+          }
+        | { routes?: Array<string>; type: "orderPins"; value: null }
+        | { routes?: Array<string>; type: "orderPinsForEveryone"; value: null }
+        | { routes?: Array<string>; type: "moveChannel"; value: null }
+        | { routes?: Array<string>; type: "updateSpace"; value: null }
+        | { routes?: Array<string>; type: "updateChannel"; value: null }
+        | {
+            routes?: Array<string>;
             type: "createChannel";
             value: { conversationId: string };
           }
         | { routes?: Array<string>; type: "renameChannel"; value: null }
+        | { routes?: Array<string>; type: "pinChannel"; value: null }
+        | { routes?: Array<string>; type: "pinChannelForEveryone"; value: null }
         | { routes?: Array<string>; type: "deleteChannel"; value: null }
         | { routes?: Array<string>; type: "registerPushToken"; value: null }
         | { routes?: Array<string>; type: "unregisterPushToken"; value: null },
@@ -688,6 +786,7 @@ export type ComponentApi<Name extends string | undefined = string | undefined> =
                 members: Array<string>;
                 muted: boolean;
                 name: null | string;
+                photoUrl?: string;
                 pinnedAt?: number;
                 readAt?: number;
                 showInInbox?: boolean;
@@ -1977,6 +2076,7 @@ export type ComponentApi<Name extends string | undefined = string | undefined> =
                 members: Array<string>;
                 muted: boolean;
                 name: null | string;
+                photoUrl?: string;
                 pinnedAt?: number;
                 readAt?: number;
                 showInInbox?: boolean;
@@ -2772,24 +2872,66 @@ export type ComponentApi<Name extends string | undefined = string | undefined> =
               type: "spaces";
               value: Array<{
                 alerts?: "all" | "mentions" | "none";
+                bannerUrl?: string;
                 channels: Array<{
                   alerts?: "all" | "mentions" | "none";
                   conversationId: string;
+                  joinMuted?: boolean;
+                  joinShowsInInbox?: boolean;
                   muted?: boolean;
                   name: string;
+                  photoUrl?: string;
+                  pinned?: boolean;
+                  pinnedForEveryone?: boolean;
+                  position: number;
+                  showInInbox?: boolean;
+                  unreadCount: number;
+                }>;
+                everyonePermissions?: Array<string>;
+                everyonePins?: Array<{
+                  alerts?: "all" | "mentions" | "none";
+                  conversationId: string;
+                  joinMuted?: boolean;
+                  joinShowsInInbox?: boolean;
+                  muted?: boolean;
+                  name: string;
+                  photoUrl?: string;
+                  pinned?: boolean;
+                  pinnedForEveryone?: boolean;
                   position: number;
                   showInInbox?: boolean;
                   unreadCount: number;
                 }>;
                 invited?: Array<string>;
                 joinedAt?: number;
-                members: Array<{ accountId: string; role: "owner" | "member" }>;
+                members: Array<{
+                  accountId: string;
+                  role: "owner" | "member";
+                  roleIds?: Array<string>;
+                }>;
                 moreChannels?: boolean;
                 moreInvited?: boolean;
                 moreMembers?: boolean;
                 muted?: boolean;
                 name: string;
+                permissions?: Array<string>;
+                photoUrl?: string;
+                pinnedChannels?: Array<{
+                  alerts?: "all" | "mentions" | "none";
+                  conversationId: string;
+                  joinMuted?: boolean;
+                  joinShowsInInbox?: boolean;
+                  muted?: boolean;
+                  name: string;
+                  photoUrl?: string;
+                  pinned?: boolean;
+                  pinnedForEveryone?: boolean;
+                  position: number;
+                  showInInbox?: boolean;
+                  unreadCount: number;
+                }>;
                 role: "owner" | "member";
+                roleIds?: Array<string>;
                 spaceId: string;
                 unreadCount: number;
               }>;
@@ -2815,24 +2957,66 @@ export type ComponentApi<Name extends string | undefined = string | undefined> =
               type: "space";
               value: null | {
                 alerts?: "all" | "mentions" | "none";
+                bannerUrl?: string;
                 channels: Array<{
                   alerts?: "all" | "mentions" | "none";
                   conversationId: string;
+                  joinMuted?: boolean;
+                  joinShowsInInbox?: boolean;
                   muted?: boolean;
                   name: string;
+                  photoUrl?: string;
+                  pinned?: boolean;
+                  pinnedForEveryone?: boolean;
+                  position: number;
+                  showInInbox?: boolean;
+                  unreadCount: number;
+                }>;
+                everyonePermissions?: Array<string>;
+                everyonePins?: Array<{
+                  alerts?: "all" | "mentions" | "none";
+                  conversationId: string;
+                  joinMuted?: boolean;
+                  joinShowsInInbox?: boolean;
+                  muted?: boolean;
+                  name: string;
+                  photoUrl?: string;
+                  pinned?: boolean;
+                  pinnedForEveryone?: boolean;
                   position: number;
                   showInInbox?: boolean;
                   unreadCount: number;
                 }>;
                 invited?: Array<string>;
                 joinedAt?: number;
-                members: Array<{ accountId: string; role: "owner" | "member" }>;
+                members: Array<{
+                  accountId: string;
+                  role: "owner" | "member";
+                  roleIds?: Array<string>;
+                }>;
                 moreChannels?: boolean;
                 moreInvited?: boolean;
                 moreMembers?: boolean;
                 muted?: boolean;
                 name: string;
+                permissions?: Array<string>;
+                photoUrl?: string;
+                pinnedChannels?: Array<{
+                  alerts?: "all" | "mentions" | "none";
+                  conversationId: string;
+                  joinMuted?: boolean;
+                  joinShowsInInbox?: boolean;
+                  muted?: boolean;
+                  name: string;
+                  photoUrl?: string;
+                  pinned?: boolean;
+                  pinnedForEveryone?: boolean;
+                  position: number;
+                  showInInbox?: boolean;
+                  unreadCount: number;
+                }>;
                 role: "owner" | "member";
+                roleIds?: Array<string>;
                 spaceId: string;
                 unreadCount: number;
               };
@@ -2857,7 +3041,11 @@ export type ComponentApi<Name extends string | undefined = string | undefined> =
               routes?: Array<string>;
               type: "spaceMembers";
               value: null | {
-                members: Array<{ accountId: string; role: "owner" | "member" }>;
+                members: Array<{
+                  accountId: string;
+                  role: "owner" | "member";
+                  roleIds?: Array<string>;
+                }>;
                 next: null | string;
               };
             }
@@ -2884,13 +3072,48 @@ export type ComponentApi<Name extends string | undefined = string | undefined> =
                 channels: Array<{
                   alerts?: "all" | "mentions" | "none";
                   conversationId: string;
+                  joinMuted?: boolean;
+                  joinShowsInInbox?: boolean;
                   muted?: boolean;
                   name: string;
+                  photoUrl?: string;
+                  pinned?: boolean;
+                  pinnedForEveryone?: boolean;
                   position: number;
                   showInInbox?: boolean;
                   unreadCount: number;
                 }>;
                 next: null | number;
+              };
+            }
+          | {
+              answered?: Array<{
+                request: {
+                  lastChanged: string;
+                  operation: { args: any; type: string };
+                  plugin: string;
+                  version: string;
+                };
+                routes?: Array<string>;
+                value: any;
+              }>;
+              include?: Array<{
+                lastChanged: string;
+                operation: { args: any; type: string };
+                plugin: string;
+                version: string;
+              }>;
+              routes?: Array<string>;
+              type: "spaceRoles";
+              value: null | {
+                roles: Array<{
+                  admin: boolean;
+                  color?: string;
+                  name: string;
+                  permissions: Array<string>;
+                  position: number;
+                  roleId: string;
+                }>;
               };
             }
           | {
@@ -2917,6 +3140,7 @@ export type ComponentApi<Name extends string | undefined = string | undefined> =
                 invitedBy: string;
                 memberCount: number;
                 name: string;
+                photoUrl?: string;
                 spaceId: string;
               }>;
             }
@@ -2970,6 +3194,7 @@ export type ComponentApi<Name extends string | undefined = string | undefined> =
                 isMember: boolean;
                 memberCount: number;
                 name: string;
+                photoUrl?: string;
                 spaceId: string;
               };
             }
@@ -3070,13 +3295,14 @@ export type ComponentApi<Name extends string | undefined = string | undefined> =
             | { args: {}; type: "spaces" }
             | { args: { spaceId: string }; type: "space" }
             | {
-                args: { after?: string; spaceId: string };
+                args: { after?: string; search?: string; spaceId: string };
                 type: "spaceMembers";
               }
             | {
-                args: { after?: number; spaceId: string };
+                args: { after?: number; search?: string; spaceId: string };
                 type: "spaceChannels";
               }
+            | { args: { spaceId: string }; type: "spaceRoles" }
             | { args: {}; type: "spaceInvites" }
             | { args: { spaceId: string }; type: "spaceInviteLinks" }
             | { args: { code: string }; type: "spaceInviteLinkPreview" };
@@ -3180,6 +3406,7 @@ export type ComponentApi<Name extends string | undefined = string | undefined> =
               members: Array<string>;
               muted: boolean;
               name: null | string;
+              photoUrl?: string;
               pinnedAt?: number;
               readAt?: number;
               showInInbox?: boolean;
@@ -4451,6 +4678,7 @@ export type ComponentApi<Name extends string | undefined = string | undefined> =
               members: Array<string>;
               muted: boolean;
               name: null | string;
+              photoUrl?: string;
               pinnedAt?: number;
               readAt?: number;
               showInInbox?: boolean;
@@ -5246,24 +5474,66 @@ export type ComponentApi<Name extends string | undefined = string | undefined> =
             type: "spaces";
             value: Array<{
               alerts?: "all" | "mentions" | "none";
+              bannerUrl?: string;
               channels: Array<{
                 alerts?: "all" | "mentions" | "none";
                 conversationId: string;
+                joinMuted?: boolean;
+                joinShowsInInbox?: boolean;
                 muted?: boolean;
                 name: string;
+                photoUrl?: string;
+                pinned?: boolean;
+                pinnedForEveryone?: boolean;
+                position: number;
+                showInInbox?: boolean;
+                unreadCount: number;
+              }>;
+              everyonePermissions?: Array<string>;
+              everyonePins?: Array<{
+                alerts?: "all" | "mentions" | "none";
+                conversationId: string;
+                joinMuted?: boolean;
+                joinShowsInInbox?: boolean;
+                muted?: boolean;
+                name: string;
+                photoUrl?: string;
+                pinned?: boolean;
+                pinnedForEveryone?: boolean;
                 position: number;
                 showInInbox?: boolean;
                 unreadCount: number;
               }>;
               invited?: Array<string>;
               joinedAt?: number;
-              members: Array<{ accountId: string; role: "owner" | "member" }>;
+              members: Array<{
+                accountId: string;
+                role: "owner" | "member";
+                roleIds?: Array<string>;
+              }>;
               moreChannels?: boolean;
               moreInvited?: boolean;
               moreMembers?: boolean;
               muted?: boolean;
               name: string;
+              permissions?: Array<string>;
+              photoUrl?: string;
+              pinnedChannels?: Array<{
+                alerts?: "all" | "mentions" | "none";
+                conversationId: string;
+                joinMuted?: boolean;
+                joinShowsInInbox?: boolean;
+                muted?: boolean;
+                name: string;
+                photoUrl?: string;
+                pinned?: boolean;
+                pinnedForEveryone?: boolean;
+                position: number;
+                showInInbox?: boolean;
+                unreadCount: number;
+              }>;
               role: "owner" | "member";
+              roleIds?: Array<string>;
               spaceId: string;
               unreadCount: number;
             }>;
@@ -5289,24 +5559,66 @@ export type ComponentApi<Name extends string | undefined = string | undefined> =
             type: "space";
             value: null | {
               alerts?: "all" | "mentions" | "none";
+              bannerUrl?: string;
               channels: Array<{
                 alerts?: "all" | "mentions" | "none";
                 conversationId: string;
+                joinMuted?: boolean;
+                joinShowsInInbox?: boolean;
                 muted?: boolean;
                 name: string;
+                photoUrl?: string;
+                pinned?: boolean;
+                pinnedForEveryone?: boolean;
+                position: number;
+                showInInbox?: boolean;
+                unreadCount: number;
+              }>;
+              everyonePermissions?: Array<string>;
+              everyonePins?: Array<{
+                alerts?: "all" | "mentions" | "none";
+                conversationId: string;
+                joinMuted?: boolean;
+                joinShowsInInbox?: boolean;
+                muted?: boolean;
+                name: string;
+                photoUrl?: string;
+                pinned?: boolean;
+                pinnedForEveryone?: boolean;
                 position: number;
                 showInInbox?: boolean;
                 unreadCount: number;
               }>;
               invited?: Array<string>;
               joinedAt?: number;
-              members: Array<{ accountId: string; role: "owner" | "member" }>;
+              members: Array<{
+                accountId: string;
+                role: "owner" | "member";
+                roleIds?: Array<string>;
+              }>;
               moreChannels?: boolean;
               moreInvited?: boolean;
               moreMembers?: boolean;
               muted?: boolean;
               name: string;
+              permissions?: Array<string>;
+              photoUrl?: string;
+              pinnedChannels?: Array<{
+                alerts?: "all" | "mentions" | "none";
+                conversationId: string;
+                joinMuted?: boolean;
+                joinShowsInInbox?: boolean;
+                muted?: boolean;
+                name: string;
+                photoUrl?: string;
+                pinned?: boolean;
+                pinnedForEveryone?: boolean;
+                position: number;
+                showInInbox?: boolean;
+                unreadCount: number;
+              }>;
               role: "owner" | "member";
+              roleIds?: Array<string>;
               spaceId: string;
               unreadCount: number;
             };
@@ -5331,7 +5643,11 @@ export type ComponentApi<Name extends string | undefined = string | undefined> =
             routes?: Array<string>;
             type: "spaceMembers";
             value: null | {
-              members: Array<{ accountId: string; role: "owner" | "member" }>;
+              members: Array<{
+                accountId: string;
+                role: "owner" | "member";
+                roleIds?: Array<string>;
+              }>;
               next: null | string;
             };
           }
@@ -5358,13 +5674,48 @@ export type ComponentApi<Name extends string | undefined = string | undefined> =
               channels: Array<{
                 alerts?: "all" | "mentions" | "none";
                 conversationId: string;
+                joinMuted?: boolean;
+                joinShowsInInbox?: boolean;
                 muted?: boolean;
                 name: string;
+                photoUrl?: string;
+                pinned?: boolean;
+                pinnedForEveryone?: boolean;
                 position: number;
                 showInInbox?: boolean;
                 unreadCount: number;
               }>;
               next: null | number;
+            };
+          }
+        | {
+            answered?: Array<{
+              request: {
+                lastChanged: string;
+                operation: { args: any; type: string };
+                plugin: string;
+                version: string;
+              };
+              routes?: Array<string>;
+              value: any;
+            }>;
+            include?: Array<{
+              lastChanged: string;
+              operation: { args: any; type: string };
+              plugin: string;
+              version: string;
+            }>;
+            routes?: Array<string>;
+            type: "spaceRoles";
+            value: null | {
+              roles: Array<{
+                admin: boolean;
+                color?: string;
+                name: string;
+                permissions: Array<string>;
+                position: number;
+                roleId: string;
+              }>;
             };
           }
         | {
@@ -5391,6 +5742,7 @@ export type ComponentApi<Name extends string | undefined = string | undefined> =
               invitedBy: string;
               memberCount: number;
               name: string;
+              photoUrl?: string;
               spaceId: string;
             }>;
           }
@@ -5444,6 +5796,7 @@ export type ComponentApi<Name extends string | undefined = string | undefined> =
               isMember: boolean;
               memberCount: number;
               name: string;
+              photoUrl?: string;
               spaceId: string;
             };
           },

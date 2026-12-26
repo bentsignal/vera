@@ -29,8 +29,6 @@ const CAPSULE = 26;
 export const CONVERSATION_HEADER_HEIGHT =
   AVATAR + CAPSULE - CAPSULE_OVERLAP + 8;
 
-const CHANNEL_GLYPH = { android: "tag", ios: "number" } as const;
-
 /** How far below the status bar the soft edge reaches. */
 const EDGE = 14;
 
@@ -147,9 +145,9 @@ function HeaderAvatar({
   const isChannel = kind === "channel" || title.startsWith("#");
   return (
     <View style={{ height: AVATAR, width: AVATAR }}>
-      {/* With the photo under the one fading in, so the blank circle's
+      {/* With the photo under the one fading in, so the blank shape's
           gray stays inside its edge as `Avatar` keeps it, with no ring. */}
-      <Avatar name="" size="header" uri={avatarUrl} />
+      <Avatar name="" size="header" uri={avatarUrl} channel={isChannel} />
       <Animated.View
         key={isChannel ? "channel" : title}
         entering={FadeIn.duration(200)}
@@ -159,7 +157,7 @@ function HeaderAvatar({
           name={title}
           size="header"
           uri={avatarUrl}
-          glyph={isChannel ? CHANNEL_GLYPH : undefined}
+          channel={isChannel}
         />
       </Animated.View>
     </View>

@@ -118,7 +118,7 @@ void test("adding checks the name, image, ID, and limit", async () => {
   );
 });
 
-void test("any member adds to a space's emoji; only its owner removes them", async () => {
+void test("any member adds to a space's emoji; only its owner removes them by default", async () => {
   const { ctx } = setup();
   const books = customEmojiId(SPACE, uuid(1));
   const shelf = customEmojiId(SPACE, uuid(2));
@@ -170,11 +170,11 @@ void test("any member adds to a space's emoji; only its owner removes them", asy
   // A member can't remove one, even one they added.
   await assert.rejects(
     removeCustomEmoji(ctx, MAYA, { id: books }),
-    /SPACE_OWNER_REQUIRED/,
+    /SPACE_PERMISSION_REQUIRED/,
   );
   await assert.rejects(
     removeCustomEmoji(ctx, MAYA, { id: shelf }),
-    /SPACE_OWNER_REQUIRED/,
+    /SPACE_PERMISSION_REQUIRED/,
   );
   await assert.rejects(
     removeCustomEmoji(ctx, LEO, { id: shelf }),

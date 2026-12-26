@@ -174,11 +174,12 @@ function usePickerSections(
   const { address } = useAccount();
   const custom = useCustomScope(space?.id);
   const options = { maxVersion: MAX_VERSION, tone };
-  // A space's emoji take adds from accounts on its host (`addsToSpaceEmoji`).
+  // A space's emoji take adds from accounts on its host (`addsToSpaceEmoji`)
+  // that may add there (`addEmoji`).
   // The channel's space shows its add cell even with no emoji yet; your
   // other spaces only once they have some, so empty ones don't pile up.
   function addsTo(id: string) {
-    return addable && addsToSpaceEmoji(address, id);
+    return addable && addsToSpaceEmoji(address, id) && custom.adds.has(id);
   }
   const sections = [
     ...customSection("mine", "Your Emojis", custom.mine, addable),

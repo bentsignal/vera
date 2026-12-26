@@ -58,6 +58,7 @@ type RowsProps = Omit<
   keyboardFreeze: SharedValue<boolean>;
   /** A message was held: freezes the keyboard before the menu opens. */
   onHold: () => void;
+  spaceId: string | undefined;
 };
 
 /**
@@ -204,6 +205,7 @@ function NativeRows({
   keyboardFrozen,
   keyboardFreeze,
   onHold,
+  spaceId,
   ...shown
 }: RowsProps) {
   const { view, attach, ...place } = useAnchorPlacement(shown, hasNewer);
@@ -238,6 +240,7 @@ function NativeRows({
     // Frozen in the render the menu opens in, before it takes the keyboard.
     openMenu: open,
     openThread: onOpenThread,
+    spaceId,
     pages: {
       ...place,
       onLoadNewer,
@@ -319,6 +322,7 @@ export function NativeMessageList({
     >
       <NativeRows
         {...props}
+        spaceId={space?.id}
         handle={ref}
         keyboardFrozen={keyboard.frozen}
         keyboardFreeze={keyboard.freeze}

@@ -1,115 +1,11 @@
 import type { MutationCtx } from "./_generated/server.js";
+import { INDEXES } from "./fakeIndexes.ts";
 
 // Tests only: just enough of Convex's database for the queries and writes
 // the tests exercise, over in-memory rows.
 
 type Row = Record<string, unknown> & { _creationTime: number; _id: string };
 type Filter = (row: Row) => boolean;
-
-const INDEXES: Record<string, Record<string, string[]>> = {
-  assistants: { by_account: ["accountId"] },
-  activitySightings: {
-    by_account_key: ["accountId", "key", "seenAt"],
-    by_account_seen: ["accountId", "seenAt"],
-  },
-  chatSequence: {
-    by_conversation_deleted_seq: ["conversationId", "deleted", "seq"],
-    by_conversation_sent: ["conversationId", "sentAt"],
-    by_conversation_seq: ["conversationId", "seq"],
-    by_message: ["messageId"],
-  },
-  conversationChanges: { by_conversation: ["conversationId"] },
-  conversations: {
-    by_conversation: ["conversationId"],
-    by_space: ["spaceId"],
-    by_space_position: ["spaceId", "position"],
-  },
-  inboxBumps: { by_conversation: ["conversationId"] },
-  inboxEntries: {
-    by_account_conversation: ["accountId", "conversationId"],
-    by_account_pinned: ["accountId", "pinnedAt"],
-    by_account_section_activity: ["accountId", "section", "activityAt"],
-    by_account_space: ["accountId", "spaceId"],
-    by_conversation: ["conversationId"],
-  },
-  linkPreviewCache: { by_url: ["url"] },
-  linkPreviewWaits: {
-    by_message: ["messageId"],
-    by_url: ["url"],
-  },
-  memberEvents: { by_conversation_at: ["conversationId", "at"] },
-  members: {
-    by_account: ["accountId"],
-    by_conversation_account: ["conversationId", "accountId"],
-  },
-  mentions: {
-    by_account_conversation_sent: ["accountId", "conversationId", "sentAt"],
-    by_account_sent: ["accountId", "sentAt"],
-  },
-  messages: {
-    by_chat_sent: ["conversationId", "threadOnly", "sentAt"],
-    by_conversation_sent: ["conversationId", "sentAt"],
-    by_message: ["messageId"],
-    by_quote_author_conversation_sent: [
-      "quote.authorId",
-      "conversationId",
-      "sentAt",
-    ],
-    by_quote_author_sent: ["quote.authorId", "sentAt"],
-    by_thread_sent: ["threadId", "sentAt"],
-  },
-  notificationSettings: { by_account: ["accountId"] },
-  customEmoji: {
-    by_emoji: ["emojiId"],
-    by_owner_name: ["owner", "name"],
-  },
-  quickReactions: { by_account: ["accountId"] },
-  pushBadges: { by_account: ["accountId"] },
-  prefetchLimits: { by_account: ["accountId"] },
-  pushTokens: { by_account: ["accountId"] },
-  reactions: {
-    by_author_conversation_reacted: [
-      "messageAuthorId",
-      "conversationId",
-      "reactedAt",
-    ],
-    by_author_reacted: ["messageAuthorId", "reactedAt"],
-    by_conversation_reacted: ["conversationId", "reactedAt"],
-    by_message: ["messageId"],
-    by_message_account: ["messageId", "accountId"],
-  },
-  sequencing: { by_key: ["key"] },
-  readStates: {
-    by_conversation_account: ["conversationId", "accountId"],
-  },
-  readers: {
-    by_account_conversation: ["accountId", "conversationId"],
-  },
-  spaceInviteLinks: { by_code: ["code"], by_space: ["spaceId"] },
-  spaceInvites: {
-    by_account: ["accountId"],
-    by_space_account: ["spaceId", "accountId"],
-  },
-  spaceRemovals: { by_space_account: ["spaceId", "accountId"] },
-  spaceMembers: {
-    by_account: ["accountId"],
-    by_space_account: ["spaceId", "accountId"],
-  },
-  spaces: { by_space: ["spaceId"] },
-  threadMembers: {
-    by_account_reply: ["accountId", "lastReplyAt"],
-    by_thread_account: ["threadId", "accountId"],
-  },
-  threads: {
-    by_conversation_reply: ["conversationId", "lastReplyAt"],
-    by_thread: ["threadId"],
-  },
-  typing: {
-    by_account_conversation: ["accountId", "conversationId"],
-    by_conversation: ["conversationId", "typedAt"],
-    by_conversation_thread_typed: ["conversationId", "threadId", "typedAt"],
-  },
-};
 
 /** A row's field, or a nested one (`quote.authorId`). */
 function valueAt(row: Record<string, unknown>, path: string) {
@@ -223,6 +119,36 @@ function range() {
   return builder;
 }
 
+/**
+ * A search index's filter: every word searched for starts a word of the
+ * field (Convex ranks by relevance; tests only check what matches).
+ */
+function searchFilter() {
+  const filters: Filter[] = [];
+  function words(text: unknown) {
+    return String(text)
+      .toLowerCase()
+      .split(/[^a-z0-9]+/u)
+      .filter(Boolean);
+  }
+  const builder = {
+    eq: (field: string, value: unknown) => {
+      filters.push((row) => valueAt(row, field) === value);
+      return builder;
+    },
+    search: (field: string, text: string) => {
+      filters.push((row) =>
+        words(text).every((word) =>
+          words(valueAt(row, field)).some((have) => have.startsWith(word)),
+        ),
+      );
+      return builder;
+    },
+    filters,
+  };
+  return builder;
+}
+
 /** A scheduler that notes each call rather than running it. */
 function recorder(scheduled: { args: unknown; delay: number }[]) {
   return {
@@ -312,6 +238,19 @@ export function fakeCtx(tables: Record<string, Record<string, unknown>[]>) {
           const builder = range();
           build(builder);
           return results(select(table, index, builder.filters), reads);
+        },
+        withSearchIndex: (
+          _index: string,
+          build: (builder: ReturnType<typeof searchFilter>) => unknown,
+        ) => {
+          const builder = searchFilter();
+          build(builder);
+          return results(
+            (rows[table] ?? []).filter((row) =>
+              builder.filters.every((filter) => filter(row)),
+            ),
+            reads,
+          );
         },
       }),
     },
