@@ -1,42 +1,51 @@
 import type { Channel, Space } from "@decentralized-convex/messages";
-import { useState } from "react";
+import { useLocalSearchParams } from "expo-router";
 
-import { SegmentedSection } from "~/components/segmented-section";
+import type { PinScope } from "~/features/spaces/pins";
 import { useChannelSettings } from "~/features/messaging/channel-settings";
 import { useSpaceChannels } from "~/features/messaging/spaces";
 import { ArrangeList } from "~/features/spaces/arrange-list";
 import { ChannelListPage, NoResults } from "~/features/spaces/channel-list";
-import { can } from "~/features/spaces/permissions";
 import {
   isPinned,
+  PINS_TITLE,
   pinsOf,
   setPinned,
   setPinOrder,
 } from "~/features/spaces/pins";
 import { useChannelSearch } from "~/features/spaces/space-search";
-import { firstSection } from "~/lib/ui-modifiers";
-
-const SCOPES = ["You", "Everyone"] as const;
 
 /**
- * Which channels the space's page shows you, and in what order; with
- * `manageChannels`, the same for everyone.
+ * Which channels you have pinned in a space, and in what order, or
+ * which it pins for everyone (`manageChannels`).
  */
 export default function PinnedChannelsScreen() {
+  const { scope } = useLocalSearchParams<{
+    /** Whose pins (absent: yours). */
+    scope?: PinScope;
+  }>();
+  const shown = scope === "everyone" ? "everyone" : "you";
   return (
-    <ChannelListPage title="Pinned Channels">
-      {(space, query) => <PinnedChannels query={query} space={space} />}
+    <ChannelListPage title={PINS_TITLE[shown]}>
+      {(space, query) => (
+        <PinnedChannels query={query} scope={shown} space={space} />
+      )}
     </ChannelListPage>
   );
 }
 
-function PinnedChannels({ query, space }: { query: string; space: Space }) {
+function PinnedChannels({
+  query,
+  scope,
+  space,
+}: {
+  query: string;
+  scope: PinScope;
+  space: Space;
+}) {
   const settings = useChannelSettings();
   const all = useSpaceChannels(space);
   const results = useChannelSearch(space.spaceId, query).data;
-  const [tab, setTab] = useState<(typeof SCOPES)[number]>("You");
-  const manages = can(space, "manageChannels");
-  const scope = manages && tab === "Everyone" ? "everyone" : "you";
 
   function toggle(channel: Channel) {
     const pinned = !isPinned(channel, scope);
@@ -49,16 +58,6 @@ function PinnedChannels({ query, space }: { query: string; space: Space }) {
   if (results?.length === 0) return <NoResults />;
   return (
     <ArrangeList
-      header={
-        manages ? (
-          <SegmentedSection
-            modifiers={firstSection}
-            values={SCOPES}
-            value={tab}
-            onChange={setTab}
-          />
-        ) : undefined
-      }
       // A search lists what it finds, pinned or not.
       items={results === undefined ? pinsOf(space, scope) : []}
       others={

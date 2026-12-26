@@ -9,6 +9,7 @@ import { pageIncludes } from "./includes.ts";
 import { react, reactions } from "./reactions.ts";
 import { send } from "./sending.ts";
 import { threadSummaries } from "./threads.ts";
+import { markUnread } from "./unreadMarks.ts";
 
 // A busy conversation: many people sending at once must not write the
 // same documents (they'd conflict, and a slow send could lose every
@@ -137,6 +138,50 @@ void test("reading writes only the reader's read state", async (t) => {
   // Reading back to an earlier time doesn't unread anything.
   await markRead(fake.ctx, LEO, { conversationId: GROUP, readAt: 10 });
   assert.equal(await unread(), 0);
+});
+
+void test("a conversation marked unread stays so until you read it or send in it", async (t) => {
+  at(t, 1_000);
+  const fake = groups();
+  await say(fake, MAYA, "one");
+  await say(fake, MAYA, "two");
+  async function row() {
+    const listed = await inbox(fake.ctx, LEO, {});
+    return listed.find((item) => item.conversationId === GROUP);
+  }
+  const place = { conversationId: GROUP, readAt: 1_000 };
+  await markRead(fake.ctx, LEO, place);
+  await markUnread(fake.ctx, LEO, { conversationId: GROUP });
+  assert.equal((await row())?.unreadCount, 1);
+  // Their place stays: they've still read what they read.
+  assert.equal((await row())?.readAt, 1_000);
+
+  // Opening it reads up to the same message, which is enough.
+  await markRead(fake.ctx, LEO, place);
+  assert.equal((await row())?.unreadCount, 0);
+
+  // A newer message is the one unread, not one more.
+  await markUnread(fake.ctx, LEO, { conversationId: GROUP });
+  t.mock.timers.tick(10);
+  await say(fake, MAYA, "three");
+  assert.equal((await row())?.unreadCount, 1);
+
+  // It works when the newest message is their own, and sending ends it.
+  await say(fake, LEO, "mine");
+  await markUnread(fake.ctx, LEO, { conversationId: GROUP });
+  assert.equal((await row())?.unreadCount, 1);
+  t.mock.timers.tick(10);
+  await say(fake, LEO, "mine again");
+  assert.equal((await row())?.unreadCount, 0);
+});
+
+void test("only someone in a conversation can mark it unread", async (t) => {
+  at(t, 1_000);
+  const fake = groups();
+  await assert.rejects(
+    markUnread(fake.ctx, "stranger@vera.chat", { conversationId: GROUP }),
+    /CONVERSATION_NOT_FOUND/,
+  );
 });
 
 void test("sending marks what came before it read", async (t) => {

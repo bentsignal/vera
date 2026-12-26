@@ -45,19 +45,14 @@ export const spaceTables = {
     alertsSince: v.optional(v.number()),
     // Alerts hidden for every channel in the space.
     muted: v.optional(v.boolean()),
-    // The order of their own page, once they've changed it from their own
-    // pins, then the space's; ones it leaves out come last.
-    pinOrder: v.optional(v.array(v.string())),
-    // The channels they pinned to their own page of the space, in the
-    // order pinned; one deleted since is ignored (spacePins.ts).
+    // The channels they pinned for themselves, in their order; one deleted
+    // since is ignored (spacePins.ts).
     pinnedChannels: v.optional(v.array(v.string())),
     role: spaceRole,
     // Their roles (`spaceRoles`); a deleted role's ID is ignored until a
     // job takes it off (spaceRoles.ts).
     roleIds: v.optional(v.array(v.string())),
     spaceId: v.string(),
-    // The channels the space pins that they took off their own page.
-    unpinnedChannels: v.optional(v.array(v.string())),
   })
     .index("by_account", ["accountId"])
     .index("by_space_account", ["spaceId", "accountId"])

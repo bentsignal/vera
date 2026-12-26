@@ -27,7 +27,7 @@ const PIN_ACTIONS = {
   },
 } as const;
 
-/** Pins a channel to the space's page, or takes it off (see `setPinned`). */
+/** Pins a channel for you or everyone, or unpins it (see `setPinned`). */
 function pinAction({
   scope,
   ...change

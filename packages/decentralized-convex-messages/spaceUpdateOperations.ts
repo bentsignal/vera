@@ -7,8 +7,8 @@ const picture = v.optional(v.union(v.null(), v.string()));
 /** The writes that change a space or a channel, part of `messagesProtocol`. */
 export const spaceUpdateMutations = {
   /**
-   * Puts the channels on the caller's own page of a space (see
-   * `pinChannel`) in the order given. Ones it leaves out go last.
+   * Puts the channels the caller pinned in a space (see `pinChannel`) in
+   * the order given. Ones it leaves out go last.
    */
   orderPins: defineOperation({
     args: v.object({
@@ -19,7 +19,7 @@ export const spaceUpdateMutations = {
   }),
   /**
    * Puts the channels a space pins for everyone in the order given
-   * (`manageChannels`). People who changed their own page's order keep it.
+   * (`manageChannels`). Ones it leaves out go last.
    */
   orderPinsForEveryone: defineOperation({
     args: v.object({

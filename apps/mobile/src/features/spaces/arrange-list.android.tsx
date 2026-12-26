@@ -10,7 +10,6 @@ import { useCSSVariable } from "uniwind";
 import type { ArrangeListProps } from "./arrange-list-types";
 import { Avatar } from "~/components/avatar";
 import { DragList } from "~/components/drag-list";
-import { NativeHost } from "~/components/native-host";
 import { SymbolIcon } from "~/components/symbol-icon";
 import { ANDROID_TAB_BAR } from "~/components/tab-bar";
 import { impact } from "~/lib/native-extras";
@@ -20,7 +19,6 @@ import { impact } from "~/lib/native-extras";
  * around them, since Compose's lists can't be reordered.
  */
 export function ArrangeList({
-  header,
   items,
   onMore,
   onReorder,
@@ -37,9 +35,6 @@ export function ArrangeList({
       style={{ backgroundColor: colors.surface, flex: 1 }}
       contentContainerStyle={{ gap: SECTION_GAP, padding: 16 }}
     >
-      {header !== undefined && (
-        <NativeHost matchContents={{ vertical: true }}>{header}</NativeHost>
-      )}
       {items.length > 0 && (
         <DragList
           bottomInset={bottomInset}

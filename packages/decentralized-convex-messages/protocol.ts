@@ -87,7 +87,8 @@ export const messagesProtocol = definePluginProtocol({
     }),
     /**
      * Changes the text of your own message, and who it @mentions (as in
-     * `send`); its attachments stay. It comes back with `editedAt`.
+     * `send`); its attachments stay. It comes back with `editedAt`,
+     * unless it was sent only seconds ago (see `editedAtAfter`).
      * Fails with `NOT_MESSAGE_AUTHOR` for anyone else's message.
      */
     editMessage: defineOperation({
@@ -118,6 +119,14 @@ export const messagesProtocol = definePluginProtocol({
         readAt: v.number(),
         threadId: v.string(),
       }),
+      returns: v.null(),
+    }),
+    /**
+     * Marks a thread you're in unread: its `unreadCount` is 1 until you
+     * next read it (`markThreadRead`) or reply.
+     */
+    markThreadUnread: defineOperation({
+      args: v.object({ conversationId: v.string(), threadId: v.string() }),
       returns: v.null(),
     }),
     /**
@@ -217,6 +226,14 @@ export const messagesProtocol = definePluginProtocol({
     }),
     markRead: defineOperation({
       args: v.object({ conversationId: v.string(), readAt: v.number() }),
+      returns: v.null(),
+    }),
+    /**
+     * Marks a conversation unread: its `unreadCount` is at least 1 until
+     * you next read it (`markRead`) or send in it. Your `readAt` stays.
+     */
+    markUnread: defineOperation({
+      args: v.object({ conversationId: v.string() }),
       returns: v.null(),
     }),
     /**
@@ -394,17 +411,16 @@ export const messagesProtocol = definePluginProtocol({
       returns: v.null(),
     }),
     /**
-     * Puts a channel on the caller's own page of its space, or takes it
-     * off, one the space pins included. They pin at most
-     * `MAX_PINNED_CHANNELS` of their own.
+     * Pins a channel for the caller alone, last, or unpins it. The
+     * space's own pins are apart from these.
      */
     pinChannel: defineOperation({
       args: v.object({ conversationId: v.string(), pinned: v.boolean() }),
       returns: v.null(),
     }),
     /**
-     * Pins a channel to everyone's page of its space, or takes it off
-     * (`manageChannels`). A space pins at most `MAX_PINNED_CHANNELS`.
+     * Pins a channel for everyone in its space, last, or unpins it
+     * (`manageChannels`). A space pins at most `MAX_SPACE_PINS`.
      */
     pinChannelForEveryone: defineOperation({
       args: v.object({ conversationId: v.string(), pinned: v.boolean() }),

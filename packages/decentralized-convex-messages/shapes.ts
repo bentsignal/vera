@@ -142,7 +142,10 @@ export const message = v.object({
    * previews, or mentions; any other deleted message is gone.
    */
   deletedAt: v.optional(v.number()),
-  /** When its author last changed its text (see `editMessage`). */
+  /**
+   * When its author last changed its text (see `editMessage`), leaving out
+   * changes within seconds of sending it.
+   */
   editedAt: v.optional(v.number()),
   /** The first link's preview, for apps from before `linkPreviews`. */
   linkPreview: v.union(v.null(), linkPreview),
@@ -224,7 +227,8 @@ export const conversation = v.object({
   /**
    * Others' messages since the caller's place that still show: how many
    * in a direct message or a group; in a channel, 1 if any (its row shows
-   * a dot, and a badge counts a channel once).
+   * a dot, and a badge counts a channel once). At least 1 while the
+   * caller has it marked unread (`markUnread`).
    */
   unreadCount: v.number(),
   updatedAt: v.number(),
@@ -251,13 +255,8 @@ export const channel = v.object({
   name: v.string(),
   /** Its photo (absent: none, or an older PDS). */
   photoUrl: v.optional(v.string()),
-  /**
-   * On the caller's page of its space: pinned by them, or for everyone
-   * and they haven't taken it off (absent: no).
-   */
+  /** Whether the caller pinned it for themselves (absent: no). */
   pinned: v.optional(v.boolean()),
-  /** Whether the caller pinned it themselves (absent: no). */
-  pinnedByCaller: v.optional(v.boolean()),
   /** Whether the space pins it for everyone (absent: no). */
   pinnedForEveryone: v.optional(v.boolean()),
   position: v.number(),
@@ -278,11 +277,8 @@ export const SPACE_PAGE_SIZE = 50;
 export const SPACE_PREVIEW_SIZE = 20;
 /** The most spaces `spaces` lists. */
 export const MAX_SPACES_LISTED = 50;
-/**
- * The most channels a space pins for everyone, and the most a member
- * pins to their own page (see `pinChannel`).
- */
-export const MAX_PINNED_CHANNELS = 5;
+/** The most channels a space pins for everyone. Members pin any number. */
+export const MAX_SPACE_PINS = 3;
 /** The most channels a space lists in a new member's Inbox. */
 export const MAX_INBOX_CHANNELS = 3;
 
@@ -325,15 +321,11 @@ export const space = v.object({
   /** Its photo (absent: none, or an older PDS). */
   photoUrl: v.optional(v.string()),
   /**
-   * The channels on the caller's page of the space, in their order: at
-   * first those they pinned, then the space's (absent from older PDSs;
-   * empty when none are pinned).
+   * The channels the caller pinned for themselves, in their order (absent
+   * from older PDSs). `space` has them all; `spaces` the first few.
    */
   pinnedChannels: v.optional(v.array(channel)),
-  /**
-   * The channels the space pins for everyone, in its order, the ones the
-   * caller took off their own page included (absent from older PDSs).
-   */
+  /** The channels the space pins for everyone, in its order (likewise). */
   everyonePins: v.optional(v.array(channel)),
   /**
    * What Everyone may (see `SPACE_PERMISSIONS`). Absent from older PDSs,
@@ -443,7 +435,8 @@ const threadListingFields = {
   /**
    * 1 if others replied here after `lastReadAt` (leaving out the first,
    * which shows, and is read, in the conversation), else 0: rows show a
-   * dot. Zero when the caller isn't following it. (PDSs before this
+   * dot. Also 1 while they have it marked unread (`markThreadUnread`).
+   * Zero when the caller isn't following it. (PDSs before this
    * counted them, at most `MAX_THREAD_UNREAD`.)
    */
   unreadCount: v.number(),

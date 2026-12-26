@@ -28,6 +28,8 @@ const messageWrites: Readonly<Record<string, "home" | "shared">> = {
   markActivitySeen: "home",
   markRead: "home",
   markThreadRead: "home",
+  markThreadUnread: "home",
+  markUnread: "home",
   moveChannel: "shared",
   openDirect: "shared",
   orderPins: "shared",

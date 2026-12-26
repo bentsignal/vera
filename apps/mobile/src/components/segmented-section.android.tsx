@@ -1,4 +1,3 @@
-import type { ModifierConfig } from "@expo/ui/jetpack-compose/modifiers";
 import { FieldGroup } from "@expo/ui";
 import {
   SegmentedButton,
@@ -13,19 +12,16 @@ import { plainRow } from "~/lib/ui-modifiers";
  * form below it shows. `segmented-section.tsx` is the SwiftUI version.
  */
 export function SegmentedSection<T extends string>({
-  modifiers,
   values,
   value,
   onChange,
 }: {
-  /** Its section's modifiers, such as `firstSection`. */
-  modifiers?: ModifierConfig[];
   values: readonly T[];
   value: T;
   onChange: (value: T) => void;
 }) {
   return (
-    <FieldGroup.Section modifiers={modifiers}>
+    <FieldGroup.Section>
       <SingleChoiceSegmentedButtonRow modifiers={plainRow}>
         {values.map((item) => (
           <SegmentedButton

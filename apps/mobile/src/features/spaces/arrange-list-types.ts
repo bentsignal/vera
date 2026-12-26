@@ -1,9 +1,6 @@
 import type { Channel } from "@decentralized-convex/messages";
-import type { ReactNode } from "react";
 
 export interface ArrangeListProps {
-  /** A section above the channels. */
-  header?: ReactNode;
   /** The channels to drag into order. */
   items: readonly Channel[];
   /** The new order, and which channel moved. */

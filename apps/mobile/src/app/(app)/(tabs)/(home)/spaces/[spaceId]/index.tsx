@@ -8,7 +8,6 @@ import { FieldGroup, Text } from "@expo/ui";
 
 import { ListItem } from "~/components/list-item";
 import { NavigationRow } from "~/components/navigation-row";
-import { SectionHeaderWithEdit } from "~/components/section-header";
 import { addsToSpaceEmoji } from "~/features/emoji-picker/custom-emoji";
 import { useCustomEmoji } from "~/features/emoji-picker/use-custom-emoji";
 import { AccountScope, useAccount } from "~/features/messaging/account";
@@ -19,9 +18,9 @@ import {
   useSpaceActions,
   useSpaceInviteLinks,
 } from "~/features/messaging/spaces";
-import { pinnedChannels, useChannelRow } from "~/features/spaces/channel-rows";
 import { useCreateInviteLink } from "~/features/spaces/invite-links-section";
 import { can } from "~/features/spaces/permissions";
+import { PinnedSections } from "~/features/spaces/pinned-sections";
 import { markLeaving } from "~/features/spaces/removal";
 import { SpacePageList } from "~/features/spaces/space-page-list";
 import { nativeColors } from "~/lib/colors";
@@ -103,18 +102,6 @@ function SpacePage({
   // up into the native one as it scrolls under it.
   const header = space.bannerUrl !== undefined || space.photoUrl !== undefined;
   const [collapsed, setCollapsed] = useState(false);
-  const pinned = pinnedChannels(space);
-  const title = pinned[0]?.pinned === true ? "Pinned" : "Channels";
-  const channelRow = useChannelRow(space);
-  const router = useRouter();
-  const { address: account } = useAccount();
-
-  function editPins() {
-    router.push({
-      params: { account, spaceId: space.spaceId },
-      pathname: "/spaces/[spaceId]/pinned",
-    });
-  }
 
   return (
     <>
@@ -124,14 +111,7 @@ function SpacePage({
       {/* Fades in once loaded instead of popping in. */}
       <Animated.View entering={FadeIn.duration(220)} style={{ flex: 1 }}>
         <SpacePageList header={header} space={space} onCollapse={setCollapsed}>
-          <FieldGroup.Section title={title}>
-            {space.pinnedChannels !== undefined && (
-              <FieldGroup.SectionHeader>
-                <SectionHeaderWithEdit title={title} onEdit={editPins} />
-              </FieldGroup.SectionHeader>
-            )}
-            {pinned.map(channelRow)}
-          </FieldGroup.Section>
+          <PinnedSections space={space} />
           <PageRows space={space} />
           <ManageRows space={space} />
           {space.role !== "owner" && (

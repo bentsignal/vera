@@ -10,7 +10,7 @@ import { chosenAlerts } from "./alertChoice.ts";
 import { changedAtOf } from "./changes.ts";
 import { latestMessage, unreadOf } from "./chatMessages.ts";
 import { createdId, isCreatedId } from "./naming.ts";
-import { readPosition } from "./readStates.ts";
+import { readPlace } from "./readStates.ts";
 import {
   getSpace,
   getSpaceMember,
@@ -315,9 +315,14 @@ export async function toConversation(
     conversation.kind === "channel"
       ? []
       : memberAddresses(ctx, conversation, spaces),
-    readPosition(ctx, access, accountId).then(async (readAt) => ({
-      readAt,
-      unread: await unreadOf(ctx, conversation, accountId, readAt),
+    readPlace(
+      ctx,
+      conversation.conversationId,
+      accountId,
+      access.readBefore,
+    ).then(async (place) => ({
+      readAt: place.readAt,
+      unread: await unreadOf(ctx, conversation, accountId, place),
     })),
     changedAtOf(ctx, conversation),
   ]);

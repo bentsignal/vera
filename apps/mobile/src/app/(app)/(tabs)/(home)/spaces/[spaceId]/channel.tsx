@@ -15,7 +15,7 @@ import { ChannelPhotoSection } from "~/features/spaces/channel-photo-section";
 import { alertInboxFull, inboxFull } from "~/features/spaces/join-settings";
 import { homeOnHost } from "~/features/spaces/permissions";
 import { usePictureEditor } from "~/features/spaces/picture-editor";
-import { isPinned, setPinned } from "~/features/spaces/pins";
+import { isPinned, pinsOf, setPinned } from "~/features/spaces/pins";
 import { useChannelSearch } from "~/features/spaces/space-search";
 import { SpaceSubpage } from "~/features/spaces/space-subpage";
 import { dismissKeyboardOnScroll } from "~/lib/ui-modifiers";
@@ -49,9 +49,11 @@ function Found({
   name: string;
   space: Space;
 }) {
-  const loaded = [...space.channels, ...(space.pinnedChannels ?? [])].find(
-    (item) => item.conversationId === conversationId,
-  );
+  const loaded = [
+    ...space.channels,
+    ...pinsOf(space, "you"),
+    ...pinsOf(space, "everyone"),
+  ].find((item) => item.conversationId === conversationId);
   const searched = useChannelSearch(
     space.spaceId,
     loaded === undefined ? name : "",

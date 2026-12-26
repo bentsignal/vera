@@ -9,13 +9,18 @@ import Animated, {
 } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { scheduleOnRN } from "react-native-worklets";
-import { useScrollGeometryChange } from "@expo/ui/swift-ui/modifiers";
+import {
+  Animation,
+  animation,
+  useScrollGeometryChange,
+} from "@expo/ui/swift-ui/modifiers";
 
 import type { SpacePageListProps } from "./space-page-list";
 import { BleedSection, useBleedWidth } from "~/components/bleed-section";
 import { FieldList } from "~/components/field-list";
 import { NativeHost } from "~/components/native-host";
 import { closeSections, underStatusBar } from "~/lib/ui-modifiers";
+import { usePinsExpanded } from "./collapsed-pins";
 import { SpaceBanner, SpaceHeader } from "./space-header";
 
 /** The native header's height below the status bar. */
@@ -72,8 +77,19 @@ function ClearTop({
   );
 }
 
+/** The page's list modifiers; its pins slide as they're put away. */
+function useListModifiers({ spaceId }: SpacePageListProps["space"]) {
+  const shared = usePinsExpanded(spaceId, "everyone").expanded;
+  const own = usePinsExpanded(spaceId, "you").expanded;
+  return [
+    ...closeSections,
+    animation(Animation.default, (shared ? 1 : 0) + (own ? 2 : 0)),
+  ];
+}
+
 /** iOS `SpacePageList` with a header, which scrolls with the list. */
 function WithHeader({ children, onCollapse, space }: SpacePageListProps) {
+  const modifiers = useListModifiers(space);
   const width = useBleedWidth();
   const { top } = useSafeAreaInsets();
   const banner = space.bannerUrl;
@@ -96,7 +112,7 @@ function WithHeader({ children, onCollapse, space }: SpacePageListProps) {
         <FieldList
           clearsTabBar
           modifiers={[
-            ...closeSections,
+            ...modifiers,
             ...(banner === undefined ? [] : underStatusBar),
             ...(scroll === null ? [] : [scroll]),
           ]}
@@ -122,10 +138,15 @@ function WithHeader({ children, onCollapse, space }: SpacePageListProps) {
 
 export function SpacePageList(props: SpacePageListProps) {
   if (props.header) return <WithHeader {...props} />;
+  return <WithoutHeader {...props} />;
+}
+
+function WithoutHeader({ children, space }: SpacePageListProps) {
+  const modifiers = useListModifiers(space);
   return (
     <NativeHost style={{ flex: 1 }}>
-      <FieldList clearsTabBar modifiers={closeSections}>
-        {props.children}
+      <FieldList clearsTabBar modifiers={modifiers}>
+        {children}
       </FieldList>
     </NativeHost>
   );

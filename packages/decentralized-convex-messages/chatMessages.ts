@@ -1,5 +1,7 @@
 import type { Doc } from "./_generated/dataModel.js";
 import type { QueryCtx } from "./_generated/server.js";
+import type { ReadPlace } from "./readStates.ts";
+import { shownUnread } from "./readStates.ts";
 import { numberedUnread } from "./sequences.ts";
 
 // What a conversation itself shows: every message but the replies kept in
@@ -109,17 +111,22 @@ async function scannedUnread(
 /**
  * A row's unread: how many for a direct message or a group (the app's
  * badge counts each message), and for a channel only whether anything is
- * (it shows as a dot, and the badge counts a channel once).
+ * (it shows as a dot, and the badge counts a channel once). One marked
+ * unread has at least 1.
  */
 export async function unreadOf(
   ctx: QueryCtx,
   conversation: Doc<"conversations">,
   accountId: string,
-  readAt: number,
+  { markedUnread, readAt }: ReadPlace,
 ) {
   const { conversationId, kind } = conversation;
   if (kind !== "channel") {
-    return unreadCount(ctx, conversationId, accountId, readAt);
+    return shownUnread(
+      await unreadCount(ctx, conversationId, accountId, readAt),
+      markedUnread,
+    );
   }
+  if (markedUnread) return 1;
   return (await hasUnread(ctx, conversationId, accountId, readAt)) ? 1 : 0;
 }

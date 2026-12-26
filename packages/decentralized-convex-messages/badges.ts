@@ -5,11 +5,11 @@ import type { ActivityItem, InboxKind } from "./protocol.ts";
 import type { AccountSettings } from "./settings.ts";
 import { activity, isUnseen } from "./activity.ts";
 import { alertsFor } from "./alerts.ts";
-import { hasUnread, unreadCount } from "./chatMessages.ts";
+import { unreadOf } from "./chatMessages.ts";
 import { listedAccess } from "./inboxPages.ts";
 import { pendingInvites } from "./pendingInvites.ts";
 import { INBOX_PAGE_SIZE } from "./protocol.ts";
-import { readPosition } from "./readStates.ts";
+import { readPlace } from "./readStates.ts";
 import { notificationSettings } from "./settings.ts";
 import { unreadThreadCount } from "./threadLists.ts";
 
@@ -36,19 +36,22 @@ export function countsRow(
 
 /**
  * What a row Home counts adds to it: a direct message's or group's every
- * unread message, a channel's 1 if anything in it is unread.
+ * unread message, a channel's 1 if anything in it is unread, and at least
+ * 1 for one marked unread (see `unreadOf`).
  */
 export async function rowCount(
   ctx: QueryCtx,
   access: ConversationAccess,
   accountId: string,
 ) {
-  const { conversationId, kind } = access.conversation;
-  const readAt = await readPosition(ctx, access, accountId);
-  if (kind !== "channel") {
-    return unreadCount(ctx, conversationId, accountId, readAt);
-  }
-  return (await hasUnread(ctx, conversationId, accountId, readAt)) ? 1 : 0;
+  const { conversation, readBefore } = access;
+  const place = await readPlace(
+    ctx,
+    conversation.conversationId,
+    accountId,
+    readBefore,
+  );
+  return unreadOf(ctx, conversation, accountId, place);
 }
 
 /**

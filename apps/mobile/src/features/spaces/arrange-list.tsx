@@ -23,14 +23,12 @@ import {
  * to them. `arrange-list.android.tsx` is the Android version.
  */
 export function ArrangeList({
-  header,
   items,
   onMore,
   onReorder,
   others = [],
   pins,
 }: ArrangeListProps) {
-  const first = header === undefined ? firstSection : undefined;
   const more = onMore !== undefined && (
     <Button
       label="Show More"
@@ -53,9 +51,8 @@ export function ArrangeList({
   return (
     <NativeHost style={{ flex: 1 }}>
       <FieldList modifiers={[...closeSections, ...editingList]}>
-        {header}
         {items.length > 0 && (
-          <FieldGroup.Section modifiers={first}>
+          <FieldGroup.Section modifiers={firstSection}>
             <List.ForEach onMove={onMove}>
               {items.map((channel) => (
                 <Row
@@ -70,7 +67,7 @@ export function ArrangeList({
         )}
         {others.length > 0 && (
           <FieldGroup.Section
-            modifiers={items.length === 0 ? first : undefined}
+            modifiers={items.length === 0 ? firstSection : undefined}
           >
             {others.map((channel) => (
               <Row key={channel.conversationId} channel={channel} pins={pins} />

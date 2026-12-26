@@ -63,16 +63,16 @@ space writes go to the host (a later change; nothing here blocks it).
 
 ### Permissions
 
-| Permission       | Lets you                                                                                                 | Everyone (default) |
-| ---------------- | -------------------------------------------------------------------------------------------------------- | ------------------ |
-| `editSpace`      | Change the space's name, photo and banner                                                                | no                 |
-| `manageChannels` | Add, rename and delete channels; set their photos; pin them for everyone; set new-member defaults    | no                 |
-| `invite`         | Invite people and make invite links                                                                      | **yes**            |
-| `manageInvites`  | See and delete everyone's invite links                                                                   | no                 |
-| `addEmoji`       | Add to the space's custom emoji                                                                          | **yes**            |
-| `manageEmoji`    | Remove anyone's custom emoji                                                                             | no                 |
-| `removeMembers`  | Remove people from the space                                                                             | no                 |
-| `manageRoles`    | Make, change and hand out roles below your own                                                           | no                 |
+| Permission       | Lets you                                                                                          | Everyone (default) |
+| ---------------- | ------------------------------------------------------------------------------------------------- | ------------------ |
+| `editSpace`      | Change the space's name, photo and banner                                                         | no                 |
+| `manageChannels` | Add, rename and delete channels; set their photos; pin them for everyone; set new-member defaults | no                 |
+| `invite`         | Invite people and make invite links                                                               | **yes**            |
+| `manageInvites`  | See and delete everyone's invite links                                                            | no                 |
+| `addEmoji`       | Add to the space's custom emoji                                                                   | **yes**            |
+| `manageEmoji`    | Remove anyone's custom emoji                                                                      | no                 |
+| `removeMembers`  | Remove people from the space                                                                      | no                 |
+| `manageRoles`    | Make, change and hand out roles below your own                                                    | no                 |
 
 #396's rule becomes the defaults: Everyone has `addEmoji`, and removal
 needs `manageEmoji` (the owner has every permission). Today's invite
@@ -223,10 +223,11 @@ From the top:
    once the header scrolls away.
 2. **Create Invite** button, for anyone with `invite`. Makes a link and
    opens it to share, as Create Invite Link does now.
-3. **Pinned channels**: your own pins, then the ones the space pins for
-   everyone (see Pins below), each a row that opens the channel. New
-   spaces pin #general. With nothing pinned (every space today), it
-   shows the first channel by position.
+3. **Pinned channels**, in two sections whose titles collapse them: Space
+   Pins, then Your Pins (see Pins below), each a row that opens the
+   channel. A section without channels isn't shown, so new members see
+   only Space Pins. New spaces pin #general. With nothing pinned (every
+   space today), it shows the first channel by position.
 4. **Rows**, each pushing its own page, styled like the Emojis row:
    Text Channels (count), Members (count), Notifications (your current
    level as the value), Invite Links (for anyone with `invite` or
@@ -299,18 +300,16 @@ later; the server already supports reordering (`updateSpaceRole`'s
 - Roles have a color (`color`, `#RRGGBB`) and show how many hold them.
   Members lists the owner and highest roles first.
 - A channel can be made with a photo (`createChannel`'s `photoUrl`).
-- **Pins** are per person, in one list with the space's. Anyone can pin
-  up to 5 channels to their own page, and `manageChannels` pins up to 5
-  for everyone. Your own come first, in the order pinned; a channel
-  pinned both ways is listed once. You can take the space's pins off your
-  own page. New members see the space's pins. With `manageChannels`, the
-  Edit page switches between You and Everyone.
-- **Order.** The Edit page has the pinned channels on top, to drag into
-  any order, over the rest to add. Your own order can mix your pins with
-  the space's; until you change it, your page follows the space's order.
-  `manageChannels` drags the whole channel list into order from Text
-  Channels, for everyone. Pins and the channel list are ordered
-  separately.
+- **Pins** are two lists that never change each other (Shawn, after
+  trying them in one: "I just edited my list. Why did it change?").
+  `manageChannels` pins up to 3 channels for everyone, and nobody else can
+  change those. Anyone pins as many as they like for themselves; a channel
+  can be in both. Each list has its own Edit page, and which are
+  collapsed is kept on the device.
+- **Order.** The Edit page has the list's channels on top, to drag into
+  any order, over the rest to add. `manageChannels` drags the whole
+  channel list into order from Text Channels, for everyone. Pins and the
+  channel list are ordered separately.
 - iOS lists reorder themselves (`List.ForEach`). Compose's can't, so
   Android has its own drag list (`components/drag-list.tsx`). A library
   for it would have changed the lockfile enough to need a native build.

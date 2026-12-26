@@ -51,13 +51,3 @@ export function useChannelRow(space: Space) {
     />
   );
 }
-
-/**
- * The channels a space's page shows: your pins, then the space's, or
- * while there are none (and from hosts without pins), its first.
- */
-export function pinnedChannels(space: Space) {
-  const pinned = space.pinnedChannels ?? [];
-  if (pinned.length > 0) return pinned;
-  return space.channels.slice(0, 1);
-}

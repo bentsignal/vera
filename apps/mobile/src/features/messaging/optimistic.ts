@@ -212,7 +212,7 @@ export function createSpace(self: string) {
     const general = {
       conversationId: generalChannelId,
       name: "general",
-      pinned: true,
+      pinnedForEveryone: true,
       position: 0,
       showInInbox: true,
       unreadCount: 0,
@@ -225,7 +225,8 @@ export function createSpace(self: string) {
       members: [{ accountId: self, role: "owner" }],
       name,
       permissions: [...SPACE_PERMISSIONS],
-      pinnedChannels: [general],
+      everyonePins: [general],
+      pinnedChannels: [],
       role: "owner",
       spaceId,
       unreadCount: 0,

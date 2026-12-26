@@ -53,9 +53,12 @@ WhatsApp's, Slack's, Discord's, and a browser's; see `agents.ts`), for
 up to 12 seconds in all. Apps load preview images as
 `PREVIEW_IMAGE_USER_AGENT`, since some image CDNs block other crawlers
 and Reddit only draws its real post image for link expanders. A tweet
-(an x.com or twitter.com status link) comes from the API Twitter's
-embeds use instead, and its card carries the tweet's `video` (an MP4 the
-app can play, with `imageUrl` as its poster).
+(an x.com or twitter.com status link) is read from its page's tags like any
+other, then tidied (`sites.ts`): no like counts in its title, no profile
+picture as its image, and its t.co links spelled out. A tweet's video isn't
+in those tags, so its card is a picture that opens the tweet. (The API X's
+embeds use had the video, but since December 2026 it refuses everyone
+else.) `video` stays in `linkPreview` for the messages that have one.
 
 `messages.inbox` lists direct messages and groups. With `{ channels: true }`
 it also lists the channels of your spaces, each with its `spaceName`, so an
@@ -122,15 +125,13 @@ and everyone else `invite` and `addEmoji`. Refusals fail with
 `SPACE_PERMISSION_REQUIRED`, `SPACE_ROLE_RANKS_ABOVE`, or
 `SPACE_MEMBER_RANKS_ABOVE`.
 
-Pinned channels: a space's page shows a few of its channels, listed per
-person in `pinnedChannels`: the ones they pinned (`messages.pinChannel`,
-stored on their member row), then the ones the space pins for everyone
-(`messages.pinChannelForEveryone`, with `manageChannels`). They can take
-the space's pins off their own page with `pinChannel` too. Each limit is
-`MAX_PINNED_CHANNELS`; past it, `TOO_MANY_PINNED`.
-`messages.orderPins` and `messages.orderPinsForEveryone` set the order of
-their page and of the space's pins. A page follows the space's order until
-the person changes their own.
+Pinned channels: a space's page shows two lists, kept apart so neither
+changes the other. `everyonePins` are the ones the space pins
+(`messages.pinChannelForEveryone`, with `manageChannels`), at most
+`MAX_SPACE_PINS`; past it, `TOO_MANY_PINNED`. `pinnedChannels` are the
+ones the caller pinned for themselves (`messages.pinChannel`, stored on
+their member row), as many as they like. A channel can be in both.
+`messages.orderPinsForEveryone` and `messages.orderPins` set their order.
 
 `messages.moveChannel` (`manageChannels`) moves a channel in its space's
 list by giving it a `position` between its new neighbors', so positions
@@ -172,7 +173,8 @@ messages are `all` or `none`.
 
 Editing and deleting: `messages.editMessage` changes the text of the
 caller's own message, and who it mentions (as `send` takes them); its
-attachments stay, and it comes back with `editedAt`. Its link cards are
+attachments stay, and it comes back with `editedAt`, unless the edit came
+within 10 seconds of sending it (a quick typo fix). Its link cards are
 redone when its links change, and anyone it newly mentions finds it in
 their activity, without a push. `messages.deleteMessage` deletes the
 caller's own message for everyone, with the reactions and mentions stored
@@ -349,6 +351,12 @@ reply @mentions hears of it too (its `mention` item only for apps that
 ask for threads, since only they can open it). `messages.markThreadRead`
 sees the thread and its mentions of the caller, and `messages.threadState`
 is the caller's bell and read state.
+
+Marking unread: `messages.markUnread` and `messages.markThreadUnread` give a
+conversation or a thread an `unreadCount` of at least 1, and count it in the
+badge, until the caller next reads it or sends in it. It's a flag beside
+their place (`readAt`), which stays, so it works when the newest message is
+their own, and nothing they've seen comes back as new.
 
 Finding threads: `messages.threads` pages a conversation's threads, newest
 reply first (`THREAD_PAGE_SIZE` at a time, or fewer with `limit`, older

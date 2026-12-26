@@ -6,6 +6,7 @@ import type { LinkCard, messagesProtocol, Quote } from "./protocol.ts";
 import { mentionedBy } from "./alerts.ts";
 import { markChanged } from "./changes.ts";
 import { messageEmojiIn } from "./customEmojiNames.ts";
+import { editedAtAfter } from "./editMarks.ts";
 import { previewedUrls } from "./links.ts";
 import { recordMentions, validMentions } from "./mentions.ts";
 import { fail, requireAccess, toMessage } from "./model.ts";
@@ -155,7 +156,8 @@ async function linkCardsFor(
 /**
  * Changes the text of the caller's message (its attachments stay), and
  * who it mentions. Anyone it newly mentions finds it in their activity,
- * without a push. Replies here that quote it quote the new text.
+ * without a push. Replies here that quote it quote the new text. It's
+ * marked edited, except right after it was sent (see `editedAtAfter`).
  */
 export async function editMessage(
   ctx: MutationCtx,
@@ -181,10 +183,11 @@ export async function editMessage(
     now,
     startLinkCards,
   });
+  const editedAt = editedAtAfter(message, now);
   const edited = {
     ...message,
     body,
-    editedAt: now,
+    editedAt,
     emoji,
     linkPreview: linkPreviews?.[0]?.preview ?? undefined,
     linkPreviews,
@@ -193,7 +196,7 @@ export async function editMessage(
   // Undefined fields are removed (no mentions, no links).
   await ctx.db.patch(message._id, {
     body,
-    editedAt: now,
+    editedAt,
     emoji,
     linkPreview: edited.linkPreview,
     linkPreviews,

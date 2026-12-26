@@ -48,6 +48,21 @@ void test("an edit changes the text, marks it edited, and follows into quotes", 
   });
 });
 
+void test("an edit within 10 seconds of sending isn't marked", async (t) => {
+  const { ctx, rows, say } = setup(t);
+  await say(ME, "root");
+  t.mock.timers.tick(10_000);
+  const args = { conversationId: GROUP, messageId: "root" };
+  const quick = await editMessage(ctx, ME, { ...args, body: "Fixed" });
+  assert.equal(quick.body, "Fixed");
+  assert.equal(quick.editedAt, undefined);
+  assert.equal(rows("messages")[0]?.editedAt, undefined);
+  t.mock.timers.tick(1);
+  const later = await editMessage(ctx, ME, { ...args, body: "Changed" });
+  assert.equal(later.editedAt, Date.now());
+  assert.equal(rows("messages")[0]?.editedAt, Date.now());
+});
+
 void test("an edit that changes nothing leaves the message alone", async (t) => {
   const { ctx, say } = setup(t);
   await say(ME, "root");

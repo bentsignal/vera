@@ -10,14 +10,14 @@ import {
   SPACE_PERMISSIONS,
   SPACE_PREVIEW_SIZE,
 } from "./protocol.ts";
-import { readAt } from "./readStates.ts";
+import { readPlace, shownUnread } from "./readStates.ts";
 import { notificationSettings } from "./settings.ts";
 import {
   everyonePermissions,
   memberAccess,
   spaceRoles,
 } from "./spacePermissions.ts";
-import { channelPins, pagePins } from "./spacePins.ts";
+import { channelPins, ownPins, spacePins } from "./spacePins.ts";
 
 // Reading spaces: each lists a first page of its members and channels,
 // and the rest load a page at a time, since spaces have no limit on
@@ -55,6 +55,12 @@ async function channelRow(
   const { accountId } = self;
   const member = await getMember(ctx, conversation.conversationId, accountId);
   const chosen = chosenAlerts(member);
+  const { markedUnread, readAt } = await readPlace(
+    ctx,
+    conversation.conversationId,
+    accountId,
+    member?.lastReadAt ?? self._creationTime,
+  );
   return {
     alerts: chosen,
     conversationId: conversation.conversationId,
@@ -70,16 +76,9 @@ async function channelRow(
     ...channelPins(conversation, self),
     position: conversation.position ?? 0,
     showInInbox: member?.hiddenFromInbox !== true,
-    unreadCount: await unreadCount(
-      ctx,
-      conversation.conversationId,
-      accountId,
-      await readAt(
-        ctx,
-        conversation.conversationId,
-        accountId,
-        member?.lastReadAt ?? self._creationTime,
-      ),
+    unreadCount: shownUnread(
+      await unreadCount(ctx, conversation.conversationId, accountId, readAt),
+      markedUnread,
     ),
   };
 }
@@ -127,27 +126,24 @@ async function channelPage(
 }
 
 /**
- * The channels pinned to the caller's page of a space, and to everyone's
- * (spacePins.ts).
+ * The channels the caller pinned in a space, up to `size` of them, and the
+ * ones it pins for everyone (spacePins.ts).
  */
 async function pinnedChannels(
   ctx: QueryCtx,
   space: Doc<"spaces">,
   self: Doc<"spaceMembers">,
+  size: number | undefined,
 ) {
-  const { page, shared } = await pagePins(ctx, space, self);
-  // Most are in both; each is read once.
-  const rows = new Map(
-    await Promise.all(
-      [...new Map([...page, ...shared].map((each) => [each._id, each]))].map(
-        async ([id, each]) => [id, await channelRow(ctx, each, self)] as const,
-      ),
-    ),
-  );
-  return {
-    everyonePins: shared.flatMap((each) => rows.get(each._id) ?? []),
-    pinnedChannels: page.flatMap((each) => rows.get(each._id) ?? []),
-  };
+  const [own, shared] = await Promise.all([
+    ownPins(ctx, self, size),
+    spacePins(ctx, space),
+  ]);
+  function rows(channels: readonly Doc<"conversations">[]) {
+    return Promise.all(channels.map((each) => channelRow(ctx, each, self)));
+  }
+  const [pinned, everyonePins] = await Promise.all([rows(own), rows(shared)]);
+  return { everyonePins, pinnedChannels: pinned };
 }
 
 /** A search, trimmed; undefined when there's nothing to search for. */
@@ -240,15 +236,17 @@ export async function spaceChannels(
 }
 
 /**
- * A space as the caller has it, with the first `size` of its members,
- * channels, and invited people (see `space` in the protocol).
+ * A space as the caller has it, with the first page of its members,
+ * channels, and invited people (see `space` in the protocol), or in a
+ * list of spaces, the first `preview` of those and of their own pins.
  */
 export async function toSpace(
   ctx: QueryCtx,
   space: Doc<"spaces">,
   accountId: string,
-  size = SPACE_PAGE_SIZE,
+  preview?: number,
 ): Promise<Space | null> {
+  const size = preview ?? SPACE_PAGE_SIZE;
   const self = await getSpaceMember(ctx, space.spaceId, accountId);
   if (self === null) return null;
   const [members, invites, channels, settings, roles, pinned] =
@@ -263,7 +261,7 @@ export async function toSpace(
       channelPage(ctx, self, undefined, size),
       notificationSettings(ctx, accountId),
       spaceRoles(ctx, space.spaceId),
-      pinnedChannels(ctx, space, self),
+      pinnedChannels(ctx, space, self, preview),
     ]);
   const alerts = chosenAlerts(self) ?? settings.channelAlerts;
   const access = memberAccess(space, self, roles);
