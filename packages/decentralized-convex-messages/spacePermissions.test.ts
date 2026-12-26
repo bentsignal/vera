@@ -134,7 +134,11 @@ void test("the owner can stop everyone inviting", async () => {
     setSpaceInviteLinkExpiry(ctx, MAYA, { code }),
     /SPACE_PERMISSION_REQUIRED/,
   );
-  assert.deepEqual(await spaceInviteLinks(ctx, OWNER, spaceId), []);
+  // Still listed, so it can be revoked before it works again.
+  assert.deepEqual(
+    (await spaceInviteLinks(ctx, OWNER, spaceId)).map((link) => link.code),
+    [code],
+  );
   // An invitation to someone by name still stands.
   await acceptSpaceInvite(ctx, "sam@vera.chat", { spaceId });
   // The owner, and a role that grants it, still can.
