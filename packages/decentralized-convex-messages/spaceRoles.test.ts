@@ -6,6 +6,7 @@ import { SPACE_PERMISSIONS } from "./protocol.ts";
 import { space as readSpace } from "./spaceQueries.ts";
 import {
   giveRole,
+  LEO,
   MAYA,
   MOD,
   OWNER,
@@ -182,4 +183,91 @@ void test("a role's color is set, changed, and cleared", async () => {
   );
   await updateSpaceRole(ctx, OWNER, { color: null, roleId });
   assert.equal(await color(), undefined);
+});
+
+void test("a role's position must be a number in the order", async () => {
+  const { ctx, spaceId } = await setup();
+  await giveRole(ctx, spaceId, MOD, "Managers", ["manageRoles"], 90);
+  const { roleId } = await createSpaceRole(ctx, MOD, {
+    name: "Helpers",
+    permissions: [],
+    roleId: createdId("role", MOD, uuid(91)),
+    spaceId,
+  });
+  for (const position of [Number.NaN, Infinity, -Infinity]) {
+    await assert.rejects(
+      updateSpaceRole(ctx, MOD, { position, roleId }),
+      /INVALID_POSITION/,
+    );
+  }
+  assert.deepEqual(
+    (await listSpaceRoles(ctx, OWNER, spaceId))?.roles.map(({ name }) => name),
+    ["Admin", "Managers", "Helpers"],
+  );
+});
+
+void test("roles go only to people ranked below, and only with what the giver has", async () => {
+  const { ctx, spaceId } = await setup();
+  await giveRole(ctx, spaceId, MOD, "Managers", ["manageRoles"], 100);
+  // Ranked below Managers, but grants what Managers doesn't.
+  const { roleId: builders } = await createSpaceRole(ctx, OWNER, {
+    name: "Builders",
+    permissions: ["manageChannels"],
+    roleId: createdId("role", OWNER, uuid(101)),
+    spaceId,
+  });
+  const { roleId: helpers } = await createSpaceRole(ctx, MOD, {
+    name: "Helpers",
+    permissions: [],
+    roleId: createdId("role", MOD, uuid(102)),
+    spaceId,
+  });
+  await assert.rejects(
+    setSpaceMemberRole(ctx, MOD, {
+      accountId: MAYA,
+      on: true,
+      roleId: builders,
+      spaceId,
+    }),
+    /SPACE_PERMISSION_REQUIRED/,
+  );
+  // Not to themselves, the owner, or anyone ranked above them.
+  await giveRole(ctx, spaceId, LEO, "Peers", [], 103);
+  for (const accountId of [MOD, OWNER]) {
+    await assert.rejects(
+      setSpaceMemberRole(ctx, MOD, {
+        accountId,
+        on: true,
+        roleId: helpers,
+        spaceId,
+      }),
+      /SPACE_MEMBER_RANKS_ABOVE/,
+    );
+  }
+  const { roleId: peers } = (
+    await listSpaceRoles(ctx, OWNER, spaceId)
+  )?.roles.find(({ name }) => name === "Peers") ?? { roleId: "" };
+  await updateSpaceRole(ctx, OWNER, { position: 1, roleId: peers });
+  await assert.rejects(
+    setSpaceMemberRole(ctx, MOD, {
+      accountId: LEO,
+      on: true,
+      roleId: helpers,
+      spaceId,
+    }),
+    /SPACE_MEMBER_RANKS_ABOVE/,
+  );
+  // Someone below them is fine, either way.
+  await setSpaceMemberRole(ctx, MOD, {
+    accountId: MAYA,
+    on: true,
+    roleId: helpers,
+    spaceId,
+  });
+  await setSpaceMemberRole(ctx, MOD, {
+    accountId: MAYA,
+    on: false,
+    roleId: helpers,
+    spaceId,
+  });
 });

@@ -21,6 +21,7 @@ import {
 } from "./protocol.ts";
 import {
   everyonePermissions,
+  memberAccess,
   requirePermission,
   rolePermissions,
 } from "./spacePermissions.ts";
@@ -59,6 +60,12 @@ function requireGrantable(
   if (changed.some((permission) => !access.permissions.has(permission))) {
     fail("SPACE_PERMISSION_REQUIRED");
   }
+}
+
+/** Refuses to give a role that grants what the caller doesn't have. */
+function requireGivable(access: MemberAccess, role: Doc<"spaceRoles">) {
+  if (role.admin === true && !access.admin) fail("SPACE_PERMISSION_REQUIRED");
+  requireGrantable(access, [], rolePermissions(role));
 }
 
 /** Refuses a role ranked at or above the caller's highest. */
@@ -204,6 +211,7 @@ async function moveRole(
   role: Doc<"spaceRoles">,
   target: number,
 ) {
+  if (!Number.isFinite(target)) fail("INVALID_POSITION");
   const position = Math.trunc(target);
   if (position <= access.rank) fail("SPACE_ROLE_RANKS_ABOVE");
   if (position < 0 || position >= roles.length) fail("INVALID_POSITION");
@@ -253,7 +261,7 @@ export async function setSpaceMemberRole(
 ) {
   const role = await getRole(ctx, args.roleId);
   if (role.spaceId !== args.spaceId) fail("SPACE_ROLE_NOT_FOUND");
-  const { access } = await requirePermission(
+  const { access, roles, space } = await requirePermission(
     ctx,
     args.spaceId,
     self,
@@ -266,6 +274,11 @@ export async function setSpaceMemberRole(
     normalizeAddress(args.accountId),
   );
   if (member === null) fail("SPACE_MEMBER_NOT_FOUND");
+  // Only people ranked below the caller (never the owner, or themselves).
+  if (memberAccess(space, member, roles).rank <= access.rank) {
+    fail("SPACE_MEMBER_RANKS_ABOVE");
+  }
+  if (args.on) requireGivable(access, role);
   const held = member.roleIds ?? [];
   if (held.includes(role.roleId) === args.on) return null;
   const roleIds = args.on

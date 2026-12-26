@@ -4,9 +4,13 @@ import test from "node:test";
 import { addCustomEmoji, removeCustomEmoji } from "./customEmoji.ts";
 import { customEmojiId } from "./customEmojiNames.ts";
 import {
+  acceptSpaceInvite,
   createSpaceInviteLink,
   inviteToSpace,
+  joinSpaceWithLink,
   revokeSpaceInviteLink,
+  setSpaceInviteLinkExpiry,
+  spaceInviteLinkPreview,
   spaceInviteLinks,
 } from "./invites.ts";
 import { createdId } from "./naming.ts";
@@ -103,7 +107,11 @@ void test("a role's permissions let its members do more", async () => {
 
 void test("the owner can stop everyone inviting", async () => {
   const { ctx, spaceId } = await setup();
-  await createSpaceInviteLink(ctx, MAYA, { spaceId });
+  const { code } = await createSpaceInviteLink(ctx, MAYA, {
+    expiresIn: 60_000,
+    spaceId,
+  });
+  await inviteToSpace(ctx, MAYA, { members: ["sam@vera.chat"], spaceId });
   await setEveryonePermissions(ctx, OWNER, {
     permissions: ["addEmoji"],
     spaceId,
@@ -116,10 +124,28 @@ void test("the owner can stop everyone inviting", async () => {
     inviteToSpace(ctx, MAYA, { members: ["new@vera.chat"], spaceId }),
     /SPACE_PERMISSION_REQUIRED/,
   );
+  // What they sent before stops working too.
+  assert.equal(await spaceInviteLinkPreview(ctx, "new@vera.chat", code), null);
+  await assert.rejects(
+    joinSpaceWithLink(ctx, "new@vera.chat", { code }),
+    /SPACE_INVITE_LINK_NOT_FOUND/,
+  );
+  await assert.rejects(
+    setSpaceInviteLinkExpiry(ctx, MAYA, { code }),
+    /SPACE_PERMISSION_REQUIRED/,
+  );
+  // Still listed, so it can be revoked before it works again.
+  assert.deepEqual(
+    (await spaceInviteLinks(ctx, OWNER, spaceId)).map((link) => link.code),
+    [code],
+  );
+  // An invitation to someone by name still stands.
+  await acceptSpaceInvite(ctx, "sam@vera.chat", { spaceId });
   // The owner, and a role that grants it, still can.
-  await createSpaceInviteLink(ctx, OWNER, { spaceId });
+  const { code: owners } = await createSpaceInviteLink(ctx, OWNER, { spaceId });
   await giveRole(ctx, spaceId, LEO, "Greeter", ["invite"], 20);
   await createSpaceInviteLink(ctx, LEO, { spaceId });
+  await joinSpaceWithLink(ctx, "new@vera.chat", { code: owners });
   assert.deepEqual((await seen(ctx, MAYA, spaceId)).permissions, ["addEmoji"]);
   await assert.rejects(
     setEveryonePermissions(ctx, OWNER, { permissions: ["fly"], spaceId }),

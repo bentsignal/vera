@@ -50,7 +50,7 @@ export const MAX_SPACE_ROLES = 50;
 /**
  * One of a space's roles. `position` orders them, 0 ranking highest: you
  * manage only roles, and remove only people, ranked below your highest
- * role. `admin` grants every permission, including any added later;
+ * role, and give a role only with everything it grants. `admin` grants every permission, including any added later;
  * `permissions` then lists them all too.
  */
 export const spaceRoleInfo = v.object({

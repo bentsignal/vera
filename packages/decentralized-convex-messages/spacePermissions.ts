@@ -119,3 +119,21 @@ export async function requireChannelPermission(
   await requirePermission(ctx, channel.spaceId, accountId, permission);
   return channel;
 }
+
+/**
+ * Whether `accountId` is still in the space and may invite: an invitation
+ * or link stops working once its maker can't.
+ */
+export async function mayStillInvite(
+  ctx: QueryCtx,
+  spaceId: string,
+  accountId: string,
+) {
+  const [space, member, roles] = await Promise.all([
+    getSpace(ctx, spaceId),
+    getSpaceMember(ctx, spaceId, accountId),
+    spaceRoles(ctx, spaceId),
+  ]);
+  if (space === null || member === null) return false;
+  return memberAccess(space, member, roles).permissions.has("invite");
+}
