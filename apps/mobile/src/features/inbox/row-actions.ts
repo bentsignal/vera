@@ -6,12 +6,14 @@ import type { SymbolIcon } from "~/components/symbol-icon";
 import type { useRunAs } from "~/features/messaging/account";
 import { alertMenuActions } from "~/features/messaging/alerts";
 import {
+  showMarkedUnread,
   showSetAlerts,
   showSetMuted,
 } from "~/features/messaging/channel-settings";
 import {
   showThreadFollowed,
   showThreadRead,
+  showThreadUnread,
 } from "~/features/messaging/thread-lists";
 
 type IconName = Extract<ComponentProps<typeof SymbolIcon>["name"], object>;
@@ -52,9 +54,10 @@ function pinAction(runAs: RunAs, conversation: ConversationSummary) {
 }
 
 /**
- * An Inbox row's long-press menu: Pin, Mark as Read, its alerts (Hide or
- * Show Alerts for a person; for a group or channel, the two levels it
- * isn't at), Hide for a channel (it stays in its space), and Leave Group.
+ * An Inbox row's long-press menu: Pin, Mark as Read or Unread, its alerts
+ * (Hide or Show Alerts for a person; for a group or channel, the two
+ * levels it isn't at), Hide for a channel (it stays in its space), and
+ * Leave Group.
  * Rows have no swipe actions: a sideways swipe on Home moves between its
  * pages.
  */
@@ -75,6 +78,18 @@ export function inboxMenuActions(
           readAt: Date.now(),
         }),
       ),
+  } satisfies RowAction;
+  const markUnread = {
+    key: "unread",
+    label: "Mark as Unread",
+    icon: { android: "mark_email_unread", ios: "envelope.badge" },
+    tone: "accent",
+    onPress: () => {
+      const args = { conversationId: conversation.id };
+      void runAs(conversation.account, pds.messages.markUnread(args), {
+        optimisticUpdate: (store) => showMarkedUnread(store, args),
+      });
+    },
   } satisfies RowAction;
   const hide = {
     key: "hide",
@@ -127,7 +142,7 @@ export function inboxMenuActions(
   } satisfies RowAction;
   return [
     pinAction(runAs, conversation),
-    ...(conversation.unreadCount > 0 ? [markRead] : []),
+    conversation.unreadCount > 0 ? markRead : markUnread,
     ...alerts,
     ...(conversation.kind === "channel" ? [hide] : []),
     ...(conversation.kind === "group" ? [leave] : []),
@@ -135,8 +150,9 @@ export function inboxMenuActions(
 }
 
 /**
- * A thread row's long-press menu: Open Conversation, Mark as Read, and
- * Unfollow Thread (its bell off), which also takes it out of the Inbox.
+ * A thread row's long-press menu: Open Conversation, Mark as Read or
+ * Unread, and Unfollow Thread (its bell off), which also takes it out of
+ * the Inbox.
  */
 export function threadMenuActions(
   runAs: RunAs,
@@ -167,6 +183,18 @@ export function threadMenuActions(
         { optimisticUpdate: (store) => showThreadRead(store, { threadId }) },
       ),
   } satisfies RowAction;
+  const markUnread = {
+    key: "unread",
+    label: "Mark as Unread",
+    icon: { android: "mark_email_unread", ios: "envelope.badge" },
+    tone: "accent",
+    onPress: () => {
+      const args = { conversationId, threadId };
+      void runAs(account, pds.messages.markThreadUnread(args), {
+        optimisticUpdate: (store) => showThreadUnread(store, args),
+      });
+    },
+  } satisfies RowAction;
   const unfollow = {
     key: "unfollow",
     label: "Unfollow Thread",
@@ -179,7 +207,7 @@ export function threadMenuActions(
       });
     },
   } satisfies RowAction;
-  return [open, ...(thread.unreadCount > 0 ? [markRead] : []), unfollow];
+  return [open, thread.unreadCount > 0 ? markRead : markUnread, unfollow];
 }
 
 /**

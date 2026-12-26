@@ -26,6 +26,8 @@ const messageWrites: Readonly<Record<string, "home" | "shared">> = {
   markActivitySeen: "home",
   markRead: "home",
   markThreadRead: "home",
+  markThreadUnread: "home",
+  markUnread: "home",
   openDirect: "shared",
   prefetchLinkPreviews: "home",
   react: "shared",

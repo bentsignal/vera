@@ -104,6 +104,18 @@ export function showSetAlerts(
   }));
 }
 
+/** Shows a conversation marked unread, in its space and the inbox. */
+export function showMarkedUnread(
+  store: Store,
+  { conversationId }: { conversationId: string },
+) {
+  function marked<Item extends { unreadCount: number }>(item: Item) {
+    return { ...item, unreadCount: Math.max(item.unreadCount, 1) };
+  }
+  updateChannel(store, conversationId, marked);
+  updateConversation(store, conversationId, marked);
+}
+
 function showShowInInbox(
   store: Store,
   args: { conversationId: string; show: boolean },

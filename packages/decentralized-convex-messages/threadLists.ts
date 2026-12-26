@@ -59,6 +59,21 @@ async function unreadReplies(
   return unread;
 }
 
+/**
+ * 1 if a thread the caller is in has unread replies or is marked unread:
+ * its row only shows a dot, so it stops at the first.
+ */
+async function threadUnread(
+  ctx: QueryCtx,
+  self: string,
+  member: Doc<"threadMembers">,
+) {
+  if (member.markedUnread === true) return 1;
+  // Nothing newer than when it was read: nothing to count.
+  if (member.lastReplyAt <= member.lastReadAt) return 0;
+  return unreadReplies(ctx, self, member.threadId, member.lastReadAt, 1);
+}
+
 /** A thread with replies here, and the caller's place in it. */
 async function toListing(
   ctx: QueryCtx,
@@ -69,11 +84,7 @@ async function toListing(
   const following = member !== null && member.unfollowed !== true;
   const [root, unreadCount] = await Promise.all([
     messageById(ctx, row.threadId),
-    // Whether there are any is all a thread's row shows (a dot): it stops
-    // at the first.
-    following
-      ? unreadReplies(ctx, self, row.threadId, member.lastReadAt, 1)
-      : 0,
+    following ? threadUnread(ctx, self, member) : 0,
   ]);
   return {
     conversationId: row.conversationId,
@@ -237,8 +248,8 @@ export async function inboxThreads(ctx: QueryCtx, self: string) {
 }
 
 /**
- * How many of the threads `inboxThreads` lists have unread replies, for
- * the badge.
+ * How many of the threads `inboxThreads` lists have unread replies or are
+ * marked unread, for the badge.
  */
 export async function unreadThreadCount(ctx: QueryCtx, self: string) {
   const accessTo = accessFinder(ctx, self, spaceReads(ctx));
@@ -254,13 +265,7 @@ export async function unreadThreadCount(ctx: QueryCtx, self: string) {
     if (member.unfollowed !== true) {
       const access = await accessTo(member.conversationId);
       if (access !== null && isHeard(access, alertsFor(access, settings))) {
-        unread.push(
-          // Nothing newer than when it was read: nothing to count.
-          member.lastReplyAt <= member.lastReadAt
-            ? Promise.resolve(0)
-            : // Whether it has any is all that counts: stop at the first.
-              unreadReplies(ctx, self, member.threadId, member.lastReadAt, 1),
-        );
+        unread.push(threadUnread(ctx, self, member));
       }
     }
     if (unread.length >= MAX_INBOX_THREADS) break;

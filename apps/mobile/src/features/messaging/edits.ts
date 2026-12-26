@@ -7,7 +7,7 @@ import type {
 import type { PdsOptimisticLocalStore } from "@decentralized-convex/tanstack-query";
 import { Alert } from "react-native";
 import { useMutation } from "@tanstack/react-query";
-import { previewedUrls } from "@decentralized-convex/messages";
+import { editedAtAfter, previewedUrls } from "@decentralized-convex/messages";
 import { pdsMutation } from "@decentralized-convex/tanstack-query";
 import { pds } from "@vera/backend/pds";
 
@@ -131,10 +131,13 @@ interface EditArgs {
   messageId: string;
 }
 
-/** Shows the new text, marked edited, and in replies' quotes of it. */
+/**
+ * Shows the new text, and in replies' quotes of it. It's marked edited,
+ * except right after it was sent (see `editedAtAfter`).
+ */
 function showEdit(store: Store, args: EditArgs) {
   const body = args.body.trim();
-  const editedAt = startTime(args);
+  const now = startTime(args);
   const change = {
     conversationId: args.conversationId,
     message: (message: PdsMessage) => {
@@ -142,7 +145,7 @@ function showEdit(store: Store, args: EditArgs) {
       return {
         ...message,
         body,
-        editedAt,
+        editedAt: editedAtAfter(message, now),
         linkPreview: linkPreviews?.[0]?.preview ?? null,
         linkPreviews,
         mentions: args.mentions?.length === 0 ? undefined : args.mentions,

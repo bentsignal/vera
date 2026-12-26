@@ -25,6 +25,7 @@ import type * as customEmoji from "../customEmoji.js";
 import type * as customEmojiNames from "../customEmojiNames.js";
 import type * as delivery from "../delivery.js";
 import type * as dispatcher from "../dispatcher.js";
+import type * as editMarks from "../editMarks.js";
 import type * as editing from "../editing.js";
 import type * as emojiHandlers from "../emojiHandlers.js";
 import type * as emojiShapes from "../emojiShapes.js";
@@ -67,6 +68,7 @@ import type * as queries from "../queries.js";
 import type * as quickReactions from "../quickReactions.js";
 import type * as reactionPush from "../reactionPush.js";
 import type * as reactions from "../reactions.js";
+import type * as readHandlers from "../readHandlers.js";
 import type * as readStates from "../readStates.js";
 import type * as readers from "../readers.js";
 import type * as search from "../search.js";
@@ -88,6 +90,7 @@ import type * as threadOperations from "../threadOperations.js";
 import type * as threads from "../threads.js";
 import type * as trust from "../trust.js";
 import type * as typing from "../typing.js";
+import type * as unreadMarks from "../unreadMarks.js";
 import type * as validation from "../validation.js";
 
 import type {
@@ -115,6 +118,7 @@ const fullApi: ApiFromModules<{
   customEmojiNames: typeof customEmojiNames;
   delivery: typeof delivery;
   dispatcher: typeof dispatcher;
+  editMarks: typeof editMarks;
   editing: typeof editing;
   emojiHandlers: typeof emojiHandlers;
   emojiShapes: typeof emojiShapes;
@@ -157,6 +161,7 @@ const fullApi: ApiFromModules<{
   quickReactions: typeof quickReactions;
   reactionPush: typeof reactionPush;
   reactions: typeof reactions;
+  readHandlers: typeof readHandlers;
   readStates: typeof readStates;
   readers: typeof readers;
   search: typeof search;
@@ -178,6 +183,7 @@ const fullApi: ApiFromModules<{
   threads: typeof threads;
   trust: typeof trust;
   typing: typeof typing;
+  unreadMarks: typeof unreadMarks;
   validation: typeof validation;
 }> = anyApi as any;
 

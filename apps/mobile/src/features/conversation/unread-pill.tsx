@@ -1,5 +1,5 @@
 import type { Conversation } from "@decentralized-convex/messages";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Platform, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
@@ -60,8 +60,9 @@ function usePreloadToUnread(
 /**
  * What you hadn't read when you opened the conversation: the pill saying
  * how many, which jumps up to the oldest of them, and the list's "New
- * messages" over it. The pill goes once you've jumped, or once you've
- * scrolled up to "New messages" yourself. Only your own read place is
+ * messages" over it, unless they all fit on the screen it opened to. The
+ * pill goes once you've jumped, or once you've scrolled up to "New
+ * messages" yourself. Only your own read place is
  * used: nothing here tells anyone else what you've read.
  */
 export function useUnread(
@@ -85,6 +86,12 @@ export function useUnread(
   // Shown only once the list has said what's on screen, so a pill for
   // messages already in view never flashes.
   const [placed, setPlaced] = useState(false);
+  // "New messages" waits for that too, and isn't drawn at all when every
+  // unread message was on the screen the conversation opened to. Otherwise
+  // it's above the screen when it's added, so nothing on screen moves.
+  // Opened at a message (from a notification), it's always drawn.
+  const [drawn, setDrawn] = useState(false);
+  const landed = useRef(false);
   const [seen, setSeen] = useState(false);
   const [reveal, setReveal] = useState(false);
   const shown =
@@ -108,10 +115,15 @@ export function useUnread(
       },
     },
     divider: {
+      drawn,
       from: state.firstId,
       reveal,
       onShown: (seenNow: boolean) => {
-        setPlaced(true);
+        if (!landed.current) {
+          landed.current = true;
+          setPlaced(true);
+          setDrawn(messages.anchor !== undefined || !seenNow);
+        }
         if (!seenNow) return;
         setSeen(true);
         setReveal(false);

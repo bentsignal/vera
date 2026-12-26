@@ -53,9 +53,12 @@ WhatsApp's, Slack's, Discord's, and a browser's; see `agents.ts`), for
 up to 12 seconds in all. Apps load preview images as
 `PREVIEW_IMAGE_USER_AGENT`, since some image CDNs block other crawlers
 and Reddit only draws its real post image for link expanders. A tweet
-(an x.com or twitter.com status link) comes from the API Twitter's
-embeds use instead, and its card carries the tweet's `video` (an MP4 the
-app can play, with `imageUrl` as its poster).
+(an x.com or twitter.com status link) is read from its page's tags like any
+other, then tidied (`sites.ts`): no like counts in its title, no profile
+picture as its image, and its t.co links spelled out. A tweet's video isn't
+in those tags, so its card is a picture that opens the tweet. (The API X's
+embeds use had the video, but since December 2026 it refuses everyone
+else.) `video` stays in `linkPreview` for the messages that have one.
 
 `messages.searchMessages` finds messages that say every word of `text`
 (each word starting one of the message's, ignoring case), newest first, in
@@ -145,7 +148,8 @@ messages are `all` or `none`.
 
 Editing and deleting: `messages.editMessage` changes the text of the
 caller's own message, and who it mentions (as `send` takes them); its
-attachments stay, and it comes back with `editedAt`. Its link cards are
+attachments stay, and it comes back with `editedAt`, unless the edit came
+within 10 seconds of sending it (a quick typo fix). Its link cards are
 redone when its links change, and anyone it newly mentions finds it in
 their activity, without a push. `messages.deleteMessage` deletes the
 caller's own message for everyone, with the reactions and mentions stored
@@ -321,6 +325,12 @@ reply @mentions hears of it too (its `mention` item only for apps that
 ask for threads, since only they can open it). `messages.markThreadRead`
 sees the thread and its mentions of the caller, and `messages.threadState`
 is the caller's bell and read state.
+
+Marking unread: `messages.markUnread` and `messages.markThreadUnread` give a
+conversation or a thread an `unreadCount` of at least 1, and count it in the
+badge, until the caller next reads it or sends in it. It's a flag beside
+their place (`readAt`), which stays, so it works when the newest message is
+their own, and nothing they've seen comes back as new.
 
 Finding threads: `messages.threads` pages a conversation's threads, newest
 reply first (`THREAD_PAGE_SIZE` at a time, or fewer with `limit`, older

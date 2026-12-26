@@ -85,7 +85,8 @@ export const messagesProtocol = definePluginProtocol({
     }),
     /**
      * Changes the text of your own message, and who it @mentions (as in
-     * `send`); its attachments stay. It comes back with `editedAt`.
+     * `send`); its attachments stay. It comes back with `editedAt`,
+     * unless it was sent only seconds ago (see `editedAtAfter`).
      * Fails with `NOT_MESSAGE_AUTHOR` for anyone else's message.
      */
     editMessage: defineOperation({
@@ -116,6 +117,14 @@ export const messagesProtocol = definePluginProtocol({
         readAt: v.number(),
         threadId: v.string(),
       }),
+      returns: v.null(),
+    }),
+    /**
+     * Marks a thread you're in unread: its `unreadCount` is 1 until you
+     * next read it (`markThreadRead`) or reply.
+     */
+    markThreadUnread: defineOperation({
+      args: v.object({ conversationId: v.string(), threadId: v.string() }),
       returns: v.null(),
     }),
     /**
@@ -215,6 +224,14 @@ export const messagesProtocol = definePluginProtocol({
     }),
     markRead: defineOperation({
       args: v.object({ conversationId: v.string(), readAt: v.number() }),
+      returns: v.null(),
+    }),
+    /**
+     * Marks a conversation unread: its `unreadCount` is at least 1 until
+     * you next read it (`markRead`) or send in it. Your `readAt` stays.
+     */
+    markUnread: defineOperation({
+      args: v.object({ conversationId: v.string() }),
       returns: v.null(),
     }),
     /**

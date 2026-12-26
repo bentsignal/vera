@@ -15,15 +15,19 @@ const APPROACH_ROWS = 8;
 /**
  * Scrolls to "New messages" when asked (`reveal`), and says whether it's
  * been seen as what's on screen changes: it, or any row older, which
- * comes after it in `rows` (newest first).
+ * comes after it in `rows` (newest first). Where it isn't drawn, the
+ * oldest unread message stands in for it.
  */
 export function useUnreadDivider(
   unread: UnreadDivider | undefined,
   rows: readonly Row[],
   view: RefObject<MessageListViewMethods | null>,
 ) {
-  const divider = rows.findIndex((row) => row.id === UNREAD_ROW_ID);
-  const shown = divider >= 0;
+  const drawn = rows.findIndex((row) => row.id === UNREAD_ROW_ID);
+  const divider =
+    drawn >= 0 ? drawn : rows.findIndex((row) => row.id === unread?.from);
+  const shown = drawn >= 0;
+  const reachable = divider >= 0;
   const approach = shown ? rows[divider - APPROACH_ROWS]?.id : undefined;
   const reveal = unread?.reveal === true;
   const revealed = useRef(false);
@@ -51,10 +55,10 @@ export function useUnreadDivider(
     void list.scrollToRow(approach, false).then(afterCut, afterCut);
   }, [approach, reveal, shown, view]);
   return (rowIds: readonly string[]) => {
-    if (unread === undefined) return;
+    if (unread === undefined || rowIds.length === 0) return;
     const order = new Map(rows.map((row, index) => [row.id, index]));
     function reach(limit: number) {
-      return shown && rowIds.some((id) => (order.get(id) ?? -1) >= limit);
+      return reachable && rowIds.some((id) => (order.get(id) ?? -1) >= limit);
     }
     near.current = reach(divider - APPROACH_ROWS);
     unread.onShown(reach(divider));

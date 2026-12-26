@@ -8,6 +8,7 @@ import { hasUnread } from "./chatMessages.ts";
 import { fakeCtx } from "./fakeCtx.ts";
 import { findAccess } from "./model.ts";
 import { readPosition } from "./readStates.ts";
+import { markUnread } from "./unreadMarks.ts";
 
 const SHOWS = { mentions: true, threads: true };
 
@@ -34,6 +35,13 @@ void test("clearing the badge leaves only pending invitations, for every app", a
   t.mock.timers.tick(1000);
   await clearBadge(ctx, ME);
   for (const count of apps) assert.equal(await count(), 1);
+
+  // One marked unread since counts, and clearing the badge clears it.
+  await markUnread(ctx, ME, { conversationId: "group:1" });
+  const [newest] = apps;
+  assert.equal(await newest?.(), 2);
+  await clearBadge(ctx, ME);
+  assert.equal(await newest?.(), 1);
 
   // What the badge doesn't count keeps its unread dot: a muted group.
   const muted = await findAccess(ctx, "group:7", ME);

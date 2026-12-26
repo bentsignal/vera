@@ -32,8 +32,18 @@ export type MessageRow =
     }
   /** In a thread, between its original and the replies. */
   | { type: "replies"; key: string; date: Date; count: number }
-  /** "New messages", over the oldest one you hadn't read on opening. */
-  | { type: "unread"; key: typeof UNREAD_ROW_ID; date: Date }
+  /**
+   * "New messages", over the oldest one you hadn't read on opening. Over a
+   * message that starts a day (or, in bubbles, follows a pause) it takes
+   * that header's place and says its day too (`header`), so the two
+   * aren't stacked.
+   */
+  | {
+      type: "unread";
+      key: typeof UNREAD_ROW_ID;
+      date: Date;
+      header?: "day" | "time";
+    }
   /** Someone joining or leaving a group. */
   | {
       type: "notice";
@@ -259,16 +269,17 @@ interface RowExtras {
   readonly unreadFrom?: string;
 }
 
-/** The "New messages" divider, over the message `unreadFrom` names. */
-function unreadDivider(message: Message, unreadFrom: string | undefined) {
-  if (message.id !== unreadFrom) return [];
-  return [
-    {
-      date: message.sentAt,
-      key: UNREAD_ROW_ID,
-      type: "unread",
-    } satisfies MessageRow,
-  ];
+/**
+ * The "New messages" divider, over the message `unreadFrom` names, in
+ * place of the header it would have had.
+ */
+function unreadDivider(message: Message, header?: HeaderRow["type"]) {
+  return {
+    date: message.sentAt,
+    header,
+    key: UNREAD_ROW_ID,
+    type: "unread",
+  } satisfies MessageRow;
 }
 
 /**
@@ -277,7 +288,7 @@ function unreadDivider(message: Message, unreadFrom: string | undefined) {
  * stacked thread, see `showsHeader`). In a thread, the original comes
  * first, then a divider counting its replies. A group's notices sit
  * between its messages, by time. "New messages" goes over `unreadFrom`,
- * and over its header if it has one.
+ * as its header if it has one.
  */
 export function buildMessageRows(
   messages: readonly Message[],
@@ -305,14 +316,20 @@ export function buildMessageRows(
       !continues(layout, item, items[index + 1], breaks),
     );
     const divider = dividerAfter(message, root);
-    const unread = unreadDivider(message, unreadFrom);
+    const unread = message.id === unreadFrom;
     if (!showsHeader(layout, root, [previous, item])) {
       built.set(message, { row });
-      return [...unread, row, ...divider];
+      return unread
+        ? [unreadDivider(message), row, ...divider]
+        : [row, ...divider];
+    }
+    if (unread) {
+      built.set(message, { row });
+      return [unreadDivider(message, headerType), row, ...divider];
     }
     const header = headerRow(message, headerType, message.id === root?.id);
     built.set(message, { header, row });
-    return [...unread, header, row, ...divider];
+    return [header, row, ...divider];
   });
 }
 
