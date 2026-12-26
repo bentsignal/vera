@@ -133,9 +133,6 @@ export async function acceptSpaceInvite(
   if (invite === null || (await getSpace(ctx, args.spaceId)) === null) {
     fail("SPACE_INVITE_NOT_FOUND");
   }
-  if (!(await mayStillInvite(ctx, args.spaceId, invite.invitedBy))) {
-    fail("SPACE_INVITE_NOT_FOUND");
-  }
   await join(ctx, args.spaceId, self);
   return null;
 }
@@ -273,12 +270,19 @@ export async function spaceInviteLinks(
     .withIndex("by_space", (index) => index.eq("spaceId", spaceId))
     .collect();
   const now = Date.now();
-  return links
-    .filter(
-      (link) =>
-        !isExpired(link, now) &&
-        (access.permissions.has("manageInvites") || link.createdBy === self),
-    )
+  const shown = links.filter(
+    (link) =>
+      !isExpired(link, now) &&
+      (access.permissions.has("manageInvites") || link.createdBy === self),
+  );
+  // A link stops working while its maker can't invite.
+  const makers = [...new Set(shown.map((link) => link.createdBy))];
+  const live = new Set<string>();
+  for (const maker of makers) {
+    if (await mayStillInvite(ctx, spaceId, maker)) live.add(maker);
+  }
+  return shown
+    .filter((link) => live.has(link.createdBy))
     .map(toLink)
     .sort((left, right) => right.createdAt - left.createdAt);
 }
