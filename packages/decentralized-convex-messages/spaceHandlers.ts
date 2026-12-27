@@ -6,7 +6,6 @@ import type { messagesProtocol } from "./protocol.ts";
 import { moveChannel } from "./channelOrder.ts";
 import * as invites from "./invites.ts";
 import { requireAccountId } from "./model.ts";
-import { setOwnerOnlyAdmin } from "./spaceAdmins.ts";
 import * as pins from "./spacePins.ts";
 import * as spaceQueries from "./spaceQueries.ts";
 import * as roles from "./spaceRoles.ts";
@@ -48,10 +47,6 @@ export const spaceMutationHandlers = {
     ctx: MutationCtx,
     { args, identity }: Request<"setEveryonePermissions">,
   ) => roles.setEveryonePermissions(ctx, requireAccountId(identity), args),
-  setOwnerOnlyAdmin: (
-    ctx: MutationCtx,
-    { args, identity }: Request<"setOwnerOnlyAdmin">,
-  ) => setOwnerOnlyAdmin(ctx, requireAccountId(identity), args),
   setSpaceMemberRole: (
     ctx: MutationCtx,
     { args, identity }: Request<"setSpaceMemberRole">,

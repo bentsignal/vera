@@ -7,7 +7,6 @@ import { DEFAULT_EVERYONE_PERMISSIONS } from "@decentralized-convex/messages";
 
 /** What a space says about you, or what it says about a member. */
 interface Access {
-  readonly ownerOnlyAdmin?: boolean;
   readonly permissions?: readonly string[];
   readonly role: Space["role"];
   readonly roleIds?: readonly string[];
@@ -75,26 +74,9 @@ export function canAssignRoles(
   return space.role === "owner" || rankOf(member, roles) > rankOf(space, roles);
 }
 
-/** Whether you hold an Administrator role, or own the space. */
-export function isAdmin(space: Access, roles: readonly SpaceRoleInfo[]) {
-  if (space.role === "owner") return true;
-  const held = new Set(space.roleIds);
-  return roles.some((role) => role.admin && held.has(role.roleId));
-}
-
-/**
- * Whether you may give out Administrator, by giving someone such a role
- * or making a role one: as the owner, or as an Administrator unless the
- * space keeps it to its owner.
- */
-export function canGiveAdmin(space: Access, roles: readonly SpaceRoleInfo[]) {
-  if (space.role === "owner") return true;
-  return space.ownerOnlyAdmin !== true && isAdmin(space, roles);
-}
-
 /**
  * Whether you may give someone `role`: only with everything it grants,
- * and an Administrator role only if you may give out Administrator.
+ * and an Administrator role only as an Administrator.
  */
 export function canGiveRole(
   space: Access,
@@ -102,7 +84,10 @@ export function canGiveRole(
   roles: readonly SpaceRoleInfo[],
 ) {
   if (space.role === "owner") return true;
-  if (role.admin) return canGiveAdmin(space, roles);
+  if (role.admin) {
+    const held = new Set(space.roleIds);
+    return roles.some((each) => each.admin && held.has(each.roleId));
+  }
   const mine = new Set(space.permissions);
   return role.permissions.every((permission) => mine.has(permission));
 }

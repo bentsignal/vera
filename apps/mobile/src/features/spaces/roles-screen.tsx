@@ -7,7 +7,6 @@ import { FieldGroup } from "@expo/ui";
 import { FieldList } from "~/components/field-list";
 import { NativeHost } from "~/components/native-host";
 import { NavigationRow } from "~/components/navigation-row";
-import { OptimisticSwitch } from "~/components/optimistic-switch";
 import { useAccount } from "~/features/messaging/account";
 import { newId } from "~/features/messaging/optimistic";
 import { useSpaceRoleActions } from "~/features/messaging/space-roles";
@@ -31,8 +30,7 @@ function holders(space: Space, roleId: string) {
 }
 
 /**
- * Everyone, then the space's roles in rank order, then (for the owner)
- * whether only they give out Administrator; New Role in the header.
+ * Everyone, then the space's roles in rank order; New Role in the header.
  * `inTab` when in Home's stack, whose role pages it opens; otherwise
  * it opens the ones outside it.
  */
@@ -48,7 +46,7 @@ function Roles({ inTab, space }: { inTab: boolean; space: Space }) {
   const router = useRouter();
   const { address: account } = useAccount();
   const roles = useSpaceRoles(space.spaceId);
-  const { createRole, setOwnerOnlyAdmin } = useSpaceRoleActions();
+  const { createRole } = useSpaceRoleActions();
   const { spaceId } = space;
 
   function open(roleId: string) {
@@ -108,26 +106,6 @@ function Roles({ inTab, space }: { inTab: boolean; space: Space }) {
                   onPress={() => open(role.roleId)}
                 />
               ))}
-            </FieldGroup.Section>
-          )}
-          {/* Older hosts don't have the setting. */}
-          {space.role === "owner" && space.ownerOnlyAdmin !== undefined && (
-            <FieldGroup.Section>
-              <OptimisticSwitch
-                label="Only You Can Give Administrator"
-                value={space.ownerOnlyAdmin}
-                onChange={(on) =>
-                  setOwnerOnlyAdmin
-                    .mutateAsync({ on, spaceId })
-                    .catch((error: unknown) => {
-                      Alert.alert(
-                        "Couldn't Change Roles",
-                        "Try again in a moment.",
-                      );
-                      throw error;
-                    })
-                }
-              />
             </FieldGroup.Section>
           )}
         </FieldList>

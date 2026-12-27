@@ -114,11 +114,7 @@ a role with `admin` grants every permission, including any added later. A
 new space starts with an Admin role nobody has. `messages.createSpaceRole`,
 `updateSpaceRole`, `deleteSpaceRole`, `setSpaceMemberRole` and
 `setEveryonePermissions` need `manageRoles`, reach only roles ranked below
-the caller's highest, and grant only what the caller may. Only
-Administrators (and the owner) give out Administrator, by giving someone
-an `admin` role or making a role one; with `messages.setOwnerOnlyAdmin`
-the owner keeps that to themselves (`ownerOnlyAdmin` on the space,
-absent from older PDSs).
+the caller's highest, and grant only what the caller may.
 `removeSpaceMember` reaches only people ranked below the caller. `space`
 reports what the caller may (`permissions`), their roles (`roleIds`), and
 what Everyone may; members carry their `roleIds`. `role` stays `owner` or

@@ -63,12 +63,4 @@ export const spaceRoleMutations = {
     args: v.object({ permissions: v.array(v.string()), spaceId: v.string() }),
     returns: v.null(),
   }),
-  /**
-   * Sets whether only the owner may give Administrator roles, or make a
-   * role one (`on`), or any Administrator may too. Only the owner may.
-   */
-  setOwnerOnlyAdmin: defineOperation({
-    args: v.object({ on: v.boolean(), spaceId: v.string() }),
-    returns: v.null(),
-  }),
 };

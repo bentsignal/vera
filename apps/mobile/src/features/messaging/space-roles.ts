@@ -205,16 +205,6 @@ function showEveryone(
   });
 }
 
-function showOwnerOnlyAdmin(
-  store: Store,
-  args: { on: boolean; spaceId: string },
-) {
-  updateSpace(store, args.spaceId, (space) => ({
-    ...space,
-    ownerOnlyAdmin: args.on,
-  }));
-}
-
 /** Changing a space's roles as the scoped account. */
 export function useSpaceRoleActions() {
   const { address: session } = useAccount();
@@ -237,13 +227,6 @@ export function useSpaceRoleActions() {
       pdsMutation({
         mutation: pds.messages.setEveryonePermissions,
         optimisticUpdate: showEveryone,
-        session,
-      }),
-    ),
-    setOwnerOnlyAdmin: useMutation(
-      pdsMutation({
-        mutation: pds.messages.setOwnerOnlyAdmin,
-        optimisticUpdate: showOwnerOnlyAdmin,
         session,
       }),
     ),
