@@ -179,7 +179,7 @@ function Row({
       )}
       <Avatar channel name={channel.name} size="sm" uri={channel.photoUrl} />
       <Text className="text-foreground flex-1 text-[14px]" numberOfLines={1}>
-        {channel.name}
+        {`#${channel.name}`}
       </Text>
       {children}
     </Pressable>

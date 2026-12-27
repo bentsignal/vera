@@ -57,7 +57,7 @@ export function ChannelListItem({
       modifiers={modifiers}
       onPress={onPress}
     >
-      {channel.name}
+      {`#${channel.name}`}
     </ListItem>
   );
 }

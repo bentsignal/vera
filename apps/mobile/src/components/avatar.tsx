@@ -6,6 +6,7 @@ import { withUniwind } from "uniwind";
 import { SymbolIcon } from "~/components/symbol-icon";
 import { cn } from "~/lib/cn";
 import { initials } from "~/lib/initials";
+import { photoFade } from "~/lib/photo-fade";
 
 const StyledImage = withUniwind(Image);
 
@@ -37,8 +38,8 @@ function shapeOf(px: number, channel: boolean) {
 /**
  * A person's or group's photo in a circle, or their initials when they
  * have none; a channel's in a squircle like its space's (`SpaceIcon`),
- * or a hashtag. A photo shows nothing until it loads, then fades in, so
- * the initials never flash first.
+ * or a hashtag. A photo shows nothing until it loads, so the initials
+ * never flash first, then fades in the first time (`photoFade`).
  */
 export function Avatar({
   name,
@@ -88,7 +89,7 @@ export function Avatar({
         <StyledImage
           source={{ uri: photo }}
           contentFit="cover"
-          transition={180}
+          {...photoFade(photo)}
           className="absolute inset-0"
           style={shape}
           onError={() => setFailed(photo)}
