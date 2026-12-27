@@ -66,10 +66,15 @@ export function useSpace(spaceId: string) {
  * or while they load.
  */
 export function useSpaceRoles(spaceId: string) {
+  return useSpaceRoleList(spaceId).roles;
+}
+
+/** A space's roles, and whether they're still loading. */
+export function useSpaceRoleList(spaceId: string) {
   const { address } = useAccount();
   const query = spaceRolesQuery(address, spaceId);
   const { data } = useQuery({ ...query, select: query.select });
-  return data ?? [];
+  return { isLoading: data === undefined, roles: data ?? [] };
 }
 
 /** How many of something a space has: "50+" when only some are loaded. */

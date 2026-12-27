@@ -13,8 +13,9 @@ const SIZES = {
 };
 
 /**
- * A space's tile: its photo, or its first letter on the accent color. The
- * photo fades in over plain gray: over the letter, it looked like another
+ * A space's tile: its photo, or its first letter on the accent color when
+ * it has none (or the photo fails). A photo shows nothing until it loads,
+ * then fades in: over the letter or a gray tile, it looked like another
  * icon for a moment each time a space opened.
  */
 export function SpaceIcon({
@@ -34,7 +35,7 @@ export function SpaceIcon({
       accessibilityLabel={name}
       className={cn(
         "items-center justify-center overflow-hidden",
-        photo === null ? "bg-accent" : "bg-fill",
+        photo === null && "bg-accent",
         box,
       )}
       style={{ borderCurve: "continuous" }}

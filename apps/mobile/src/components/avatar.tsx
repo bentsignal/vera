@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { Text, View } from "react-native";
 import { Image } from "expo-image";
 import { withUniwind } from "uniwind";
@@ -34,8 +35,10 @@ function shapeOf(px: number, channel: boolean) {
 }
 
 /**
- * A person's or group's photo in a circle, over their initials; or a
- * channel's in a squircle like its space's (`SpaceIcon`), over a hashtag.
+ * A person's or group's photo in a circle, or their initials when they
+ * have none; a channel's in a squircle like its space's (`SpaceIcon`),
+ * or a hashtag. A photo shows nothing until it loads, then fades in, so
+ * the initials never flash first.
  */
 export function Avatar({
   name,
@@ -45,53 +48,52 @@ export function Avatar({
 }: {
   name: string;
   size?: AvatarSize;
-  /** Profile photo; it fades in over the initials once loaded. */
+  /** Profile photo; without one (or if it fails), the initials. */
   uri?: string | null;
   channel?: boolean;
 }) {
   const { box, px, text } = SIZES[size];
   const shape = shapeOf(px, channel);
+  const [failed, setFailed] = useState<string>();
+  const photo = uri && uri !== failed ? uri : null;
   return (
     <View accessibilityLabel={name} className={box} style={shape}>
-      <View
-        className={cn(
-          "absolute items-center justify-center",
-          // Under a photo, the monogram stays a point inside its edge, so
-          // the gray doesn't show through the photo's smoothed rim as a ring.
-          uri ? "inset-px" : "inset-0",
-        )}
-        style={[shape, { experimental_backgroundImage: MONOGRAM_GRADIENT }]}
-      >
-        {channel ? (
-          <SymbolIcon
-            name={CHANNEL_SYMBOL}
-            size={Math.round(px * 0.44)}
-            weight="semibold"
-            tintColor="#ffffff"
-          />
-        ) : (
-          // Across the circle, not sized to the letter: iOS measures a lone
-          // narrow letter ("I" in the header) a hair short and drops it.
-          <Text
-            className={cn(
-              "self-stretch text-center font-semibold text-white",
-              text,
-            )}
-          >
-            {initials(name)}
-          </Text>
-        )}
-      </View>
-      {uri ? (
+      {photo === null ? (
+        <View
+          className="absolute inset-0 items-center justify-center"
+          style={[shape, { experimental_backgroundImage: MONOGRAM_GRADIENT }]}
+        >
+          {channel ? (
+            <SymbolIcon
+              name={CHANNEL_SYMBOL}
+              size={Math.round(px * 0.44)}
+              weight="semibold"
+              tintColor="#ffffff"
+            />
+          ) : (
+            // Across the circle, not sized to the letter: iOS measures a
+            // lone narrow letter ("I" in the header) a hair short and
+            // drops it.
+            <Text
+              className={cn(
+                "self-stretch text-center font-semibold text-white",
+                text,
+              )}
+            >
+              {initials(name)}
+            </Text>
+          )}
+        </View>
+      ) : (
         <StyledImage
-          source={{ uri }}
+          source={{ uri: photo }}
           contentFit="cover"
-          // Fades over the initials instead of popping in.
           transition={180}
           className="absolute inset-0"
           style={shape}
+          onError={() => setFailed(photo)}
         />
-      ) : null}
+      )}
     </View>
   );
 }
