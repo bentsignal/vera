@@ -25,6 +25,7 @@ import {
 import { channelName } from "./naming.ts";
 import { clearOnJoin } from "./pendingInvites.ts";
 import { forgetBadge } from "./pushBadges.ts";
+import { changeMemberCount } from "./spaceMemberCount.ts";
 import {
   memberAccess,
   requireChannelPermission,
@@ -74,11 +75,13 @@ export async function createSpace(
   if ((await getConversation(ctx, generalId)) !== null) fail("ID_TAKEN");
   await ctx.db.insert("spaces", {
     createdBy: self,
+    memberCount: 1,
     name: normalizeName(args.name),
     spaceId,
   });
   await ctx.db.insert("spaceMembers", {
     accountId: self,
+    ranked: true,
     role: "owner",
     spaceId,
   });
@@ -129,6 +132,7 @@ export async function addSpaceMembers(
         role: "member",
         spaceId: args.spaceId,
       });
+      await changeMemberCount(ctx, args.spaceId, 1);
       await scheduleJoin(ctx, args.spaceId, accountId);
     }
     // In the space, they've nothing left to answer.
@@ -160,6 +164,7 @@ export async function removeSpaceMember(
     // Their badge stops counting the space's channels.
     await forgetBadge(ctx, self);
     await ctx.db.delete(member._id);
+    await changeMemberCount(ctx, args.spaceId, -1);
     await scheduleLeave(ctx, args.spaceId, self);
     return null;
   }
@@ -177,6 +182,7 @@ export async function removeSpaceMember(
   }
   await forgetBadge(ctx, target);
   await ctx.db.delete(removed._id);
+  await changeMemberCount(ctx, args.spaceId, -1);
   await noteRemoval(ctx, args.spaceId, target);
   await scheduleLeave(ctx, args.spaceId, removed.accountId);
   return null;

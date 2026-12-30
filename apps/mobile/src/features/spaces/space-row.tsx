@@ -6,7 +6,7 @@ import { SpaceIcon } from "~/components/space-icon";
 import { SymbolIcon } from "~/components/symbol-icon";
 import { usernameOf } from "~/features/messaging/profiles";
 import { usePrefetchSpace } from "~/features/messaging/space-queries";
-import { countLabel } from "~/features/messaging/spaces";
+import { spaceMembersLabel } from "~/features/messaging/spaces";
 
 export function SpaceRow({
   space,
@@ -40,11 +40,7 @@ export function SpaceRow({
             </Text>
             <Text numberOfLines={1} className="text-subhead text-muted">
               {[
-                countLabel(
-                  space.members.length,
-                  space.moreMembers === true,
-                  "member",
-                ),
+                spaceMembersLabel(space),
                 ...(showAccount ? [usernameOf(space.account)] : []),
               ].join(" · ")}
             </Text>

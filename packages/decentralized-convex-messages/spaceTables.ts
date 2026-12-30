@@ -16,6 +16,9 @@ export const spaceTables = {
     everyonePermissions: v.optional(v.array(v.string())),
     // Its banner (2:1) and photo, in its host's media.
     bannerUrl: v.optional(v.string()),
+    // How many members it has (spaceMemberCount.ts); absent from spaces
+    // made before it was kept, until someone joins or leaves.
+    memberCount: v.optional(v.number()),
     name: v.string(),
     photoUrl: v.optional(v.string()),
     // The order of the channels it pins for everyone; ones it leaves out
@@ -48,6 +51,10 @@ export const spaceTables = {
     // The channels they pinned for themselves, in their order; one deleted
     // since is ignored (spacePins.ts).
     pinnedChannels: v.optional(v.array(v.string())),
+    // The owner, or someone with a role: listed before everyone else, so a
+    // space's member list never moves them up as its pages load (absent
+    // from members from before it was kept).
+    ranked: v.optional(v.literal(true)),
     role: spaceRole,
     // Their roles (`spaceRoles`); a deleted role's ID is ignored until a
     // job takes it off (spaceRoles.ts).
@@ -56,6 +63,7 @@ export const spaceTables = {
   })
     .index("by_account", ["accountId"])
     .index("by_space_account", ["spaceId", "accountId"])
+    .index("by_space_ranked", ["spaceId", "ranked"])
     .searchIndex("search_account", {
       filterFields: ["spaceId"],
       searchField: "accountId",

@@ -14,6 +14,7 @@ import {
   listRowSeparator,
   listSectionMargins,
   listSectionSpacing,
+  onAppear,
   scrollDismissesKeyboard,
 } from "@expo/ui/swift-ui/modifiers";
 
@@ -85,6 +86,11 @@ export const plainRow = [
   frame({ maxWidth: Infinity }),
   listRowBackground("clear"),
 ];
+/** Calls `handler` when a row scrolls into view (see `ui-modifiers.ts`). */
+export function onShown(handler: () => void) {
+  return [onAppear(handler)];
+}
+
 /** One choice in a row of custom-drawn options, read as a labeled button. */
 export function choiceButton(label: string, selected: boolean) {
   return [

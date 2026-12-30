@@ -20,6 +20,10 @@ import { clearOnJoin, pendingInvites } from "./pendingInvites.ts";
 import { MAX_INVITE_LINK_LIFETIME } from "./protocol.ts";
 import { forgetBadge } from "./pushBadges.ts";
 import {
+  changeMemberCount,
+  invitedSpaceMemberCount,
+} from "./spaceMemberCount.ts";
+import {
   mayStillInvite,
   requirePermission,
   spaceAccess,
@@ -70,17 +74,6 @@ function isExpired(link: Doc<"spaceInviteLinks">, now = Date.now()) {
   return link.expiresAt !== undefined && link.expiresAt <= now;
 }
 
-/** Members counted for an invitation; a bigger space says this many. */
-const MAX_MEMBERS_COUNTED = 1_000;
-
-function memberCount(ctx: QueryCtx, spaceId: string) {
-  return ctx.db
-    .query("spaceMembers")
-    .withIndex("by_space_account", (index) => index.eq("spaceId", spaceId))
-    .take(MAX_MEMBERS_COUNTED)
-    .then((members) => members.length);
-}
-
 /** Adds the caller to a space and clears what that settles. */
 async function join(ctx: MutationCtx, spaceId: string, self: string) {
   if ((await getSpaceMember(ctx, spaceId, self)) === null) {
@@ -89,6 +82,7 @@ async function join(ctx: MutationCtx, spaceId: string, self: string) {
       role: "member",
       spaceId,
     });
+    await changeMemberCount(ctx, spaceId, 1);
     await scheduleJoin(ctx, spaceId, self);
   }
   await clearOnJoin(ctx, spaceId, self);
@@ -154,7 +148,7 @@ export async function spaceInvites(ctx: QueryCtx, self: string) {
     result.push({
       invitedAt: invite._creationTime,
       invitedBy: invite.invitedBy,
-      memberCount: await memberCount(ctx, invite.spaceId),
+      memberCount: await invitedSpaceMemberCount(ctx, space),
       name: space.name,
       ...(space.photoUrl === undefined ? {} : { photoUrl: space.photoUrl }),
       spaceId: invite.spaceId,
@@ -295,7 +289,7 @@ export async function spaceInviteLinkPreview(
   return {
     expiresAt: link.expiresAt ?? null,
     isMember: (await getSpaceMember(ctx, link.spaceId, self)) !== null,
-    memberCount: await memberCount(ctx, link.spaceId),
+    memberCount: await invitedSpaceMemberCount(ctx, space),
     name: space.name,
     ...(space.photoUrl === undefined ? {} : { photoUrl: space.photoUrl }),
     spaceId: link.spaceId,

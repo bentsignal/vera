@@ -18,7 +18,7 @@ import { AccountScope, useAccount } from "~/features/messaging/account";
 import { useConversation } from "~/features/messaging/conversations";
 import { useProfileState } from "~/features/messaging/profiles";
 import {
-  memberCount,
+  spaceMemberCount,
   useSpace,
   useSpaceMembers,
 } from "~/features/messaging/spaces";
@@ -146,7 +146,7 @@ function ChannelDetails({
       <NavigationRow
         icon={{ android: "groups", ios: "person.2" }}
         label="View Members"
-        value={memberCount(spaceMembers.members.length, spaceMembers.hasMore)}
+        value={space === undefined ? undefined : spaceMemberCount(space)}
         onPress={() =>
           router.push({
             params: { account, spaceId },

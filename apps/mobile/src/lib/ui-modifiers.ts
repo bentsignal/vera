@@ -35,6 +35,13 @@ export const plainRow = [] satisfies ModifierConfig[];
 export function choiceButton(_label: string, _selected: boolean) {
   return [] satisfies ModifierConfig[];
 }
+/**
+ * Calls `handler` when a row scrolls into view in a `FieldList`, such as
+ * one near the end of what's loaded, to load the next page.
+ */
+export function onShown(_handler: () => void) {
+  return [] satisfies ModifierConfig[];
+}
 
 /**
  * A `ListItem` inside a `FieldGroup.Section` row. Android draws the section

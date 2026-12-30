@@ -1,17 +1,11 @@
 import type { Space } from "@decentralized-convex/messages";
-import { Text as NativeText, Platform, View } from "react-native";
+import { useState } from "react";
+import { Platform } from "react-native";
 import { Stack, useRouter } from "expo-router";
 import PersonAdd from "@expo/material-symbols/person_add.xml";
-import { Button, FieldGroup, Text } from "@expo/ui";
 
-import type { Standing } from "~/features/spaces/standing";
-import { Avatar } from "~/components/avatar";
-import { FieldList } from "~/components/field-list";
-import { ListItem } from "~/components/list-item";
-import { NativeHost } from "~/components/native-host";
-import { RowTrailing } from "~/components/row-trailing";
 import { useAccount } from "~/features/messaging/account";
-import { useProfiles } from "~/features/messaging/profiles";
+import { useProfileState } from "~/features/messaging/profiles";
 import { useSpaceMembers, useSpaceRoles } from "~/features/messaging/spaces";
 import { useOpenProfile } from "~/features/profile/use-open-profile";
 import { normalizeSearch } from "~/features/search/debounce";
@@ -24,14 +18,12 @@ import {
 } from "~/features/spaces/space-search";
 import { SpaceSubpage } from "~/features/spaces/space-subpage";
 import { standingOf } from "~/features/spaces/standing";
-import { secondaryTextStyle } from "~/lib/colors";
-import { firstSection, linkButton } from "~/lib/ui-modifiers";
+import { MemberList } from "./member-list";
 
 /**
  * A space's members, the owner and highest roles first, then the people
- * invited. A search
- * matches addresses on the space's host and the names of members already
- * loaded.
+ * invited, loading more as it scrolls. A search matches addresses on the
+ * space's host and the names of members already loaded.
  */
 export function MembersScreen({ inTab = false }: { inTab?: boolean }) {
   const text = useSearchText();
@@ -53,6 +45,28 @@ export function MembersScreen({ inTab = false }: { inTab?: boolean }) {
 }
 
 /**
+ * A member search's answer, once the names it matches and shows have
+ * loaded, so its rows change once, not again as each name arrives.
+ * Clearing it shows everyone at once. Only a search reads names here;
+ * otherwise each row reads its own, so a name arriving redraws its row,
+ * not the whole list.
+ */
+function useNamedAnswer(
+  found: ReturnType<typeof useMemberSearch>,
+  query: string,
+  people: readonly string[],
+) {
+  const [shown, setShown] = useState(found);
+  const searching =
+    normalizeSearch(query) !== "" || normalizeSearch(shown.query) !== "";
+  const { isLoaded, profileOf } = useProfileState(searching ? people : []);
+  const changed = shown.query !== found.query || shown.data !== found.data;
+  const ready = normalizeSearch(found.query) === "" || people.every(isLoaded);
+  if (changed && ready) setShown(found);
+  return { profileOf, shown };
+}
+
+/**
  * The members and invited people to show: everyone loaded, or with a
  * search, those it found.
  */
@@ -60,13 +74,14 @@ function useShownPeople(space: Space, query: string) {
   const loaded = useSpaceMembers(space);
   const found = useMemberSearch(space.spaceId, query);
   const invited = space.invited ?? [];
-  const profileOf = useProfiles([
+  const people = [
     ...loaded.members.map((member) => member.accountId),
     ...(found.data ?? []).map((member) => member.accountId),
     ...invited,
-  ]);
-  const search = normalizeSearch(found.query);
-  const results = search.length > 0 ? found.data : undefined;
+  ];
+  const { profileOf, shown } = useNamedAnswer(found, query, people);
+  const search = normalizeSearch(shown.query);
+  const results = search.length > 0 ? shown.data : undefined;
   function matches(address: string) {
     return (
       address.toLowerCase().includes(search) ||
@@ -81,7 +96,6 @@ function useShownPeople(space: Space, query: string) {
     invited: results === undefined ? invited : invited.filter(matches),
     loaded,
     members,
-    profileOf,
     searching: results !== undefined,
   };
 }
@@ -116,101 +130,22 @@ function Members({
   query: string;
   space: Space;
 }) {
-  const {
-    invited: invitedShown,
-    loaded,
-    members,
-    profileOf,
-    searching,
-  } = useShownPeople(space, query);
+  const { invited, loaded, members, searching } = useShownPeople(space, query);
   const openProfile = useOpenProfile(space.spaceId);
   const onMemberPress = useMemberPress(space, openProfile);
   const roles = useSpaceRoles(space.spaceId);
   return (
     <>
       <AddPeopleButton space={space} />
-      <NativeHost style={{ flex: 1 }}>
-        <FieldList clearsNavigationBar clearsTabBar={inTab}>
-          <FieldGroup.Section modifiers={firstSection}>
-            {sortByRank(members, roles).map((member) => (
-              <PersonRow
-                key={member.accountId}
-                address={member.accountId}
-                standing={standingOf(member, roles)}
-                profile={profileOf(member.accountId)}
-                onPress={() => onMemberPress(member)}
-              />
-            ))}
-            {!searching && loaded.hasMore && (
-              <Button
-                label="Show More"
-                variant="text"
-                modifiers={linkButton}
-                onPress={loaded.loadMore}
-              />
-            )}
-            {members.length + invitedShown.length === 0 && (
-              <Text textStyle={secondaryTextStyle}>No Results</Text>
-            )}
-          </FieldGroup.Section>
-          {invitedShown.length > 0 && (
-            <FieldGroup.Section title="Invited">
-              {invitedShown.map((address) => (
-                <PersonRow
-                  key={address}
-                  address={address}
-                  profile={profileOf(address)}
-                  onPress={() => openProfile(address)}
-                />
-              ))}
-            </FieldGroup.Section>
-          )}
-        </FieldList>
-      </NativeHost>
+      <MemberList
+        inTab={inTab}
+        invited={invited}
+        members={sortByRank(members, roles)}
+        standingOf={(member) => standingOf(member, roles)}
+        onInvitedPress={openProfile}
+        onMemberPress={onMemberPress}
+        onMore={!searching && loaded.hasMore ? loaded.loadMore : undefined}
+      />
     </>
-  );
-}
-
-/** Someone in the list: their name over their address, and their role. */
-function PersonRow({
-  address,
-  onPress,
-  profile,
-  standing = null,
-}: {
-  address: string;
-  onPress: () => void;
-  profile: { avatarUrl: string | null; displayName: string };
-  standing?: Standing | null;
-}) {
-  return (
-    <ListItem
-      leading={
-        <Avatar name={profile.displayName} size="row" uri={profile.avatarUrl} />
-      }
-      supportingText={
-        <Text numberOfLines={1} textStyle={secondaryTextStyle}>
-          {address}
-        </Text>
-      }
-      trailing={
-        standing !== null && (
-          <RowTrailing>
-            {standing.color !== undefined && (
-              <View
-                className="size-2 rounded-full"
-                style={{ backgroundColor: standing.color }}
-              />
-            )}
-            <NativeText className="text-subhead text-muted">
-              {standing.label}
-            </NativeText>
-          </RowTrailing>
-        )
-      }
-      onPress={onPress}
-    >
-      <Text numberOfLines={1}>{profile.displayName}</Text>
-    </ListItem>
   );
 }

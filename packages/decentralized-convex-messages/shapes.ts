@@ -303,6 +303,11 @@ export const space = v.object({
   invited: v.optional(v.array(v.string())),
   /** When the caller joined or created it (absent from older PDSs). */
   joinedAt: v.optional(v.number()),
+  /**
+   * How many members it has (absent from older PDSs, and for a big space
+   * from before they counted, until someone joins or leaves).
+   */
+  memberCount: v.optional(v.number()),
   members: v.array(spaceMember),
   // `channels`, `invited` and `members` are each a first page (see
   // `SPACE_PAGE_SIZE`); these say there are more (absent: none).

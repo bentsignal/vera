@@ -25,6 +25,7 @@ import {
   requirePermission,
   rolePermissions,
 } from "./spacePermissions.ts";
+import { rankedFlag } from "./spaceRanked.ts";
 import { colorChange, toRoleInfo } from "./spaceRoleFields.ts";
 
 // A space's roles: making, changing, ordering, and handing them out, and
@@ -285,6 +286,7 @@ export async function setSpaceMemberRole(
     ? [...held, role.roleId]
     : held.filter((roleId) => roleId !== role.roleId);
   await ctx.db.patch(member._id, {
+    ranked: rankedFlag(member.role, roleIds),
     roleIds: roleIds.length === 0 ? undefined : roleIds,
   });
   return null;
@@ -328,6 +330,7 @@ export const forgetRole = internalMutation({
       if (member.roleIds?.includes(roleId) !== true) continue;
       const roleIds = member.roleIds.filter((each) => each !== roleId);
       await ctx.db.patch(member._id, {
+        ranked: rankedFlag(member.role, roleIds),
         roleIds: roleIds.length === 0 ? undefined : roleIds,
       });
     }
