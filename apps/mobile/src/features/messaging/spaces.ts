@@ -138,6 +138,13 @@ function channelPageQuery(session: string, spaceId: string, after: number) {
 }
 
 /**
+ * Pages of members `loadMore` asks for at once, each after the one before
+ * it: a fast scroll reaches the end of one page sooner than the next
+ * arrives, so it asks for a few.
+ */
+const PAGES_AHEAD = 3;
+
+/**
  * A space's members: the first page `space` lists, then `loadMore` asks
  * for each next one. The first page starts with the owner and people with
  * roles, so a list sorted by rank only grows at its end as pages load.
@@ -161,7 +168,7 @@ export function useSpaceMembers(space: Space | undefined) {
     hasMore,
     loadMore: () => {
       if (hasMore && results.at(-1)?.isFetching !== true) {
-        setCount(chain.length + 1);
+        setCount(chain.length + PAGES_AHEAD);
       }
     },
     // The first page lists the owner and people with roles before the

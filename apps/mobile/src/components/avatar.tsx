@@ -88,6 +88,9 @@ export function Avatar({
       ) : (
         <StyledImage
           source={{ uri: photo }}
+          // A list reusing this row for someone else shows nothing until
+          // their photo loads, never the last person's.
+          recyclingKey={photo}
           contentFit="cover"
           {...photoFade(photo)}
           className="absolute inset-0"

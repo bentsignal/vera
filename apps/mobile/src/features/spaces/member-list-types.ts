@@ -17,8 +17,9 @@ export interface MemberListProps {
 }
 
 /**
- * How many rows from the end of the members loaded ask for the next page
- * as they scroll in: most of a page (`SPACE_PAGE_SIZE`, 50), so it has
- * arrived by the time a fast scroll reaches the end.
+ * How many rows from the end of the members loaded ask for more as they
+ * scroll in: more than a page (`SPACE_PAGE_SIZE`, 50), so the next ones
+ * have arrived by the time a fast scroll reaches the end. A big space
+ * asks for them as soon as it opens.
  */
-export const LOAD_AHEAD = 40;
+export const LOAD_AHEAD = 80;

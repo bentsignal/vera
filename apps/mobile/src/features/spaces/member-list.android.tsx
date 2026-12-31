@@ -6,7 +6,7 @@ import type { MemberListProps } from "./member-list-types";
 import type { Standing } from "./standing";
 import { Avatar } from "~/components/avatar";
 import { ANDROID_TAB_BAR } from "~/components/tab-bar";
-import { useProfile } from "~/features/messaging/profiles";
+import { useProfile, useProfileState } from "~/features/messaging/profiles";
 import {
   endsOf,
   ROW_GAP,
@@ -51,79 +51,102 @@ export function MemberList(props: MemberListProps) {
   const items = itemsOf(props);
   const bottom = 16 + insets.bottom + (inTab ? ANDROID_TAB_BAR : 0);
   return (
-    <LegendList
-      data={items}
-      keyExtractor={(item) =>
-        item.kind === "member"
-          ? item.member.accountId
-          : item.kind === "invited"
-            ? `invited:${item.address}`
-            : "title"
-      }
-      estimatedItemSize={ROW_HEIGHT}
-      // Rows are drawn well ahead, so a fast fling doesn't outrun them.
-      drawDistance={1000}
-      recycleItems
-      // The next page starts loading most of a page (`LOAD_AHEAD` rows,
-      // about four screens) before the end.
-      onEndReached={onMore}
-      onEndReachedThreshold={(LOAD_AHEAD * ROW_HEIGHT) / SCREEN_ROWS_HEIGHT}
-      keyboardDismissMode="on-drag"
-      ListEmptyComponent={
-        <View
-          className="justify-center px-8"
-          style={{
-            backgroundColor: colors.surfaceContainer,
-            height: ROW_HEIGHT,
-            ...segmentCorners({ bottom: true, top: true }),
-          }}
-        >
-          <Text className="text-muted text-[16px]">No Results</Text>
-        </View>
-      }
-      style={{ backgroundColor: colors.surface, flex: 1 }}
-      contentContainerStyle={{
-        paddingBottom: bottom,
-        paddingHorizontal: 16,
-        paddingTop: 16,
-      }}
-      renderItem={({ item }) => {
-        switch (item.kind) {
-          case "member":
-            return (
-              <PersonRow
-                address={item.member.accountId}
-                color={colors.surfaceContainer}
-                ends={item.ends}
-                standing={standingOf(item.member)}
-                onPress={() => onMemberPress(item.member)}
-              />
-            );
-          case "invited":
-            return (
-              <PersonRow
-                address={item.address}
-                color={colors.surfaceContainer}
-                ends={item.ends}
-                onPress={() => onInvitedPress(item.address)}
-              />
-            );
-          case "title":
-            return (
-              <Text
-                className="px-4 pb-2 text-[16px] font-medium"
-                style={{
-                  color: colors.onSurfaceVariant,
-                  paddingTop: SECTION_GAP,
-                }}
-              >
-                Invited
-              </Text>
-            );
+    <>
+      <KeepProfiles
+        addresses={[
+          ...props.members.map((member) => member.accountId),
+          ...props.invited,
+        ]}
+      />
+      <LegendList
+        data={items}
+        keyExtractor={(item) =>
+          item.kind === "member"
+            ? item.member.accountId
+            : item.kind === "invited"
+              ? `invited:${item.address}`
+              : "title"
         }
-      }}
-    />
+        estimatedItemSize={ROW_HEIGHT}
+        // People's rows are a known height, so none waits to be measured.
+        getFixedItemSize={(item) =>
+          item.kind === "title"
+            ? undefined
+            : ROW_HEIGHT + (item.ends.bottom ? 0 : ROW_GAP)
+        }
+        getItemType={(item) => item.kind}
+        // Rows are drawn well ahead, so a fast fling doesn't outrun them.
+        drawDistance={1000}
+        recycleItems
+        // More starts loading `LOAD_AHEAD` rows (about eight screens)
+        // before the end.
+        onEndReached={onMore}
+        onEndReachedThreshold={(LOAD_AHEAD * ROW_HEIGHT) / SCREEN_ROWS_HEIGHT}
+        keyboardDismissMode="on-drag"
+        ListEmptyComponent={
+          <View
+            className="justify-center px-8"
+            style={{
+              backgroundColor: colors.surfaceContainer,
+              height: ROW_HEIGHT,
+              ...segmentCorners({ bottom: true, top: true }),
+            }}
+          >
+            <Text className="text-muted text-[16px]">No Results</Text>
+          </View>
+        }
+        style={{ backgroundColor: colors.surface, flex: 1 }}
+        contentContainerStyle={{ paddingHorizontal: 16, paddingTop: 16 }}
+        // Room under the last row for the tab bar and the gesture bar.
+        ListFooterComponent={<View style={{ height: bottom }} />}
+        renderItem={({ item }) => {
+          switch (item.kind) {
+            case "member":
+              return (
+                <PersonRow
+                  address={item.member.accountId}
+                  color={colors.surfaceContainer}
+                  ends={item.ends}
+                  standing={standingOf(item.member)}
+                  onPress={() => onMemberPress(item.member)}
+                />
+              );
+            case "invited":
+              return (
+                <PersonRow
+                  address={item.address}
+                  color={colors.surfaceContainer}
+                  ends={item.ends}
+                  onPress={() => onInvitedPress(item.address)}
+                />
+              );
+            case "title":
+              return (
+                <Text
+                  className="px-4 pb-2 text-[16px] font-medium"
+                  style={{
+                    color: colors.onSurfaceVariant,
+                    paddingTop: SECTION_GAP,
+                  }}
+                >
+                  Invited
+                </Text>
+              );
+          }
+        }}
+      />
+    </>
   );
+}
+
+/**
+ * Keeps everyone loaded subscribed to, drawing nothing. Rows only on
+ * screen read their own, and a fast scroll otherwise started and dropped
+ * a subscription for every row it passed, which held up drawing them.
+ */
+function KeepProfiles({ addresses }: { addresses: readonly string[] }) {
+  useProfileState(addresses);
+  return null;
 }
 
 /**

@@ -13,6 +13,7 @@ import {
   buttonStyle,
   contentShape,
   font,
+  foregroundStyle,
   offset,
   shapes,
 } from "@expo/ui/swift-ui/modifiers";
@@ -41,13 +42,23 @@ export function ListItem({
   trailing,
 }: ListItemProps) {
   const accent = useCSSVariable("--color-accent");
+  const foreground = useCSSVariable("--color-foreground");
   return (
     <Button
       onPress={onPress}
-      modifiers={[buttonStyle("plain"), ...modifiers]}
+      // A form's own style, so the row lights up while pressed, as in
+      // Settings. "plain" (Expo UI's) gives no sign of the press.
+      modifiers={[buttonStyle("automatic"), ...modifiers]}
       testID={testID}
     >
-      <HStack spacing={12} modifiers={[contentShape(shapes.rectangle())]}>
+      <HStack
+        spacing={12}
+        modifiers={[
+          contentShape(shapes.rectangle()),
+          // Labels in the text's color, not the button's accent.
+          foregroundStyle(String(foreground)),
+        ]}
+      >
         {isShown(leading) && (
           <HStack modifiers={[offset({ x: LEADING_OFFSET })]}>
             <Hosted>{leading}</Hosted>
