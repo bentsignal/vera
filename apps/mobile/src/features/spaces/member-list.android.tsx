@@ -1,152 +1,122 @@
-import { Pressable, Text, View } from "react-native";
+import type { ModifierConfig } from "@expo/ui/jetpack-compose/modifiers";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { LegendList } from "@legendapp/list/react-native";
+import { Text, ListItem as UIListItem } from "@expo/ui";
+import { LazyColumn } from "@expo/ui/jetpack-compose";
+import {
+  background,
+  clickable,
+  clip,
+  fillMaxSize,
+  padding,
+  Shapes,
+} from "@expo/ui/jetpack-compose/modifiers";
 
 import type { MemberListProps } from "./member-list-types";
 import type { Standing } from "./standing";
 import { Avatar } from "~/components/avatar";
+import { NativeHost } from "~/components/native-host";
+import { RowTrailing } from "~/components/row-trailing";
 import { ANDROID_TAB_BAR } from "~/components/tab-bar";
-import { useProfile, useProfileState } from "~/features/messaging/profiles";
-import {
-  endsOf,
-  ROW_GAP,
-  SECTION_GAP,
-  segmentCorners,
-  useFormColors,
-} from "./form-segments";
+import { useProfile } from "~/features/messaging/profiles";
+import { secondaryTextStyle } from "~/lib/colors";
+import { nestedListItemColors, onShown } from "~/lib/ui-modifiers";
+import { endsOf, ROW_GAP, SECTION_GAP, useFormColors } from "./form-segments";
 import { LOAD_AHEAD } from "./member-list-types";
 import { StandingLabel } from "./standing-label";
 
-const ROW_HEIGHT = 72;
-/** About a screen of rows, for `onEndReachedThreshold`, in screens. */
-const SCREEN_ROWS_HEIGHT = 720;
-
-/** The members, the Invited title and the people invited, as rows. */
-function itemsOf({ invited, members }: MemberListProps) {
-  return [
-    ...members.map((member, index) => ({
-      ends: endsOf(index, members.length),
-      kind: "member" as const,
-      member,
-    })),
-    ...(invited.length === 0 ? [] : [{ kind: "title" as const }]),
-    ...invited.map((address, index) => ({
-      address,
-      ends: endsOf(index, invited.length),
-      kind: "invited" as const,
-    })),
-  ];
-}
-
-/**
- * Android `MemberList`: React Native rows drawn like the Material form
- * around them, in a list that draws only the rows on screen. A form
- * section draws every row at once, and a space's every page of members
- * stalled scrolling as it arrived. See `member-list.tsx`.
- */
-export function MemberList(props: MemberListProps) {
-  const { inTab, onInvitedPress, onMemberPress, onMore, standingOf } = props;
-  const colors = useFormColors();
-  const insets = useSafeAreaInsets();
-  const items = itemsOf(props);
-  const bottom = 16 + insets.bottom + (inTab ? ANDROID_TAB_BAR : 0);
-  return (
-    <>
-      <KeepProfiles
-        addresses={[
-          ...props.members.map((member) => member.accountId),
-          ...props.invited,
-        ]}
-      />
-      <LegendList
-        data={items}
-        keyExtractor={(item) =>
-          item.kind === "member"
-            ? item.member.accountId
-            : item.kind === "invited"
-              ? `invited:${item.address}`
-              : "title"
-        }
-        estimatedItemSize={ROW_HEIGHT}
-        // People's rows are a known height, so none waits to be measured.
-        getFixedItemSize={(item) =>
-          item.kind === "title"
-            ? undefined
-            : ROW_HEIGHT + (item.ends.bottom ? 0 : ROW_GAP)
-        }
-        getItemType={(item) => item.kind}
-        // Rows are drawn well ahead, so a fast fling doesn't outrun them.
-        drawDistance={1000}
-        recycleItems
-        // More starts loading `LOAD_AHEAD` rows (about eight screens)
-        // before the end.
-        onEndReached={onMore}
-        onEndReachedThreshold={(LOAD_AHEAD * ROW_HEIGHT) / SCREEN_ROWS_HEIGHT}
-        keyboardDismissMode="on-drag"
-        ListEmptyComponent={
-          <View
-            className="justify-center px-8"
-            style={{
-              backgroundColor: colors.surfaceContainer,
-              height: ROW_HEIGHT,
-              ...segmentCorners({ bottom: true, top: true }),
-            }}
-          >
-            <Text className="text-muted text-[16px]">No Results</Text>
-          </View>
-        }
-        style={{ backgroundColor: colors.surface, flex: 1 }}
-        contentContainerStyle={{ paddingHorizontal: 16, paddingTop: 16 }}
-        // Room under the last row for the tab bar and the gesture bar.
-        ListFooterComponent={<View style={{ height: bottom }} />}
-        renderItem={({ item }) => {
-          switch (item.kind) {
-            case "member":
-              return (
-                <PersonRow
-                  address={item.member.accountId}
-                  color={colors.surfaceContainer}
-                  ends={item.ends}
-                  standing={standingOf(item.member)}
-                  onPress={() => onMemberPress(item.member)}
-                />
-              );
-            case "invited":
-              return (
-                <PersonRow
-                  address={item.address}
-                  color={colors.surfaceContainer}
-                  ends={item.ends}
-                  onPress={() => onInvitedPress(item.address)}
-                />
-              );
-            case "title":
-              return (
-                <Text
-                  className="px-4 pb-2 text-[16px] font-medium"
-                  style={{
-                    color: colors.onSurfaceVariant,
-                    paddingTop: SECTION_GAP,
-                  }}
-                >
-                  Invited
-                </Text>
-              );
-          }
-        }}
-      />
-    </>
+/** A row's shape: round at its card's ends, nearly square between. */
+function segmentShape(ends: ReturnType<typeof endsOf>) {
+  const top = ends.top ? 20 : 4;
+  const bottom = ends.bottom ? 20 : 4;
+  return clip(
+    Shapes.RoundedCorner({
+      bottomEnd: bottom,
+      bottomStart: bottom,
+      topEnd: top,
+      topStart: top,
+    }),
   );
 }
 
 /**
- * Keeps everyone loaded subscribed to, drawing nothing. Rows only on
- * screen read their own, and a fast scroll otherwise started and dropped
- * a subscription for every row it passed, which held up drawing them.
+ * Android `MemberList`: a Compose lazy list, each person its own item,
+ * drawn like the Material form around it. Compose draws only the rows on
+ * screen and scrolls them itself, so a fast scroll never waits on
+ * JavaScript, which a React Native list did on slower phones, leaving
+ * rows blank. See `member-list.tsx`.
  */
-function KeepProfiles({ addresses }: { addresses: readonly string[] }) {
-  useProfileState(addresses);
-  return null;
+export function MemberList({
+  inTab,
+  invited,
+  members,
+  onInvitedPress,
+  onMemberPress,
+  onMore,
+  standingOf,
+}: MemberListProps) {
+  const colors = useFormColors();
+  const insets = useSafeAreaInsets();
+  const more = onMore === undefined ? [] : onShown(onMore);
+  const color = colors.surfaceContainer;
+  return (
+    <NativeHost style={{ flex: 1 }}>
+      <LazyColumn
+        verticalArrangement={{ spacedBy: ROW_GAP }}
+        contentPadding={{
+          bottom: 16 + insets.bottom + (inTab ? ANDROID_TAB_BAR : 0),
+          end: 16,
+          start: 16,
+          top: 16,
+        }}
+        modifiers={[fillMaxSize(), background(colors.surface)]}
+      >
+        {members.map((member, index) => (
+          <PersonRow
+            key={member.accountId}
+            address={member.accountId}
+            color={color}
+            ends={endsOf(index, members.length)}
+            // The last rows loaded ask for more as they scroll in.
+            modifiers={index >= members.length - LOAD_AHEAD ? more : []}
+            standing={standingOf(member)}
+            onPress={() => onMemberPress(member)}
+          />
+        ))}
+        {members.length + invited.length === 0 && (
+          <UIListItem
+            colors={nestedListItemColors}
+            modifiers={[
+              segmentShape({ bottom: true, top: true }),
+              background(color),
+            ]}
+          >
+            <Text textStyle={secondaryTextStyle}>No Results</Text>
+          </UIListItem>
+        )}
+        {invited.length > 0 && (
+          <Text
+            textStyle={{
+              color: colors.onSurfaceVariant,
+              fontSize: 16,
+              fontWeight: "500",
+            }}
+            modifiers={[padding(16, SECTION_GAP - ROW_GAP, 16, 8 - ROW_GAP)]}
+          >
+            Invited
+          </Text>
+        )}
+        {invited.map((address, index) => (
+          <PersonRow
+            key={`invited:${address}`}
+            address={address}
+            color={color}
+            ends={endsOf(index, invited.length)}
+            onPress={() => onInvitedPress(address)}
+          />
+        ))}
+      </LazyColumn>
+    </NativeHost>
+  );
 }
 
 /**
@@ -157,42 +127,46 @@ function PersonRow({
   address,
   color,
   ends,
+  modifiers = [],
   onPress,
   standing = null,
 }: {
   address: string;
   color: string;
   ends: ReturnType<typeof endsOf>;
+  /** Such as `onShown`, to load more. */
+  modifiers?: ModifierConfig[];
   onPress: () => void;
   standing?: Standing | null;
 }) {
   const profile = useProfile(address);
   return (
-    <Pressable
-      android_ripple={{ foreground: true }}
-      className="flex-row items-center gap-4 px-8"
-      style={{
-        backgroundColor: color,
-        height: ROW_HEIGHT,
-        marginBottom: ends.bottom ? 0 : ROW_GAP,
-        ...segmentCorners(ends),
-      }}
-      onPress={onPress}
-    >
-      <Avatar name={profile.displayName} size="row" uri={profile.avatarUrl} />
-      <View className="flex-1">
-        <Text className="text-foreground text-[16px]" numberOfLines={1}>
-          {profile.displayName}
-        </Text>
-        <Text className="text-muted text-[14px]" numberOfLines={1}>
+    <UIListItem
+      colors={nestedListItemColors}
+      leading={
+        <Avatar name={profile.displayName} size="row" uri={profile.avatarUrl} />
+      }
+      supportingText={
+        <Text numberOfLines={1} textStyle={secondaryTextStyle}>
           {address}
         </Text>
-      </View>
-      {standing !== null && (
-        <View className="flex-row items-center gap-2">
-          <StandingLabel standing={standing} />
-        </View>
-      )}
-    </Pressable>
+      }
+      trailing={
+        standing !== null && (
+          <RowTrailing>
+            <StandingLabel standing={standing} />
+          </RowTrailing>
+        )
+      }
+      // Clipped before it takes taps, so the ripple has the row's corners.
+      modifiers={[
+        segmentShape(ends),
+        clickable(onPress),
+        background(color),
+        ...modifiers,
+      ]}
+    >
+      <Text numberOfLines={1}>{profile.displayName}</Text>
+    </UIListItem>
   );
 }

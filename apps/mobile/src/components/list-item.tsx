@@ -20,6 +20,7 @@ import {
 import { useCSSVariable } from "uniwind";
 
 import type { ListItemProps } from "./list-item-types";
+import { useTapHighlight } from "./tap-highlight";
 
 /**
  * A row in a `FieldGroup.Section`, spaced as iOS spaces its own. An `icon`
@@ -43,12 +44,13 @@ export function ListItem({
 }: ListItemProps) {
   const accent = useCSSVariable("--color-accent");
   const foreground = useCSSVariable("--color-foreground");
+  const tapped = useTapHighlight(onPress);
   return (
     <Button
-      onPress={onPress}
-      // A form's own style, so the row lights up while pressed, as in
-      // Settings. "plain" (Expo UI's) gives no sign of the press.
-      modifiers={[buttonStyle("automatic"), ...modifiers]}
+      onPress={tapped.onPress}
+      // A form's own style, so a held press lights the row as in Settings.
+      // "plain" (Expo UI's) gives no sign of the press.
+      modifiers={[buttonStyle("automatic"), ...tapped.modifiers, ...modifiers]}
       testID={testID}
     >
       <HStack

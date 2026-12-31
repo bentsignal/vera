@@ -18,6 +18,7 @@ import { useCSSVariable } from "uniwind";
 
 import type { RowAction } from "./row-actions";
 import type { ConversationSummary, ThreadSummaryRow } from "./types";
+import { useTapHighlight } from "~/components/tap-highlight";
 import { useRunAs } from "~/features/messaging/account";
 import { usePrefetchConversation } from "~/features/messaging/prefetch";
 import { usernameOf } from "~/features/messaging/profiles";
@@ -93,6 +94,7 @@ function NativeRow({
   children: ReactNode;
 }) {
   const colors = useToneColors();
+  const tapped = useTapHighlight(onPress);
   return (
     // The SwiftUI button reports only the tap, so the touch is caught here.
     <View onTouchStart={onPressIn}>
@@ -110,6 +112,7 @@ function NativeRow({
             modifiers={[
               listRowInsets({ bottom: 0, leading: 0, top: 0, trailing: 0 }),
               listRowSeparator("visible", "bottom"),
+              ...tapped.modifiers,
             ]}
           >
             <ContextMenu.Items>
@@ -118,12 +121,14 @@ function NativeRow({
             <ContextMenu.Trigger>
               <Button
                 modifiers={[
-                  buttonStyle("plain"),
+                  // The list's own style: a held press lights the row, as
+                  // a tap does (`useTapHighlight`). "plain" only dimmed it.
+                  buttonStyle("automatic"),
                   frame({ height: INBOX_ROW_HEIGHT, maxWidth: Infinity }),
                   alignmentGuide("listRowSeparatorLeading", TEXT_INSET),
                   accessibilityLabel(label),
                 ]}
-                onPress={onPress}
+                onPress={tapped.onPress}
               >
                 <RNHostView>
                   {/* A fixed height, not flex: SwiftUI reports the host's
