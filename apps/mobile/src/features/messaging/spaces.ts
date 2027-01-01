@@ -140,9 +140,9 @@ function channelPageQuery(session: string, spaceId: string, after: number) {
 /**
  * Pages of members `loadMore` asks for at once, each after the one before
  * it: a fast scroll reaches the end of one page sooner than the next
- * arrives, so it asks for a few.
+ * arrives, so it asks for two.
  */
-const PAGES_AHEAD = 3;
+const PAGES_AHEAD = 2;
 
 /**
  * A space's members: the first page `space` lists, then `loadMore` asks

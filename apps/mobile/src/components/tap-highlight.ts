@@ -6,16 +6,18 @@ import { useCSSVariable } from "uniwind";
 const TAP_HIGHLIGHT_MS = 450;
 
 /**
- * Lights a SwiftUI list row as it's tapped, in `modifiers` for the row.
- * A list lights a row only once a press has been held for a moment (it
- * might be a scroll), so a quick tap that opens a screen gave no sign it
- * landed.
+ * Lights a row as it's tapped, and only then: not as a finger lands, which
+ * may start a scroll or a swipe. `color` is the highlight while it's lit,
+ * and `modifiers` lights a SwiftUI list row with it. A list lights a row
+ * only once a press has been held for a moment, so a quick tap that opens
+ * a screen gave no sign it landed.
  */
 export function useTapHighlight(onPress: (() => void) | undefined) {
-  const highlight = useCSSVariable("--color-highlight");
+  const highlight = String(useCSSVariable("--color-highlight"));
   const [lit, setLit] = useState(false);
   return {
-    modifiers: lit ? [listRowBackground(String(highlight))] : [],
+    color: lit ? highlight : undefined,
+    modifiers: lit ? [listRowBackground(highlight)] : [],
     onPress:
       onPress &&
       (() => {
