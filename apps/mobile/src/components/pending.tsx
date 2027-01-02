@@ -24,11 +24,16 @@ const TROUBLE_MS = 6000;
  * already say an account can't connect (`unanswered.ts`), and never while
  * the screen's own `OfflinePill` says it (`offline`).
  */
-export function usePending(loading: boolean, offline = false) {
+export function usePending(
+  loading: boolean,
+  offline = false,
+  minimumMs = PENDING_MIN_MS,
+) {
   const [spinnerAt, setSpinnerAt] = useState<number>();
   const [holding, setHolding] = useState(false);
   const [trouble, setTrouble] = useState(false);
   const showSpinner = useEffectEvent(() => {
+    if (spinnerAt !== undefined) return;
     setSpinnerAt(Date.now());
     setHolding(true);
     if (anyShownOffline()) setTrouble(true);
@@ -46,10 +51,17 @@ export function usePending(loading: boolean, offline = false) {
   // eslint-disable-next-line no-restricted-syntax -- The spinner's minimum time counts from when it appeared, which only a timer started then can measure.
   useEffect(() => {
     if (spinnerAt === undefined) return;
-    const timer = setTimeout(() => setHolding(false), PENDING_MIN_MS);
+    const timer = setTimeout(() => setHolding(false), minimumMs);
     return () => clearTimeout(timer);
-  }, [spinnerAt]);
-  if (!loading && !holding) return "ready";
+  }, [spinnerAt, minimumMs]);
+  if (!loading && !holding) {
+    // A mounted screen can load again. Give each request its own delay.
+    if (spinnerAt !== undefined) {
+      setSpinnerAt(undefined);
+      setTrouble(false);
+    }
+    return "ready";
+  }
   if (spinnerAt === undefined) return "blank";
   return trouble && !offline ? "trouble" : "spinner";
 }

@@ -11,10 +11,9 @@ After a 400 ms typing pause the phone asks for keyword matches. It holds
 the previous list, including people and chats, until it has the new results
 and names. It shows messages newest first. Older pages append. Live edits
 update the text and deleted or inaccessible results disappear. Results
-from a different account scope never carry over. If the lookup takes more
-than 450 ms after the debounce, a thin bar fades in over the list. It never
-delays results or takes up a row. The gradient moves on iOS unless Reduce
-Motion is on. Android fades the gradient in place to avoid dropping frames.
+from a different account scope never carry over. If a lookup takes a second
+after the debounce, a spinner fades in over the list. It stays for at least
+500 ms without moving rows, blocking taps or delaying results.
 
 ## Keywords, scope and paging
 

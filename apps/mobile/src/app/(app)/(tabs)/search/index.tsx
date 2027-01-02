@@ -184,7 +184,7 @@ export default function SearchScreen() {
           )
         }
       />
-      <SearchProgress searching={searching} underStatusBar />
+      <SearchProgress searching={searching} />
     </>
   );
 }
