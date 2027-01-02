@@ -6,6 +6,7 @@ import { BleedSection, useBleedWidth } from "~/components/bleed-section";
 import { CameraBadge, UploadingCover } from "~/components/picture-edit";
 import { SpaceIcon } from "~/components/space-icon";
 import { useSpaceUpdates } from "~/features/messaging/space-updates";
+import { photoFade } from "~/lib/photo-fade";
 import { CARD_MARGIN } from "~/lib/ui-modifiers";
 import { usePictureEditor } from "./picture-editor";
 
@@ -52,7 +53,7 @@ export function SpacePicturesSection({ space }: { space: Space }) {
               <Image
                 source={{ uri: banner.shown }}
                 contentFit="cover"
-                transition={180}
+                {...photoFade(banner.shown)}
                 style={{ height: "100%", width: "100%" }}
               />
             )}

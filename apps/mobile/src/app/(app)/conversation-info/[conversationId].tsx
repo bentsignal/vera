@@ -1,10 +1,13 @@
 import type { Conversation } from "@decentralized-convex/messages";
+import type { ReactNode } from "react";
 import { Text, View } from "react-native";
 import Animated, { FadeIn } from "react-native-reanimated";
 import { useLocalSearchParams, useRouter } from "expo-router";
+import { FieldGroup } from "@expo/ui";
 
 import { FieldList } from "~/components/field-list";
 import { NativeHost } from "~/components/native-host";
+import { NavigationRow } from "~/components/navigation-row";
 import {
   InboxSection,
   LeaveSection,
@@ -14,12 +17,17 @@ import { ThreadsSection } from "~/features/conversation-info/thread-items";
 import { AccountScope, useAccount } from "~/features/messaging/account";
 import { useConversation } from "~/features/messaging/conversations";
 import { useProfileState } from "~/features/messaging/profiles";
-import { useSpace, useSpaceMembers } from "~/features/messaging/spaces";
+import {
+  spaceMemberCount,
+  useSpace,
+  useSpaceMembers,
+} from "~/features/messaging/spaces";
 import {
   threadPeople,
   useConversationThreads,
 } from "~/features/messaging/thread-lists";
 import { ProfileCard } from "~/features/profile/profile-card";
+import { can } from "~/features/spaces/permissions";
 
 interface CardProps {
   name: string;
@@ -31,6 +39,9 @@ interface CardProps {
 
 /** How many threads the info page lists before See All. */
 const RECENT_THREADS = 3;
+
+/** The most members a channel's info lists before View Members. */
+const INLINE_MEMBERS = 15;
 
 /**
  * The conversation's three newest threads with their people's names, for
@@ -52,19 +63,18 @@ type RecentThreads = NonNullable<ReturnType<typeof useRecentThreads>>;
 
 /**
  * The card, then inbox and alerts, threads, members, and leaving, as
- * allowed.
+ * allowed. A channel brings its own Channel Settings and members.
  */
 function Details({
   conversation,
   card,
+  channel,
   recent,
-  spaceMembers,
 }: {
   conversation: Conversation;
   card: CardProps;
+  channel?: { members: ReactNode; settings: ReactNode };
   recent: RecentThreads;
-  /** A channel's: its space's members, a page at a time. */
-  spaceMembers?: ReturnType<typeof useSpaceMembers>;
 }) {
   const router = useRouter();
   const { address: account } = useAccount();
@@ -75,30 +85,23 @@ function Details({
         <FieldList clearsNavigationBar>
           <ProfileCard {...card} />
           <InboxSection conversation={conversation} />
+          {channel?.settings}
           <ThreadsSection
             conversationId={conversationId}
             title={card.name}
             threads={recent.threads}
             profileOf={recent.profileOf}
           />
-          {kind !== "direct" && (
+          {channel?.members}
+          {kind === "group" && (
             <MembersSection
-              members={
-                spaceMembers?.members.map(({ accountId }) => accountId) ??
-                members
-              }
-              more={spaceMembers}
-              spaceId={conversation.spaceId ?? undefined}
-              // Anyone in a group can add people; a channel's members are
-              // its space's.
-              onAdd={
-                kind === "group"
-                  ? () =>
-                      router.push({
-                        params: { account, conversationId },
-                        pathname: "/add-people",
-                      })
-                  : undefined
+              members={members}
+              // Anyone in a group can add people.
+              onAdd={() =>
+                router.push({
+                  params: { account, conversationId },
+                  pathname: "/add-people",
+                })
               }
             />
           )}
@@ -111,7 +114,10 @@ function Details({
   );
 }
 
-/** A channel, named with its space once that loads. */
+/**
+ * A channel, named with its space once that loads. Its members are its
+ * space's: listed here when there are few, else behind View Members.
+ */
 function ChannelDetails({
   conversation,
   title,
@@ -121,14 +127,59 @@ function ChannelDetails({
   title: string;
   recent: RecentThreads;
 }) {
+  const router = useRouter();
+  const { address: account } = useAccount();
   const { isLoading, space } = useSpace(conversation.spaceId ?? "");
   const spaceMembers = useSpaceMembers(space);
   if (isLoading) return null;
+  const spaceId = conversation.spaceId ?? "";
+  const { conversationId } = conversation;
+  const few =
+    !spaceMembers.hasMore && spaceMembers.members.length <= INLINE_MEMBERS;
+  const members = few ? (
+    <MembersSection
+      members={spaceMembers.members.map(({ accountId }) => accountId)}
+      spaceId={spaceId}
+    />
+  ) : (
+    <FieldGroup.Section>
+      <NavigationRow
+        icon={{ android: "groups", ios: "person.2" }}
+        label="View Members"
+        value={space === undefined ? undefined : spaceMemberCount(space)}
+        onPress={() =>
+          router.push({
+            params: { account, spaceId },
+            pathname: "/space-members",
+          })
+        }
+      />
+    </FieldGroup.Section>
+  );
+  const settings = space !== undefined && can(space, "manageChannels") && (
+    <FieldGroup.Section>
+      <NavigationRow
+        icon={{ android: "settings", ios: "gearshape" }}
+        label="Channel Settings"
+        onPress={() =>
+          router.push({
+            params: {
+              account,
+              conversationId,
+              name: conversation.name ?? "",
+              spaceId,
+            },
+            pathname: "/channel-settings",
+          })
+        }
+      />
+    </FieldGroup.Section>
+  );
   return (
     <Details
       conversation={conversation}
       recent={recent}
-      spaceMembers={spaceMembers}
+      channel={{ members, settings }}
       card={{
         avatarUrl: conversation.photoUrl,
         channel: true,

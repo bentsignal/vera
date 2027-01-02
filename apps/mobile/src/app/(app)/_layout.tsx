@@ -87,6 +87,18 @@ const CARD_PAGE = {
   title: "",
 } satisfies ComponentProps<typeof Stack.Screen>["options"];
 
+/**
+ * A space's forms opened from outside Home's stack (someone's Roles, a
+ * channel's info), so they don't jump to the Home tab.
+ */
+const SPACE_FORMS = [
+  "member-roles",
+  "channel-settings",
+  "space-members",
+  "space-roles",
+  "space-role",
+] as const;
+
 function AppStack() {
   const formScreen = useFormScreenOptions();
   return (
@@ -112,7 +124,9 @@ function AppStack() {
         options={{ ...formScreen, title: "Threads" }}
       />
       <Stack.Screen name="profile/[address]" options={CARD_PAGE} />
-      <Stack.Screen name="member-roles" options={formScreen} />
+      {SPACE_FORMS.map((name) => (
+        <Stack.Screen key={name} name={name} options={formScreen} />
+      ))}
       <Stack.Screen
         name="affiliated"
         options={{

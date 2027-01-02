@@ -1,7 +1,7 @@
 import { useAccounts } from "~/features/messaging/account";
 import { useInbox } from "~/features/messaging/inbox";
 import { useDisplayNames } from "~/features/messaging/profiles";
-import { countLabel, useSpaces } from "~/features/messaging/spaces";
+import { spaceMembersLabel, useSpaces } from "~/features/messaging/spaces";
 import { normalizeSearch } from "./debounce";
 
 function matches(needle: string, ...values: readonly string[]) {
@@ -60,11 +60,7 @@ export function useSearchResults(query: string) {
       .map((space) => ({
         id: `space:${space.key}`,
         kind: "space" as const,
-        subtitle: countLabel(
-          space.members.length,
-          space.moreMembers === true,
-          "member",
-        ),
+        subtitle: spaceMembersLabel(space),
         target: {
           account: space.account,
           spaceId: space.spaceId,

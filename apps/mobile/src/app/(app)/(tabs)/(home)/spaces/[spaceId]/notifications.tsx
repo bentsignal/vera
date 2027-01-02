@@ -61,7 +61,7 @@ function ChannelRow({ channel, space }: { channel: Channel; space: Space }) {
   const shown = channel.showInInbox !== false;
   return (
     <MenuRow
-      label={channel.name}
+      label={`#${channel.name}`}
       leading={
         <Avatar channel name={channel.name} size="sm" uri={channel.photoUrl} />
       }

@@ -14,6 +14,7 @@ import { AccountScope, useAccount } from "~/features/messaging/account";
 import { ALERT_CHOICES, spaceAlerts } from "~/features/messaging/alerts";
 import {
   memberCount,
+  spaceMemberCount,
   useSpace,
   useSpaceActions,
   useSpaceInviteLinks,
@@ -172,7 +173,7 @@ function PageRows({ space }: { space: SpaceInfo }) {
       <NavigationRow
         icon={{ android: "group", ios: "person.2" }}
         label="Members"
-        value={memberCount(space.members.length, space.moreMembers === true)}
+        value={spaceMemberCount(space)}
         onPress={() =>
           router.push({ params, pathname: "/spaces/[spaceId]/members" })
         }

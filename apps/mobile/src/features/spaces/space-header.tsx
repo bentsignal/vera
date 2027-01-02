@@ -6,6 +6,7 @@ import { Image } from "expo-image";
 
 import { SpaceIcon } from "~/components/space-icon";
 import { cn } from "~/lib/cn";
+import { photoFade } from "~/lib/photo-fade";
 
 /**
  * A space's banner. Pulled down past the top of the page, it stretches to
@@ -37,7 +38,7 @@ export function SpaceBanner({
       <Image
         source={{ uri }}
         contentFit="cover"
-        transition={180}
+        {...photoFade(uri)}
         style={{ height, width }}
       />
     </Animated.View>

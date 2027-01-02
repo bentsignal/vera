@@ -4,6 +4,7 @@ import { Image } from "expo-image";
 import { withUniwind } from "uniwind";
 
 import { cn } from "~/lib/cn";
+import { photoFade } from "~/lib/photo-fade";
 
 const StyledImage = withUniwind(Image);
 
@@ -13,9 +14,10 @@ const SIZES = {
 };
 
 /**
- * A space's tile: its photo, or its first letter on the accent color. The
- * photo fades in over plain gray: over the letter, it looked like another
- * icon for a moment each time a space opened.
+ * A space's tile: its photo, or its first letter on the accent color when
+ * it has none (or the photo fails). A photo shows nothing until it loads,
+ * then fades in the first time (`photoFade`): over the letter or a gray
+ * tile, it looked like another icon for a moment each time a space opened.
  */
 export function SpaceIcon({
   name,
@@ -34,7 +36,7 @@ export function SpaceIcon({
       accessibilityLabel={name}
       className={cn(
         "items-center justify-center overflow-hidden",
-        photo === null ? "bg-accent" : "bg-fill",
+        photo === null && "bg-accent",
         box,
       )}
       style={{ borderCurve: "continuous" }}
@@ -47,7 +49,7 @@ export function SpaceIcon({
         <StyledImage
           source={{ uri: photo }}
           contentFit="cover"
-          transition={180}
+          {...photoFade(photo)}
           className="absolute inset-0"
           onError={() => setFailed(photo)}
         />

@@ -2904,6 +2904,7 @@ export type ComponentApi<Name extends string | undefined = string | undefined> =
                 }>;
                 invited?: Array<string>;
                 joinedAt?: number;
+                memberCount?: number;
                 members: Array<{
                   accountId: string;
                   role: "owner" | "member";
@@ -2989,6 +2990,7 @@ export type ComponentApi<Name extends string | undefined = string | undefined> =
                 }>;
                 invited?: Array<string>;
                 joinedAt?: number;
+                memberCount?: number;
                 members: Array<{
                   accountId: string;
                   role: "owner" | "member";
@@ -5506,6 +5508,7 @@ export type ComponentApi<Name extends string | undefined = string | undefined> =
               }>;
               invited?: Array<string>;
               joinedAt?: number;
+              memberCount?: number;
               members: Array<{
                 accountId: string;
                 role: "owner" | "member";
@@ -5591,6 +5594,7 @@ export type ComponentApi<Name extends string | undefined = string | undefined> =
               }>;
               invited?: Array<string>;
               joinedAt?: number;
+              memberCount?: number;
               members: Array<{
                 accountId: string;
                 role: "owner" | "member";

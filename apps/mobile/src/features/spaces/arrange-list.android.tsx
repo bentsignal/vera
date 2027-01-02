@@ -1,11 +1,9 @@
 import type { Channel } from "@decentralized-convex/messages";
 import type { ReactNode } from "react";
-import { Pressable, Text, useColorScheme, View } from "react-native";
+import { Pressable, Text, View } from "react-native";
 import { GestureDetector } from "react-native-gesture-handler";
 import Animated, { useAnimatedRef } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { useMaterialColors } from "@expo/ui/jetpack-compose";
-import { useCSSVariable } from "uniwind";
 
 import type { ArrangeListProps } from "./arrange-list-types";
 import { Avatar } from "~/components/avatar";
@@ -13,6 +11,13 @@ import { DragList } from "~/components/drag-list";
 import { SymbolIcon } from "~/components/symbol-icon";
 import { ANDROID_TAB_BAR } from "~/components/tab-bar";
 import { impact } from "~/lib/native-extras";
+import {
+  endsOf,
+  ROW_GAP,
+  SECTION_GAP,
+  segmentCorners,
+  useFormColors,
+} from "./form-segments";
 
 /**
  * Android `ArrangeList`: React Native rows drawn like the Material list
@@ -104,26 +109,7 @@ export function ArrangeList({
   );
 }
 
-/** Between sections, as in `FieldList`. */
-const SECTION_GAP = 24;
-/** Between rows, as in `FieldGroup.Section`. */
-const ROW_GAP = 2;
 const ROW_HEIGHT = 72;
-
-/** The form's Material colors (see `useFormBackground`). */
-function useFormColors() {
-  const accent = useCSSVariable("--color-accent");
-  const scheme = useColorScheme();
-  return useMaterialColors({
-    colorScheme: scheme === "dark" ? "dark" : "light",
-    seedColor: typeof accent === "string" ? accent : undefined,
-  });
-}
-
-/** Whether a row is at its card's top and bottom, where it's rounder. */
-function endsOf(index: number, count: number) {
-  return { bottom: index === count - 1, top: index === 0 };
-}
 
 /** A channel, after its plus (the whole row adds it) or minus. */
 function Row({
@@ -143,8 +129,6 @@ function Row({
   function toggle() {
     pins?.onToggle(channel);
   }
-  const top = ends.top ? 20 : 4;
-  const bottom = ends.bottom ? 20 : 4;
   return (
     <Pressable
       android_ripple={{ foreground: true }}
@@ -153,10 +137,7 @@ function Row({
       style={{
         backgroundColor: color,
         height: ROW_HEIGHT,
-        borderBottomLeftRadius: bottom,
-        borderBottomRightRadius: bottom,
-        borderTopLeftRadius: top,
-        borderTopRightRadius: top,
+        ...segmentCorners(ends),
       }}
       onPress={toggle}
     >
@@ -179,7 +160,7 @@ function Row({
       )}
       <Avatar channel name={channel.name} size="sm" uri={channel.photoUrl} />
       <Text className="text-foreground flex-1 text-[14px]" numberOfLines={1}>
-        {channel.name}
+        {`#${channel.name}`}
       </Text>
       {children}
     </Pressable>

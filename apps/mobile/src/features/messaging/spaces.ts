@@ -66,10 +66,15 @@ export function useSpace(spaceId: string) {
  * or while they load.
  */
 export function useSpaceRoles(spaceId: string) {
+  return useSpaceRoleList(spaceId).roles;
+}
+
+/** A space's roles, and whether they're still loading. */
+export function useSpaceRoleList(spaceId: string) {
   const { address } = useAccount();
   const query = spaceRolesQuery(address, spaceId);
   const { data } = useQuery({ ...query, select: query.select });
-  return data ?? [];
+  return { isLoading: data === undefined, roles: data ?? [] };
 }
 
 /** How many of something a space has: "50+" when only some are loaded. */
@@ -80,6 +85,30 @@ export function memberCount(loaded: number, more: boolean) {
 /** `memberCount` with its noun: "1 member", "50+ members". */
 export function countLabel(loaded: number, more: boolean, noun: string) {
   return `${memberCount(loaded, more)} ${noun}${loaded === 1 && !more ? "" : "s"}`;
+}
+
+type Counted = Pick<Space, "memberCount" | "members" | "moreMembers">;
+
+/**
+ * How many members a space has: its host's count, or from a host that
+ * doesn't count them, the ones its first page lists ("50+").
+ */
+function membersOf(space: Counted) {
+  return space.memberCount === undefined
+    ? { count: space.members.length, more: space.moreMembers === true }
+    : { count: space.memberCount, more: false };
+}
+
+/** A space's member count: "200", or "50+" from an older host. */
+export function spaceMemberCount(space: Counted) {
+  const { count, more } = membersOf(space);
+  return memberCount(count, more);
+}
+
+/** `spaceMemberCount` with its noun: "1 member", "200 members". */
+export function spaceMembersLabel(space: Counted) {
+  const { count, more } = membersOf(space);
+  return countLabel(count, more, "member");
 }
 
 /**
@@ -109,8 +138,16 @@ function channelPageQuery(session: string, spaceId: string, after: number) {
 }
 
 /**
+ * Pages of members `loadMore` asks for at once, each after the one before
+ * it: a fast scroll reaches the end of one page sooner than the next
+ * arrives, so it asks for two.
+ */
+const PAGES_AHEAD = 2;
+
+/**
  * A space's members: the first page `space` lists, then `loadMore` asks
- * for each next one.
+ * for each next one. The first page starts with the owner and people with
+ * roles, so a list sorted by rank only grows at its end as pages load.
  */
 export function useSpaceMembers(space: Space | undefined) {
   const { address } = useAccount();
@@ -131,14 +168,30 @@ export function useSpaceMembers(space: Space | undefined) {
     hasMore,
     loadMore: () => {
       if (hasMore && results.at(-1)?.isFetching !== true) {
-        setCount(chain.length + 1);
+        setCount(chain.length + PAGES_AHEAD);
       }
     },
-    members: [
-      ...(space?.members ?? []),
-      ...results.flatMap((result) => result.data?.members ?? []),
-    ],
+    // The first page lists the owner and people with roles before the
+    // rest, and the pages list them again by address.
+    members: uniqueBy(
+      [
+        ...(space?.members ?? []),
+        ...results.flatMap((result) => result.data?.members ?? []),
+      ],
+      (member) => member.accountId,
+    ),
   };
+}
+
+/** `items` without repeats, each kept where it first comes. */
+function uniqueBy<Item>(items: readonly Item[], keyOf: (item: Item) => string) {
+  const seen = new Set<string>();
+  return items.filter((item) => {
+    const key = keyOf(item);
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
 }
 
 /**

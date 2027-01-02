@@ -13,12 +13,14 @@ import {
   buttonStyle,
   contentShape,
   font,
+  foregroundStyle,
   offset,
   shapes,
 } from "@expo/ui/swift-ui/modifiers";
 import { useCSSVariable } from "uniwind";
 
 import type { ListItemProps } from "./list-item-types";
+import { useTapHighlight } from "./tap-highlight";
 
 /**
  * A row in a `FieldGroup.Section`, spaced as iOS spaces its own. An `icon`
@@ -41,13 +43,24 @@ export function ListItem({
   trailing,
 }: ListItemProps) {
   const accent = useCSSVariable("--color-accent");
+  const foreground = useCSSVariable("--color-foreground");
+  const tapped = useTapHighlight(onPress);
   return (
     <Button
-      onPress={onPress}
-      modifiers={[buttonStyle("plain"), ...modifiers]}
+      onPress={tapped.onPress}
+      // A form's own style, so a held press lights the row as in Settings.
+      // "plain" (Expo UI's) gives no sign of the press.
+      modifiers={[buttonStyle("automatic"), ...tapped.modifiers, ...modifiers]}
       testID={testID}
     >
-      <HStack spacing={12} modifiers={[contentShape(shapes.rectangle())]}>
+      <HStack
+        spacing={12}
+        modifiers={[
+          contentShape(shapes.rectangle()),
+          // Labels in the text's color, not the button's accent.
+          foregroundStyle(String(foreground)),
+        ]}
+      >
         {isShown(leading) && (
           <HStack modifiers={[offset({ x: LEADING_OFFSET })]}>
             <Hosted>{leading}</Hosted>

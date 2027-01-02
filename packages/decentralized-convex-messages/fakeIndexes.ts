@@ -88,6 +88,7 @@ export const INDEXES: Record<string, Record<string, string[]>> = {
   spaceMembers: {
     by_account: ["accountId"],
     by_space_account: ["spaceId", "accountId"],
+    by_space_ranked: ["spaceId", "ranked"],
   },
   spaceRoles: {
     by_role: ["roleId"],

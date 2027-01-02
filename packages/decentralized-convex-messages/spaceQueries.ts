@@ -12,12 +12,14 @@ import {
 } from "./protocol.ts";
 import { readPlace, shownUnread } from "./readStates.ts";
 import { notificationSettings } from "./settings.ts";
+import { spaceMemberCount } from "./spaceMemberCount.ts";
 import {
   everyonePermissions,
   memberAccess,
   spaceRoles,
 } from "./spacePermissions.ts";
 import { channelPins, ownPins, spacePins } from "./spacePins.ts";
+import { rankedMembers } from "./spaceRanked.ts";
 
 // Reading spaces: each lists a first page of its members and channels,
 // and the rest load a page at a time, since spaces have no limit on
@@ -208,6 +210,52 @@ async function memberPage(
   };
 }
 
+/** A space's first page of members, its ranked ones first. */
+async function firstMemberPage(
+  ctx: QueryCtx,
+  space: Doc<"spaces">,
+  size: number,
+) {
+  const [ranked, page] = await Promise.all([
+    rankedMembers(ctx, space),
+    memberPage(ctx, space.spaceId, undefined, size),
+  ]);
+  // Ones the page has stay in it, so its last stays where the next starts.
+  const paged = new Set(page.members.map((member) => member.accountId));
+  return {
+    members: [
+      ...ranked.filter((member) => !paged.has(member.accountId)).map(toMember),
+      ...page.members,
+    ],
+    next: page.next,
+  };
+}
+
+/**
+ * The members a space lists first, with how many it has: its first page,
+ * or in a list of spaces, the first `preview`.
+ */
+async function listedMembers(
+  ctx: QueryCtx,
+  space: Doc<"spaces">,
+  preview: number | undefined,
+) {
+  const page =
+    preview === undefined
+      ? await firstMemberPage(ctx, space, SPACE_PAGE_SIZE)
+      : await memberPage(ctx, space.spaceId, undefined, preview);
+  const memberCount = spaceMemberCount(
+    space,
+    page.members.length,
+    page.next !== null,
+  );
+  return {
+    ...(memberCount === undefined ? {} : { memberCount }),
+    members: page.members,
+    ...(page.next === null ? {} : { moreMembers: true as const }),
+  };
+}
+
 /** The next page of a space's members (see `spaceMembers`). */
 export async function spaceMembers(
   ctx: QueryCtx,
@@ -251,7 +299,7 @@ export async function toSpace(
   if (self === null) return null;
   const [members, invites, channels, settings, roles, pinned] =
     await Promise.all([
-      memberPage(ctx, space.spaceId, undefined, size),
+      listedMembers(ctx, space, preview),
       ctx.db
         .query("spaceInvites")
         .withIndex("by_space_account", (index) =>
@@ -272,10 +320,9 @@ export async function toSpace(
     everyonePermissions: everyonePermissions(space),
     invited: invites.slice(0, size).map((invite) => invite.accountId),
     joinedAt: self._creationTime,
-    members: members.members,
+    ...members,
     ...(channels.next === null ? {} : { moreChannels: true }),
     ...(invites.length > size ? { moreInvited: true } : {}),
-    ...(members.next === null ? {} : { moreMembers: true }),
     muted: alerts === "none",
     name: space.name,
     ...(space.photoUrl === undefined ? {} : { photoUrl: space.photoUrl }),

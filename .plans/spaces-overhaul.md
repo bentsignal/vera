@@ -247,8 +247,9 @@ Settings, and Delete for managers.
 
 ### Channel settings (managers)
 
-Reached from the channel's menu (not the info screen: that's outside the
-Home stack, so it would jump tabs). Name, photo, Pin for
+Reached from the channel's menu, and from its info screen through a copy
+of the route outside Home's stack (`channel-settings`; the space's own
+would jump tabs). Name, photo, Pin for
 Everyone, and **For New Members**: Show in Inbox (at most three
 channels; see below) and Start Muted. The new-channel screen has the same
 toggles, starting at hidden and muted.

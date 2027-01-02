@@ -22,8 +22,11 @@ const PIN_ACTIONS = {
     },
   },
   you: {
-    pin: { icon: { android: "push_pin", ios: "pin" }, label: "Pin" },
-    unpin: { icon: { android: "keep_off", ios: "pin.slash" }, label: "Unpin" },
+    pin: { icon: { android: "push_pin", ios: "pin" }, label: "Pin for Me" },
+    unpin: {
+      icon: { android: "keep_off", ios: "pin.slash" },
+      label: "Unpin for Me",
+    },
   },
 } as const;
 
@@ -52,7 +55,7 @@ function pinAction({
 
 /**
  * A channel's long-press menu in its space: Show in Inbox, its alerts (the
- * two levels it isn't at), Pin, and with `manageChannels` Pin for
+ * two levels it isn't at), Pin for Me, and with `manageChannels` Pin for
  * Everyone, Channel Settings, and Delete. Each shows its change right away.
  */
 export function channelMenuActions({

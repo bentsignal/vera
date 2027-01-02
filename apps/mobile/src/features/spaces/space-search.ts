@@ -24,7 +24,14 @@ export function useChannelSearch(spaceId: string, query: string) {
       args: { search, spaceId },
       options: {
         enabled: search.length > 0,
-        select: (result) => pdsResultOr(result, null)?.[0]?.channels ?? [],
+        select: (result) => {
+          const answer = pdsResultOr(result, null);
+          // Nothing until its PDS answers: an empty list there showed "No
+          // Results" for a moment before the results.
+          return answer === undefined
+            ? undefined
+            : (answer?.[0]?.channels ?? []);
+        },
       },
       query: pds.messages.spaceChannels,
       session: address,
@@ -42,7 +49,14 @@ export function useMemberSearch(spaceId: string, query: string) {
       args: { search, spaceId },
       options: {
         enabled: search.length > 0,
-        select: (result) => pdsResultOr(result, null)?.[0]?.members ?? [],
+        select: (result) => {
+          const answer = pdsResultOr(result, null);
+          // Nothing until its PDS answers: an empty list there showed "No
+          // Results" for a moment before the results.
+          return answer === undefined
+            ? undefined
+            : (answer?.[0]?.members ?? []);
+        },
       },
       query: pds.messages.spaceMembers,
       session: address,

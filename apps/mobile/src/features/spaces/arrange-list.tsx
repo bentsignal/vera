@@ -117,7 +117,7 @@ function Row({
         pins === undefined || pinned ? undefined : () => pins.onToggle(channel)
       }
     >
-      {channel.name}
+      {`#${channel.name}`}
     </ListItem>
   );
 }

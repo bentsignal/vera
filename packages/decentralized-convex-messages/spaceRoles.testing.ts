@@ -5,7 +5,7 @@ import {
   listSpaceRoles,
   setSpaceMemberRole,
 } from "./spaceRoles.ts";
-import { createChannel, createSpace } from "./spaces.ts";
+import { addSpaceMembers, createChannel, createSpace } from "./spaces.ts";
 
 // Tests only: a space with an owner and four members, and roles made in
 // it. The second dot in its name keeps Convex from bundling it as a module.
@@ -30,9 +30,10 @@ export async function setup() {
     name: "Club",
     spaceId: createdId("space", OWNER, uuid(2)),
   });
-  for (const accountId of [ADMIN, MOD, MAYA, LEO]) {
-    await ctx.db.insert("spaceMembers", { accountId, role: "member", spaceId });
-  }
+  await addSpaceMembers(ctx, OWNER, {
+    members: [ADMIN, MOD, MAYA, LEO],
+    spaceId,
+  });
   const roles = await listSpaceRoles(ctx, OWNER, spaceId);
   const admin = roles?.roles[0]?.roleId ?? "";
   return { ...fake, admin, spaceId };
