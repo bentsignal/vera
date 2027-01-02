@@ -48,6 +48,7 @@ import type * as lib from "../lib.js";
 import type * as memory from "../memory.js";
 import type * as memoryBuild from "../memoryBuild.js";
 import type * as mergeSupport from "../mergeSupport.js";
+import type * as messageSearch from "../messageSearch.js";
 import type * as pds from "../pds.js";
 import type * as rateLimits from "../rateLimits.js";
 import type * as release from "../release.js";
@@ -119,6 +120,7 @@ declare const fullApi: ApiFromModules<{
   memory: typeof memory;
   memoryBuild: typeof memoryBuild;
   mergeSupport: typeof mergeSupport;
+  messageSearch: typeof messageSearch;
   pds: typeof pds;
   rateLimits: typeof rateLimits;
   release: typeof release;

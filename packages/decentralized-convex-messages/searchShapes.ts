@@ -16,6 +16,7 @@ export const SEARCH_PAGE_SIZE = 50;
  * starts from, or null when every message has been searched.
  */
 export const searchResults = v.object({
+  moreScopes: v.optional(v.string()),
   conversations: v.array(activityConversation),
   messages: v.array(message),
   next: v.union(v.string(), v.null()),

@@ -3,7 +3,6 @@ import test from "node:test";
 
 import type { Doc } from "./_generated/dataModel.js";
 import type { QueryCtx } from "./_generated/server.js";
-import { backfillBatch, indexWords } from "./messageWords.ts";
 import {
   fixture,
   GROUP,
@@ -14,6 +13,7 @@ import {
   OTHER_SPACE,
 } from "./search.testing.ts";
 import { searchMessages } from "./search.ts";
+import { backfillBatch, indexText } from "./searchIndex.ts";
 
 /** A group of mine with `count` messages saying "pizza", one a millisecond. */
 async function busyGroup(count: number, { sameTime = false } = {}) {
@@ -81,14 +81,14 @@ void test("the backfill indexes older messages once", async () => {
   assert.ok(first !== undefined);
   // One message indexed already, as one sent after the index deployed.
   // eslint-disable-next-line @typescript-eslint/consistent-type-assertions -- The fake's rows are untyped.
-  await indexWords(fake.ctx, first as unknown as Doc<"messages">);
-  const before = fake.rows("messageWords").length;
+  await indexText(fake.ctx, first as unknown as Doc<"messages">);
+  const before = fake.rows("searchText").length;
   let cursor: string | null = null;
   do cursor = await backfillBatch(fake.ctx, cursor);
   while (cursor !== null);
-  const rows = fake.rows("messageWords");
+  const rows = fake.rows("searchText");
   const again = await indexed(fixture({ filled: true }));
-  assert.equal(rows.length, again.rows("messageWords").length);
+  assert.equal(rows.length, again.rows("searchText").length);
   assert.ok(rows.length > before);
   assert.deepEqual(
     ids(await searchMessages(fake.ctx, ME, { text: "pizza tonight" })),
@@ -109,4 +109,58 @@ void test("reads nothing from conversations the searcher can't read", async () =
   const found = await searchMessages(ctx, ME, { text: "pizza" });
   assert.ok(ids(found).every((id) => !id.startsWith("s")));
   assert.ok(documentsRead() - start < 40);
+});
+
+void test("a match in the last of 550 extra conversations is reachable", async () => {
+  const fake = fixture({ filled: true });
+  for (let i = 0; i < 550; i++) {
+    const conversationId = "group:vera.chat:more" + String(i).padStart(3, "0");
+    await fake.ctx.db.insert("inboxEntries", {
+      accountId: ME,
+      conversationId,
+      section: "chats",
+      activityAt: i,
+    });
+    if (i === 549) {
+      await fake.ctx.db.insert("conversations", {
+        conversationId,
+        kind: "group",
+        name: "Older",
+        createdBy: ME,
+        updatedAt: 1,
+      });
+      await fake.ctx.db.insert("members", {
+        accountId: ME,
+        conversationId,
+        lastReadAt: 0,
+        muted: false,
+        role: "member",
+      });
+      await fake.ctx.db.insert(
+        "messages",
+        message("m42", conversationId, "needle"),
+      );
+    }
+  }
+  const { ctx } = await indexed(fake);
+  let afterConversation: string | undefined;
+  const hits: string[] = [];
+  let calls = 0;
+  do {
+    const page = await searchMessages(ctx, ME, {
+      text: "needle",
+      afterConversation,
+    });
+    hits.push(...ids(page));
+    afterConversation = page.moreScopes;
+    calls++;
+  } while (afterConversation !== undefined);
+  assert.equal(calls, 5);
+  assert.deepEqual(hits, ["m42"]);
+});
+
+void test("a page with no matches can still lead to an older result", async () => {
+  const { ctx } = await busyGroup(8001);
+  const pages = await everyPage(ctx, { conversationId: GROUP, text: "Luigi" });
+  assert.deepEqual(pages, [[], ["m1"]]);
 });

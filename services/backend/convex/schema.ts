@@ -222,6 +222,12 @@ export default defineSchema({
     address: v.string(),
     expiresAt: v.number(),
   }).index("by_address", ["address"]),
+  // Semantic lookups have a separate allowance so a search never costs a send.
+  searchLimits: defineTable({
+    accountId: v.string(),
+    tokens: v.number(),
+    updatedAt: v.number(),
+  }).index("by_account", ["accountId"]),
   /** Each person's allowance of messages to send (sendLimits.ts). */
   sendLimits: defineTable({
     accountId: v.string(),

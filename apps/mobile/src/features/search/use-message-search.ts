@@ -7,12 +7,15 @@ import { SEARCH_PAGE_SIZE } from "@decentralized-convex/messages";
 import { pdsQuery } from "@decentralized-convex/tanstack-query";
 import { pds } from "@vera/backend/pds";
 
+import type { Page, RequestPage } from "./message-pages";
 import { useVisibleAccounts } from "~/features/messaging/account";
 import { conversationTitle } from "~/features/messaging/conversations";
 import { useProfileState } from "~/features/messaging/profiles";
 import { pdsResultOr } from "~/features/messaging/results";
 import { normalizeSearch } from "./debounce";
+import { hitsIn, mergePages, stableOrder } from "./message-pages";
 import { searchWordsOf } from "./snippet";
+import { useRelated } from "./use-related";
 import { useSearchQueries } from "./use-search-query";
 
 /** A message a search found, with what its row shows. */
@@ -48,143 +51,83 @@ function titleOf(
     : `${title} · ${conversation.spaceName}`;
 }
 
-/** A page of an account's search results. */
-interface Page {
-  readonly account: string;
-  readonly cursor: string | undefined;
-  readonly found: {
-    readonly conversations: readonly ActivityConversation[];
-    readonly messages: readonly Message[];
-    readonly next: string | null;
-  };
-}
-
-/** A page to ask an account for: its first, or the one after `cursor`. */
-interface PageRequest {
-  readonly account: string;
-  readonly cursor?: string;
-}
-
-/**
- * The pages to ask for next: the one after each account's latest, for
- * those with more, unless it's been asked for already.
- */
-function nextPages(pages: readonly Page[], asked: readonly PageRequest[]) {
-  const latest = new Map(pages.map((page) => [page.account, page]));
-  return [...latest.values()].flatMap(({ account, found }) =>
-    found.next === null ||
-    asked.some(
-      (request) => request.account === account && request.cursor === found.next,
-    )
-      ? []
-      : [{ account, cursor: found.next }],
-  );
-}
-
-/**
- * The hits it's safe to show in order: with several accounts, those no
- * older than what every account with more pages has loaded to, as an
- * account's next page may have newer ones than another's oldest.
- */
-function inOrder(
-  pages: readonly Page[],
-  hits: readonly Omit<MessageHit, "author" | "title">[],
-) {
-  const latest = new Map(pages.map((page) => [page.account, page]));
-  let cutoff = -Infinity;
-  for (const [account, { found }] of latest) {
-    if (found.next === null) continue;
-    const oldest = Math.min(
-      ...hits
-        .filter((hit) => hit.account === account)
-        .map((hit) => hit.message.sentAt),
-    );
-    if (Number.isFinite(oldest)) cutoff = Math.max(cutoff, oldest);
-  }
-  return hits.filter((hit) => hit.message.sentAt >= cutoff);
-}
-
-function hitsIn(pages: readonly Page[]) {
-  const seen = new Set<string>();
-  return pages.flatMap(({ account, found }) => {
-    const conversations = new Map(
-      found.conversations.map((each) => [each.conversationId, each]),
-    );
-    return found.messages.flatMap((message) => {
-      const conversation = conversations.get(message.conversationId);
-      const key = `${account} ${message.messageId}`;
-      if (conversation === undefined || seen.has(key)) return [];
-      seen.add(key);
-      return [{ account, conversation, key, message }];
-    });
-  });
-}
-
-/**
- * Every page of a search asked for so far, across `accounts`, with more
- * pages asked for as `loadMore` is called, and on their own while fewer
- * than a page of messages have been found.
- */
 function useSearchPages(
   query: string,
-  accounts: readonly string[],
-  within: { readonly conversationId: string } | undefined,
+  accounts: string[],
+  within?: { conversationId: string },
 ) {
   const text = normalizeSearch(query);
+  const key = JSON.stringify([accounts, within?.conversationId, text]);
+  const enabled = searchWordsOf(text).length > 0;
+  const related = useRelated(accounts, text, within?.conversationId);
   const [more, setMore] = useState<{
-    readonly requests: readonly PageRequest[];
-    readonly text: string;
-  }>({ requests: [], text: "" });
-  const extra = more.text === text ? more.requests : [];
+    key: string;
+    requests: RequestPage[];
+    target: number;
+  }>({
+    key: "",
+    requests: [],
+    target: SEARCH_PAGE_SIZE,
+  });
+  const { target, requests: extra } =
+    more.key === key ? more : { target: SEARCH_PAGE_SIZE, requests: [] };
   const requests = [
-    ...accounts.map((account): PageRequest => ({ account })),
+    ...accounts.map((account): RequestPage => ({ account })),
     ...extra,
+    ...related.requests,
   ];
   const answer = useSearchQueries({
-    queries: requests.map(({ account, cursor }) =>
+    queries: requests.map(({ account, ...rest }) =>
       pdsQuery({
-        args: {
-          text,
-          ...(cursor === undefined ? {} : { cursor }),
-          ...(within === undefined
-            ? {}
-            : { conversationId: within.conversationId }),
-        },
+        args: { text, conversationId: within?.conversationId, ...rest },
         options: {
-          enabled: searchWordsOf(text).length > 0,
-          // A PDS without message search (an older one) finds nothing.
-          select: (result): Page | null => {
-            const found = pdsResultOr(result, null)?.[0];
-            if (found == null) return null;
-            // An older PDS's results don't say whether there are more.
-            const next = "next" in found ? found.next : null;
-            return { account, cursor, found: { ...found, next } };
+          enabled,
+          select: (result): Page | null | undefined => {
+            const found = pdsResultOr(result, null);
+            if (found === undefined) return undefined;
+            const page = found?.[0];
+            return page ? { account, ...rest, found: page } : null;
           },
         },
         query: pds.messages.searchMessages,
         session: account,
       }),
     ),
-    query,
   });
-  const pages = (answer.data ?? []).filter((page) => page != null);
-  const next = answer.query === query ? nextPages(pages, requests) : [];
-  const found = hitsIn(pages);
-  function loadMore() {
-    if (next.length > 0) setMore({ requests: [...extra, ...next], text });
+  const pages = answer.data.filter((page) => page != null);
+  const { scopes, next, through } = mergePages(pages, requests);
+  const found = hitsIn(pages, through);
+  // A continuation can contain no hits. Keep advancing until we have
+  // another page to show, even when scrolling can't fire a second time.
+  const needed = scopes.length ? scopes : found.length < target ? next : [];
+  if (!answer.isLoading && needed.length) {
+    setMore({ key, target, requests: [...extra, ...needed] });
   }
-  if (found.length < SEARCH_PAGE_SIZE) loadMore();
-  return {
-    complete: pages.every((page) => nextPages([page], []).length === 0),
-    found: inOrder(pages, found),
-    loadMore,
-    ready: answer.data !== undefined,
-    shownQuery: answer.query,
-  };
+  const ready = related.ready && !answer.isLoading && !needed.length;
+  function loadMore() {
+    if (ready && next.length) {
+      setMore({
+        key,
+        target: found.length + SEARCH_PAGE_SIZE,
+        requests: [...extra, ...next],
+      });
+    }
+  }
+  return { found, loadMore, complete: next.length === 0, ready };
+}
+
+/** One committed order per search. Never insert above an existing row
+ * when older matches arrive or a subscription refreshes. Revoked hits
+ * disappear and edits keep their live content. */
+interface Shown {
+  query: string;
+  scope: string;
+  hits: MessageHit[];
+  complete: boolean;
 }
 
 /**
- * Messages that say every word of the debounced `query`, newest first,
+ * Keyword hits (newest first) and related messages for one debounced query,
  * across the visible accounts, or with `within`, in that one conversation.
  * Each account's home PDS searches the messages it stores (see
  * `searchMessages`), a page at a time: `loadMore` asks for the next. The
@@ -202,34 +145,64 @@ export function useMessageSearch(
   const profiles = useProfileState(
     search.found.flatMap((hit) => peopleIn(hit.account, hit)),
   );
-  const [loaded, setLoaded] = useState(false);
-  const ready = loaded || (search.ready && !profiles.isLoading);
-  if (ready && !loaded) setLoaded(true);
-  const hits = search.found
-    .filter((hit) => peopleIn(hit.account, hit).every(profiles.isLoaded))
-    .map(
-      (hit): MessageHit => ({
-        ...hit,
-        author:
-          hit.message.authorId === hit.account
-            ? "You"
-            : profiles.profileOf(hit.message.authorId).displayName,
-        title: titleOf(
-          hit.conversation,
-          hit.account,
-          (address) => profiles.profileOf(address).displayName,
-        ),
-      }),
-    )
-    .sort((left, right) => right.message.sentAt - left.message.sentAt);
-  return {
-    /** Whether every message has been searched: no more pages to load. */
+
+  const scope = JSON.stringify([accounts, within?.conversationId]);
+  const [shown, setShown] = useState<Shown>({
+    scope,
+    query: "",
+    hits: [],
+    complete: true,
+  });
+  const ready = search.ready && !profiles.isLoading;
+  const hits = search.found.map(
+    (hit): MessageHit => ({
+      ...hit,
+      author:
+        hit.message.authorId === hit.account
+          ? "You"
+          : profiles.profileOf(hit.message.authorId).displayName,
+      title: titleOf(
+        hit.conversation,
+        hit.account,
+        (address) => profiles.profileOf(address).displayName,
+      ),
+    }),
+  );
+  const current = {
+    scope,
+    query,
+    hits:
+      shown.query === query && shown.scope === scope
+        ? stableOrder(shown.hits, hits)
+        : hits,
     complete: search.complete,
-    /** Undefined until the first answer and its names have loaded. */
-    hits: ready ? hits : undefined,
-    /** Asks for the next page, when there is one. */
-    loadMore: search.loadMore,
-    /** The search the hits answer. */
-    query: search.shownQuery,
   };
+  if (ready && changed(shown, current)) setShown(current);
+  const result = ready ? current : shown;
+  const visibleResult =
+    result.scope === scope ? result : { hits: undefined, query: "" };
+  return {
+    complete: result.complete,
+    hits: visibleResult.hits,
+    loadMore: search.loadMore,
+    query: visibleResult.query,
+  };
+}
+
+function changed(shown: Shown, current: Shown) {
+  return (
+    shown.query !== current.query ||
+    shown.scope !== current.scope ||
+    shown.complete !== current.complete ||
+    shown.hits.length !== current.hits.length ||
+    current.hits.some((hit, i) => {
+      const prior = shown.hits[i];
+      return (
+        hit.key !== prior?.key ||
+        hit.message.body !== prior.message.body ||
+        hit.author !== prior.author ||
+        hit.title !== prior.title
+      );
+    })
+  );
 }

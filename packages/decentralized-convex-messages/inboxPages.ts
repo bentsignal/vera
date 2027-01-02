@@ -23,7 +23,7 @@ type Queries = (typeof messagesProtocol)["queries"];
  * instead. Unbounded: only until the inbox's rows are filled in
  * (`isFilled`), after which it reads them a page at a time.
  */
-export async function everyAccess(
+async function everyAccess(
   ctx: QueryCtx,
   self: string,
   channels: boolean,
@@ -272,27 +272,19 @@ export async function listedAccess(
 
 /**
  * The caller's access to the conversations active since `since`, newest
- * first, at most `limit`: what activity looks at for new messages. With
- * `hidden`, channels left out of the inbox count too (search reads them).
+ * first, at most `limit`: what activity looks at for new messages.
  */
 export async function recentAccess(
   ctx: QueryCtx,
   self: string,
-  {
-    hidden = false,
-    limit,
-    since,
-  }: { hidden?: boolean; limit: number; since: number },
+  { limit, since }: { limit: number; since: number },
   spaces: SpaceReads,
 ) {
   if (!(await isFilled(ctx))) {
     return everyAccess(ctx, self, true, spaces);
   }
-  const sections = hidden
-    ? [...shownSections(true), "hidden" as const]
-    : shownSections(true);
   const bySection = await Promise.all(
-    sections.map((section) =>
+    shownSections(true).map((section) =>
       ctx.db
         .query("inboxEntries")
         .withIndex("by_account_section_activity", (index) =>
@@ -316,6 +308,6 @@ export async function recentAccess(
   );
   return found.filter(
     (access): access is ConversationAccess =>
-      access !== null && (hidden || access.member?.hiddenFromInbox !== true),
+      access !== null && access.member?.hiddenFromInbox !== true,
   );
 }

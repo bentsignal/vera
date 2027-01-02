@@ -1,6 +1,6 @@
 import type { Doc } from "./_generated/dataModel.js";
 import { fakeCtx } from "./fakeCtx.ts";
-import { indexWords } from "./messageWords.ts";
+import { indexText } from "./searchIndex.ts";
 
 // Tests only: conversations and messages to search (search.test.ts,
 // searchPaging.test.ts).
@@ -147,7 +147,7 @@ export function fixture({ filled = false } = {}) {
 export async function indexed(fake: ReturnType<typeof fakeCtx>) {
   for (const row of fake.rows("messages")) {
     // eslint-disable-next-line @typescript-eslint/consistent-type-assertions -- The fake's rows are untyped.
-    await indexWords(fake.ctx, row as unknown as Doc<"messages">);
+    await indexText(fake.ctx, row as unknown as Doc<"messages">);
   }
   return fake;
 }

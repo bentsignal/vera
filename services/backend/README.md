@@ -449,6 +449,7 @@ Environment variables on each deployment:
 | Name                          | Example                              | Purpose                                       |
 | ----------------------------- | ------------------------------------ | --------------------------------------------- |
 | `FEDERATION_DOMAIN`           | `vera.chat`                          | Domain in every account address               |
+| `SEMANTIC_SEARCH`             | `0` or `1`                           | Enable embeddings for message search          |
 | `PASSKEY_RP_ID`               | `vera.chat`                          | WebAuthn relying party ID (permanent)         |
 | `PASSKEY_ORIGINS`             | `https://vera.chat`                  | Comma-separated accepted WebAuthn origins     |
 | `BETTER_AUTH_SECRET`          | random                               | Better Auth signing secret                    |
@@ -523,3 +524,24 @@ public signing keys, and installed protocol versions. The `convex.cloud` and
 `username@<account-domain>`. This setup is identical on free and Pro Convex
 plans. A host may use Convex custom domains internally, but Vera does not
 require or infer `api.` or `pds.` subdomains.
+
+## Message search
+
+Keyword search is always available. Semantic matches are enabled by
+default on `vera.chat` and disabled on other domains. To override that
+choice for the whole server, run `npx convex env set SEMANTIC_SEARCH 0`
+(off) or `npx convex env set SEMANTIC_SEARCH 1` (on) in `services/backend`
+for the intended deployment. Use `--prod` for production.
+
+Enabling this sends private message text, including existing history, and
+eligible search terms to OpenAI through the Convex AI Gateway with zero
+data retention requested. The PDS stores a vector per indexed message.
+Turning it off stops new semantic lookups and embedding batches. It leaves
+stored vectors in place until the corresponding messages change or are
+deleted. This setting is independent of assistant memory.
+
+The minute worker fills old history and embeds pending messages in batches
+when enabled. No gateway call is needed for an empty queue. Check the
+`messageSearch:build` logs for deferrals and verify that a paraphrase finds
+a test message. See [message search](../../.plans/message-search.md) for
+the access checks, paging and cost measurements.

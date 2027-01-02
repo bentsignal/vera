@@ -130,7 +130,9 @@ export const queries = {
    * Messages that say every word of `text` (each word starting one of the
    * message's, ignoring case), newest first, a page at a time (about
    * `SEARCH_PAGE_SIZE`), with their conversations. Pass a page's `next`
-   * as `cursor` for the next one; every message is reachable. Without
+   * as `cursor` for the next one. Start another group of conversations
+   * with `afterConversation` from `moreScopes`. With `related`, resolve
+   * only the specified semantic candidates, omitting keyword hits. Without
    * `conversationId`, it searches every conversation you can read,
    * channels left out of your inbox included; with it, that conversation
    * only. Replies kept in their thread count too (`threadOnly`). Only
@@ -140,6 +142,8 @@ export const queries = {
    */
   searchMessages: defineOperation({
     args: v.object({
+      afterConversation: v.optional(v.string()),
+      related: v.optional(v.array(v.string())),
       conversationId: v.optional(v.string()),
       cursor: v.optional(v.string()),
       text: v.string(),

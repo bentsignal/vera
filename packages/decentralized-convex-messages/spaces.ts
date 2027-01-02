@@ -9,7 +9,6 @@ import {
   scheduleJoin,
   scheduleLeave,
 } from "./inboxMembers.ts";
-import { scheduleSweep } from "./messageWords.ts";
 import { requireInboxRoom } from "./joinDefaults.ts";
 import {
   fail,
@@ -26,6 +25,7 @@ import {
 import { channelName } from "./naming.ts";
 import { clearOnJoin } from "./pendingInvites.ts";
 import { forgetBadge } from "./pushBadges.ts";
+import { scheduleSweep } from "./searchIndex.ts";
 import { changeMemberCount } from "./spaceMemberCount.ts";
 import {
   memberAccess,

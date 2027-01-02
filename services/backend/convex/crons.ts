@@ -28,4 +28,11 @@ crons.hourly(
   {},
 );
 
+crons.interval(
+  "index message history",
+  { minutes: 1 },
+  internal.messageSearch.build,
+  {},
+);
+
 export default crons;

@@ -7,8 +7,7 @@ import { useState } from "react";
 // eslint-disable-next-line no-restricted-imports -- Searches follow typing, so there is no route loader to preload them from.
 import { keepPreviousData, useQueries, useQuery } from "@tanstack/react-query";
 
-import type { SearchAnswer } from "./debounce";
-import { createDebouncer, sameAnswers, shownAnswer } from "./debounce";
+import { createDebouncer, shownAnswer } from "./debounce";
 
 /**
  * A search field's query, updated once typing pauses (see
@@ -91,22 +90,16 @@ export function useSearchQuery<
   return shownAnswer({ current, isLoading, settled });
 }
 
-/**
- * `useSearchQuery` for several PDS queries that answer one search
- * together, such as one per account: the previous answers stay up, all of
- * them, until every enabled query has answered the new search, so one
- * account's results never show beside another's for an older search.
- * `data` has each query's answer, in order.
- */
+/** The parts of one search. The caller commits the combined rows once,
+ * after every enabled request and all display names settle. Never store
+ * intermediate selections here, as their identities may change on render. */
 export function useSearchQueries<
   QueryFnData,
   Data = QueryFnData,
   Key extends QueryKey = QueryKey,
 >({
-  query,
   queries,
 }: {
-  query: string;
   queries: readonly UseQueryOptions<QueryFnData, DefaultError, Data, Key>[];
 }) {
   const results = useQueries({
@@ -124,19 +117,10 @@ export function useSearchQueries<
       !result.isError &&
       (result.isPlaceholderData || result.data === undefined),
   );
-  const current = {
+  return {
+    isLoading,
     data: results.map((result, index) =>
       enabled[index] === true ? result.data : undefined,
     ),
-    query,
   };
-  // Nothing has answered before the first answer arrives.
-  const [settled, setSettled] = useState<SearchAnswer<typeof current.data>>({
-    data: undefined,
-    query,
-  });
-  // As in `useSearchQuery`; the list is new each render, so its answers
-  // are compared one by one.
-  if (!isLoading && !sameAnswers(settled, current)) setSettled(current);
-  return shownAnswer({ current, isLoading, settled });
 }

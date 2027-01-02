@@ -1,68 +1,31 @@
-import type { Doc, Id } from "./_generated/dataModel.js";
+import { getDocumentSize } from "convex/values";
+
+import type { Doc } from "./_generated/dataModel.js";
 import type { QueryCtx } from "./_generated/server.js";
+import { SEARCH_PAGE_SIZE } from "./searchShapes.ts";
+import { saysAll } from "./searchWords.ts";
 
-// Reading the word index (messageWords.ts) newest first across many
-// conversations at once: each conversation's rows for one word start come
-// in sent order, so they're merged, reading more from a conversation
-// only as its rows come up. A word in few messages costs a read per
-// conversation that finds nothing; a word in many reads little more than
-// the messages shown.
-
-type Row = Doc<"messageWords">;
-
-/** Where a search left off: before this time, minus messages already read at it. */
-export interface Position {
-  readonly before: number;
-  readonly read: readonly Id<"messages">[];
-}
-
-/** Rows each conversation reads first; more come as they're used. */
-const FIRST_READ = 2;
-/** The most rows a conversation reads at once. */
-const MOST_READ = 128;
-
-/** One conversation's rows for the word start, newest first, read as needed. */
+type Row = Doc<"searchText">;
 interface Stream {
-  readonly conversationId: string;
+  conversationId: string;
   rows: Row[];
-  done: boolean;
-  /** How many rows the next read asks for. */
   next: number;
-  /**
-   * The oldest time read so far (or where the search starts), and the
-   * messages already read at it.
-   */
-  oldest: number | undefined;
-  readAtOldest: Set<string>;
+  done: boolean;
 }
 
-async function readMore(ctx: QueryCtx, word: string, stream: Stream) {
-  const bound = stream.oldest;
-  const skip = stream.readAtOldest;
+async function read(ctx: QueryCtx, stream: Stream, before?: string) {
   const rows = await ctx.db
-    .query("messageWords")
-    .withIndex("by_conversation_word_sent", (index) => {
-      const range = index
-        .eq("conversationId", stream.conversationId)
-        .eq("word", word);
-      return bound === undefined ? range : range.lte("sentAt", bound);
+    .query("searchText")
+    .withIndex("by_conversation_sent", (q) => {
+      const range = q.eq("conversationId", stream.conversationId);
+      return before === undefined ? range : range.lt("position", before);
     })
     .order("desc")
-    .take(stream.next + skip.size);
-  stream.done = rows.length < stream.next + skip.size;
-  stream.next = Math.min(stream.next * 2, MOST_READ);
-  const fresh = rows.filter(
-    (row) => !(row.sentAt === bound && skip.has(row.message)),
-  );
-  for (const row of fresh) {
-    if (row.sentAt !== stream.oldest) {
-      stream.oldest = row.sentAt;
-      stream.readAtOldest = new Set();
-    }
-    stream.readAtOldest.add(row.message);
-  }
-  stream.rows.push(...fresh);
-  if (fresh.length === 0 && !stream.done) await readMore(ctx, word, stream);
+    .take(stream.next);
+  stream.done = rows.length < stream.next;
+  stream.next = Math.min(stream.next * 2, 128);
+  stream.rows = rows;
+  return rows.reduce((sum, row) => sum + getDocumentSize(row), 0);
 }
 
 /** A max-heap of streams by their next row's time. */
@@ -73,8 +36,8 @@ class Heap {
   }
   private newer(left: number, right: number) {
     return (
-      (this.items[left]?.rows[0]?.sentAt ?? 0) >
-      (this.items[right]?.rows[0]?.sentAt ?? 0)
+      (this.items[left]?.rows[0]?.position ?? "") >
+      (this.items[right]?.rows[0]?.position ?? "")
     );
   }
   private swap(left: number, right: number) {
@@ -114,76 +77,55 @@ class Heap {
   }
 }
 
-/** The next `wanted` rows, newest first, reading more as streams run out. */
-async function nextRows(
-  ctx: QueryCtx,
-  { heap, word }: { heap: Heap; word: string },
-  wanted: number,
-) {
-  const batch: Row[] = [];
-  while (batch.length < wanted) {
-    const stream = heap.pop();
-    if (stream === undefined) break;
-    const row = stream.rows.shift();
-    if (row !== undefined) batch.push(row);
-    if (stream.rows.length === 0 && !stream.done) {
-      await readMore(ctx, word, stream);
-    }
-    if (stream.rows.length > 0) heap.push(stream);
-  }
-  return batch;
+async function advance(ctx: QueryCtx, heap: Heap, stream: Stream, row: Row) {
+  const bytes =
+    !stream.rows.length && !stream.done
+      ? await read(ctx, stream, row.position)
+      : 0;
+  if (stream.rows.length) heap.push(stream);
+  return bytes;
+}
+function exhausted(heap: Heap, stream: Stream) {
+  return !heap.size && stream.done && !stream.rows.length;
+}
+function atLimit(hits: number, scanned: number, bytes: number) {
+  return hits >= SEARCH_PAGE_SIZE || scanned >= 8000 || bytes >= 8_000_000;
 }
 
-/** Where a search stands after reading `batch`, from `position`. */
-function after(position: Position | null, batch: readonly Row[]) {
-  const last = batch.at(-1);
-  if (last === undefined) return position;
-  const read = position?.before === last.sentAt ? [...position.read] : [];
-  for (const row of batch) {
-    if (row.sentAt === last.sentAt) read.push(row.message);
-  }
-  return { before: last.sentAt, read };
-}
-
-/**
- * Reads the rows for `word` in `conversationIds`, newest first, from
- * `from` on, handing them to `take` a batch at a time until it says to
- * stop or every row is read. `take` answers how many rows it wants
- * next. Returns where it stopped, or null when every row has been read.
- */
+// Bound both document and byte reads. Leave room for the next refill,
+// hydrating the hits and checking memberships. A sparse page can have zero
+// matches and a cursor. The cursor is the last row *examined*, not fetched.
 export async function readNewestFirst(
   ctx: QueryCtx,
-  {
-    conversationIds,
-    from,
-    word,
-  }: {
-    conversationIds: readonly string[];
-    from: Position | null;
-    word: string;
-  },
-  take: (rows: readonly Row[]) => Promise<number | "stop">,
-): Promise<Position | null> {
-  const first = conversationIds.length === 1 ? MOST_READ : FIRST_READ;
+  conversationIds: string[],
+  words: string[],
+  before?: string,
+) {
   const streams = conversationIds.map(
     (conversationId): Stream => ({
       conversationId,
-      done: false,
-      next: first,
-      oldest: from?.before,
-      readAtOldest: new Set(from?.read),
       rows: [],
+      next: conversationIds.length === 1 ? 128 : 2,
+      done: false,
     }),
   );
-  await Promise.all(streams.map((stream) => readMore(ctx, word, stream)));
+  const sizes = await Promise.all(
+    streams.map((stream) => read(ctx, stream, before)),
+  );
+  let bytes = sizes.reduce((sum, n) => sum + n, 0);
   const heap = new Heap();
-  for (const stream of streams) if (stream.rows.length > 0) heap.push(stream);
-  let position = from;
-  let wanted = await take([]);
-  while (wanted !== "stop" && heap.size > 0) {
-    const batch = await nextRows(ctx, { heap, word }, wanted);
-    position = after(position, batch);
-    wanted = await take(batch);
+  for (const stream of streams) if (stream.rows.length) heap.push(stream);
+  const rows: Row[] = [];
+  for (let scanned = 1; heap.size > 0; scanned++) {
+    const stream = heap.pop();
+    const row = stream?.rows.shift();
+    if (!stream || !row) break;
+    if (saysAll(row.terms, words)) rows.push(row);
+    if (atLimit(rows.length, scanned, bytes)) {
+      const more = !exhausted(heap, stream);
+      return { rows, next: more ? row.position : null };
+    }
+    bytes += await advance(ctx, heap, stream, row);
   }
-  return heap.size === 0 ? null : position;
+  return { rows, next: null };
 }

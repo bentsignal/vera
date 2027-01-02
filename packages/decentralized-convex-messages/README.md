@@ -63,9 +63,12 @@ else.) `video` stays in `linkPreview` for the messages that have one.
 `messages.searchMessages` finds messages that say every word of `text`
 (each word starting one of the message's, ignoring case), newest first, in
 every conversation the caller can read now, or with `conversationId`, in
-that one, a page at a time (`cursor`, `next`). It reads the component's
-own word index (`messageWords`), only in the conversations the caller can
-read, so a search costs about what it reads. Only the home PDS answers,
+that one. Page through older text with `cursor` from `next` and through
+groups of conversations with `afterConversation` from `moreScopes`. The
+host runs `searchIndex.fill` to index existing history. It can also supply
+embeddings for semantic search. With `related`, the query resolves those
+candidate IDs under current access and excludes duplicate keyword matches.
+Only the home PDS answers,
 so messages other servers store aren't found yet (see
 [`.plans/message-search.md`](../../.plans/message-search.md)).
 

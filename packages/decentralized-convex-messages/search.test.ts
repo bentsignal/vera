@@ -2,7 +2,6 @@ import assert from "node:assert/strict";
 import test from "node:test";
 
 import type { Doc } from "./_generated/dataModel.js";
-import { reindexWords } from "./messageWords.ts";
 import {
   CHANNEL,
   fixture,
@@ -13,9 +12,11 @@ import {
   LEFT,
   ME,
   message,
+  OTHER_SPACE,
   setup,
 } from "./search.testing.ts";
 import { searchMessages } from "./search.ts";
+import { reindexText } from "./searchIndex.ts";
 
 void test("finds messages with every word, newest first, only where I read", async () => {
   const { ctx } = await setup({ filled: true });
@@ -31,12 +32,23 @@ void test("finds messages with every word, newest first, only where I read", asy
   assert.equal(channel?.spaceName, "Bot Lounge");
 });
 
-void test("leaves out groups I left and spaces I'm not in before rows are filled", async () => {
-  const { ctx } = await setup();
-  const found = await searchMessages(ctx, ME, { text: "pizza" });
-  assert.ok(!ids(found).includes("m3"));
-  assert.ok(!ids(found).includes("m5"));
-  assert.ok(ids(found).includes("m4"));
+void test("ignores stale inbox entries after leaving a group or space", async () => {
+  const { ctx } = await setup({ filled: true });
+  for (const conversationId of [LEFT, OTHER_SPACE]) {
+    await ctx.db.insert("inboxEntries", {
+      accountId: ME,
+      conversationId,
+      section: "chats",
+      activityAt: 2,
+    });
+  }
+  assert.deepEqual(ids(await searchMessages(ctx, ME, { text: "pizza" })), [
+    "m8",
+    "m7",
+    "m4",
+    "m2",
+    "m1",
+  ]);
 });
 
 void test("searches one conversation, and only one I can read", async () => {
@@ -85,20 +97,20 @@ void test("finds an edited message by its new words, and a deleted one not at al
   assert.ok(first !== undefined);
   const edited = { ...first, body: "Tacos at Luigi's tonight?" };
   await fake.patchRow(first._id, { body: edited.body });
-  await reindexWords(fake.ctx, first, edited);
+  await reindexText(fake.ctx, first, edited);
   assert.deepEqual(ids(await searchMessages(fake.ctx, ME, { text: "tacos" })), [
     "m1",
   ]);
   assert.ok(
     !ids(await searchMessages(fake.ctx, ME, { text: "pizza" })).includes("m1"),
   );
-  await reindexWords(fake.ctx, edited, null);
+  await reindexText(fake.ctx, edited, null);
   await fake.deleteRow(first._id);
   assert.deepEqual(
     ids(await searchMessages(fake.ctx, ME, { text: "tacos" })),
     [],
   );
   assert.ok(
-    fake.rows("messageWords").every(({ message }) => message !== first._id),
+    fake.rows("searchText").every(({ message }) => message !== first._id),
   );
 });

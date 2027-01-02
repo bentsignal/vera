@@ -17,6 +17,7 @@ import {
   said,
   spaceRole,
 } from "./protocol.ts";
+import { searchTables } from "./searchTables.ts";
 import { spaceTables } from "./spaceTables.ts";
 
 export default defineSchema({
@@ -190,13 +191,7 @@ export default defineSchema({
       "conversationId",
       "sentAt",
     ]),
-  // The start of each word each message says, for search (messageWords.ts).
-  messageWords: defineTable({
-    conversationId: v.string(),
-    message: v.id("messages"),
-    sentAt: v.number(),
-    word: v.string(),
-  }).index("by_conversation_word_sent", ["conversationId", "word", "sentAt"]),
+  ...searchTables,
   // Each message a conversation shows (not one kept in its thread), with
   // its number in sent order, so unread messages are counted without
   // reading them (see sequences.ts).
@@ -213,10 +208,11 @@ export default defineSchema({
     .index("by_conversation_deleted_seq", ["conversationId", "deleted", "seq"])
     .index("by_message", ["messageId"]),
   // One-time work's progress, by key (see sequences.ts).
-  sequencing: defineTable({ done: v.boolean(), key: v.string() }).index(
-    "by_key",
-    ["key"],
-  ),
+  sequencing: defineTable({
+    cursor: v.optional(v.string()),
+    done: v.boolean(),
+    key: v.string(),
+  }).index("by_key", ["key"]),
   // One per account a message @mentions, or says the name or a keyword
   // of (`said`), so their activity finds it.
   mentions: defineTable({
