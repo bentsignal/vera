@@ -8,6 +8,7 @@ import {
   operators,
   requestFilters,
   resolve,
+  resolveFilters,
   without,
 } from "./filters.ts";
 
@@ -92,4 +93,19 @@ void test("a channel name resolves with or without a hash, within one account", 
       undefined,
     );
   }
+});
+
+void test("a sender after an open In picker still scopes the suggestions", () => {
+  const maya = {
+    op: "from" as const,
+    label: "Maya",
+    value: "maya@example.org",
+  };
+  const { pending, filters } = resolveFilters(
+    operators("in: driving from:Maya"),
+    [],
+    [maya],
+  );
+  assert.equal(pending?.token.op, "in");
+  assert.deepEqual(filters, [maya]);
 });

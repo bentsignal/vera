@@ -1,12 +1,13 @@
 import { useRef, useState } from "react";
 import { Pressable, ScrollView, Text, View } from "react-native";
+import { useKeyboardState } from "react-native-keyboard-controller";
 import { MenuView } from "@expo/ui/community/menu";
 
 import type { DateMode, Filter } from "./filters";
 import type { FilterState } from "./use-search-filters";
 import { ScreenList } from "~/components/screen-list";
 import { SymbolIcon } from "~/components/symbol-icon";
-import { contents, dateModes, filterKey, kinds, labels } from "./filters";
+import { contents, dateModes, filterKey, labels } from "./filters";
 import { SearchDates } from "./search-dates";
 
 function Pill({ text, active = false }: { text: string; active?: boolean }) {
@@ -132,9 +133,12 @@ export function FilterBar({ state }: { state: FilterState }) {
         <ActiveFilters filters={filters} remove={state.remove} />
         {trigger("from")}
         {trigger("in")}
-        {!scoped && !active.has("is") && (
-          <Choices text="Is" items={kinds} state={state} />
-        )}
+        {!scoped &&
+          !active.has("is") &&
+          !active.has("in") &&
+          state.availableKinds.length > 0 && (
+            <Choices text="Is" items={state.availableKinds} state={state} />
+          )}
         <Choices text="Has" items={contents} state={state} />
         {!active.has("date") && (
           <MenuView
@@ -161,19 +165,44 @@ export function FilterBar({ state }: { state: FilterState }) {
 
 export function FilterSuggestions({ state }: { state: FilterState }) {
   const { pending, loadMore } = state;
+  // The native search field can already have focus when the list mounts.
+  const height = useKeyboardState((keyboard) =>
+    keyboard.isVisible ? keyboard.height : 0,
+  );
   if (!pending) return null;
   return (
     <ScreenList
       data={pending.choices}
+      keyboardDismissMode="none"
+      ListFooterComponent={<View style={{ height }} />}
       keyboardShouldPersistTaps="always"
       ListHeaderComponent={
         <View className="flex-row items-center justify-between px-4 py-3">
           <Text className="text-foreground text-headline font-semibold">
             {labels[pending.token.op]}
           </Text>
-          <Pressable onPress={state.cancel} hitSlop={8}>
-            <Text className="text-accent text-body">Cancel</Text>
-          </Pressable>
+          <View className="flex-row items-center gap-6">
+            {height > 0 && (
+              <Pressable
+                accessibilityLabel="Hide keyboard"
+                accessibilityRole="button"
+                hitSlop={8}
+                onPress={state.hideKeyboard}
+              >
+                <SymbolIcon
+                  name={{
+                    ios: "keyboard.chevron.compact.down",
+                    android: "keyboard_hide",
+                  }}
+                  size={22}
+                  tintColorClassName="accent-accent"
+                />
+              </Pressable>
+            )}
+            <Pressable onPress={state.cancel} hitSlop={8}>
+              <Text className="text-accent text-body">Cancel</Text>
+            </Pressable>
+          </View>
         </View>
       }
       keyExtractor={(item) =>

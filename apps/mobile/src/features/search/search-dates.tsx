@@ -1,16 +1,9 @@
 import { useState } from "react";
-import {
-  Modal,
-  Platform,
-  Pressable,
-  Text,
-  TextInput,
-  View,
-} from "react-native";
-import { DateTimePicker } from "@expo/ui/community/datetime-picker";
+import { Modal, Pressable, Text, TextInput, View } from "react-native";
 
 import type { DateMode, Filter } from "./filters";
 import { dateFilter } from "./filters";
+import { SearchDatePicker } from "./search-date-picker";
 
 function day(date: Date) {
   return [
@@ -29,48 +22,10 @@ function DateField({
   date: Date;
   change: (date: Date) => void;
 }) {
-  const [open, setOpen] = useState(false);
-  const ios = Platform.OS === "ios";
-  // Material reports a calendar day as midnight UTC. Preserve the
-  // selected day when converting back to local search boundaries.
-  const value = ios
-    ? date
-    : new Date(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()));
-  function choose(next: Date) {
-    setOpen(false);
-    change(
-      ios
-        ? next
-        : new Date(
-            next.getUTCFullYear(),
-            next.getUTCMonth(),
-            next.getUTCDate(),
-          ),
-    );
-  }
   return (
     <View className="flex-row items-center justify-between py-2">
       <Text className="text-body text-foreground">{label}</Text>
-      {!ios && (
-        <Pressable
-          onPress={() => setOpen(true)}
-          className="bg-fill rounded-lg px-3 py-2"
-        >
-          <Text className="text-body text-accent">
-            {date.toLocaleDateString(undefined, { dateStyle: "medium" })}
-          </Text>
-        </Pressable>
-      )}
-      {(ios || open) && (
-        <DateTimePicker
-          mode="date"
-          display="compact"
-          style={{ width: 162 }}
-          value={value}
-          onDismiss={() => setOpen(false)}
-          onValueChange={(_, next) => choose(next)}
-        />
-      )}
+      <SearchDatePicker date={date} change={change} />
     </View>
   );
 }

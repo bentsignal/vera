@@ -5,48 +5,24 @@ import { useRef, useState } from "react";
 import type { Filter, Operator, Token } from "./filters";
 import type { Directory } from "./use-search";
 import { useProfileState } from "~/features/messaging/profiles";
+import { chatChoices, compatibleChoices } from "./filter-choices";
 import {
   addFilter,
   contents,
   filterKey,
   kinds,
   operators,
-  resolve,
+  resolveFilters,
   without,
 } from "./filters";
 import { useSearchText } from "./use-search-query";
-
-function chats(directory: Directory) {
-  const result = new Map<string, Filter>();
-  for (const chat of directory.conversations) {
-    result.set(chat.key, {
-      op: "in",
-      value: chat.id,
-      account: chat.account,
-      label: chat.title,
-      detail: chat.spaceName ?? chat.account,
-    });
-  }
-  for (const space of directory.spaces) {
-    for (const channel of space.channels) {
-      result.set(space.account + " " + channel.conversationId, {
-        op: "in",
-        account: space.account,
-        value: channel.conversationId,
-        label: "#" + channel.name,
-        detail: space.name,
-      });
-    }
-  }
-  return [...result.values()];
-}
 
 interface Within {
   account: string;
   members: readonly string[];
 }
 
-function useChoices(tokens: Token[], source: Directory | Within) {
+function peopleFor(tokens: Token[], source: Directory | Within) {
   const global = "spaces" in source;
   const people = tokens.some(
     (item) => item.op === "from" || item.op === "mentions",
@@ -63,12 +39,37 @@ function useChoices(tokens: Token[], source: Directory | Within) {
   );
   for (const own of global ? source.mine : [source.account])
     addresses.delete(own);
-  const { profileOf, isLoading } = useProfileState([...addresses]);
+  return [...addresses];
+}
+
+function chatOptions(
+  tokens: Token[],
+  selected: Filter[],
+  source: Directory | Within,
+) {
+  if (!("spaces" in source)) return {};
+  const needed =
+    tokens.some((t) => ["from", "in", "is"].includes(t.op)) ||
+    selected.some((f) => f.op === "from");
+  return {
+    chats: needed ? chatChoices(source) : undefined,
+    hasMore: source.hasMore,
+  };
+}
+
+function useChoices(
+  tokens: Token[],
+  source: Directory | Within,
+  selected: Filter[],
+) {
+  const addresses = peopleFor(tokens, source);
+  const { profileOf, isLoading } = useProfileState(addresses);
   const options = new Array<Filter>(...contents, ...kinds);
-  if (global && tokens.some((item) => item.op === "in"))
-    options.push(...chats(source));
-  for (const op of ["from", "mentions"] as const) {
-    if (!tokens.some((token) => token.op === op)) continue;
+  const { chats, hasMore } = chatOptions(tokens, selected, source);
+  if (chats && tokens.some((item) => item.op === "in"))
+    for (const chat of chats.values()) options.push(chat.option);
+  for (const op of new Set(tokens.map((token) => token.op))) {
+    if (op !== "from" && op !== "mentions") continue;
     options.push({ op, label: "Me", value: "me" });
     for (const address of addresses)
       options.push({
@@ -78,7 +79,12 @@ function useChoices(tokens: Token[], source: Directory | Within) {
         detail: address,
       });
   }
-  return { options, isLoading };
+  return {
+    options,
+    isLoading,
+    chats,
+    hasMore,
+  };
 }
 
 export function useSearchFilters(
@@ -89,20 +95,16 @@ export function useSearchFilters(
   const latest = useRef("");
   const [selected, setSelected] = useState<Filter[]>([]);
   const tokens = operators(field.query);
-  const { options, isLoading } = useChoices(tokens, source);
-  const typed = new Map<string, Token>();
-  let filters = selected;
-  let pending: { token: Token; choices: Filter[] } | undefined;
-  for (const token of tokens) {
-    const result = resolve(token, options);
-    if (result.match) {
-      filters = addFilter(filters, result.match);
-      typed.set(filterKey(result.match), token);
-    } else {
-      pending = { token, choices: result.options };
-      break;
-    }
-  }
+  const { options, isLoading, chats, hasMore } = useChoices(
+    tokens,
+    source,
+    selected,
+  );
+  const { typed, filters, pending } = resolveFilters(tokens, selected, options);
+  if (pending && chats)
+    pending.choices = compatibleChoices(pending.choices, filters, chats);
+  const availableKinds =
+    chats && !hasMore ? compatibleChoices(kinds, filters, chats) : kinds;
   function replace(text: string) {
     latest.current = text;
     bar.current?.setText(text);
@@ -138,6 +140,8 @@ export function useSearchFilters(
     .trim();
   return {
     filters,
+    availableKinds,
+    hideKeyboard: () => bar.current?.blur(),
     text,
     begin,
     select,

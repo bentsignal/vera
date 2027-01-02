@@ -219,3 +219,25 @@ export function resolve(token: Token, choices: Filter[]) {
   }
   return { match, options: matching };
 }
+
+/** Resolve the whole field so a completed operator can narrow a picker
+ * even when it comes later in the text, as in "in: from:Maya". */
+export function resolveFilters(
+  tokens: Token[],
+  selected: Filter[],
+  options: Filter[],
+) {
+  const typed = new Map<string, Token>();
+  let filters = selected;
+  let pending: { token: Token; choices: Filter[] } | undefined;
+  for (const token of tokens) {
+    const result = resolve(token, options);
+    if (result.match) {
+      filters = addFilter(filters, result.match);
+      typed.set(filterKey(result.match), token);
+    } else {
+      pending ??= { token, choices: result.options };
+    }
+  }
+  return { typed, filters, pending };
+}
