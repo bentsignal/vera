@@ -181,28 +181,9 @@ export function FilterSuggestions({ state }: { state: FilterState }) {
           <Text className="text-foreground text-headline font-semibold">
             {labels[pending.token.op]}
           </Text>
-          <View className="flex-row items-center gap-6">
-            {height > 0 && (
-              <Pressable
-                accessibilityLabel="Hide keyboard"
-                accessibilityRole="button"
-                hitSlop={8}
-                onPress={state.hideKeyboard}
-              >
-                <SymbolIcon
-                  name={{
-                    ios: "keyboard.chevron.compact.down",
-                    android: "keyboard_hide",
-                  }}
-                  size={22}
-                  tintColorClassName="accent-accent"
-                />
-              </Pressable>
-            )}
-            <Pressable onPress={state.cancel} hitSlop={8}>
-              <Text className="text-accent text-body">Cancel</Text>
-            </Pressable>
-          </View>
+          <Pressable onPress={state.cancel} hitSlop={8}>
+            <Text className="text-accent text-body">Cancel</Text>
+          </Pressable>
         </View>
       }
       keyExtractor={(item) =>

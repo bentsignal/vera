@@ -141,7 +141,6 @@ export function useSearchFilters(
   return {
     filters,
     availableKinds,
-    hideKeyboard: () => bar.current?.blur(),
     text,
     begin,
     select,
