@@ -51,6 +51,7 @@ import type * as mergeSupport from "../mergeSupport.js";
 import type * as pds from "../pds.js";
 import type * as rateLimits from "../rateLimits.js";
 import type * as release from "../release.js";
+import type * as searchHistory from "../searchHistory.js";
 import type * as sendLimits from "../sendLimits.js";
 import type * as signUpDevices from "../signUpDevices.js";
 import type * as summonPrompt from "../summonPrompt.js";
@@ -122,6 +123,7 @@ declare const fullApi: ApiFromModules<{
   pds: typeof pds;
   rateLimits: typeof rateLimits;
   release: typeof release;
+  searchHistory: typeof searchHistory;
   sendLimits: typeof sendLimits;
   signUpDevices: typeof signUpDevices;
   summonPrompt: typeof summonPrompt;

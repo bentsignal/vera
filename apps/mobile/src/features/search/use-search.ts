@@ -11,11 +11,10 @@ function matches(needle: string, ...values: readonly string[]) {
 /**
  * Conversations, spaces, channels, and people that match a query, across
  * the visible accounts. Each result opens as the account it came from.
- * Pass the debounced query from `useSearchText`.
  */
-export function useSearchResults(query: string) {
+export function useSearchDirectory() {
   const mine = new Set(useAccounts().map((account) => account.address));
-  const { conversations = [] } = useInbox();
+  const { conversations = [], hasMore, loadMore } = useInbox();
   const { spaces } = useSpaces();
   // Each person once, reached through the first account that knows them.
   const people = new Map(
@@ -29,6 +28,23 @@ export function useSearchResults(query: string) {
       .reverse(),
   );
   const displayName = useDisplayNames([...people.keys()]);
+  return {
+    conversations,
+    spaces,
+    people,
+    mine,
+    displayName,
+    hasMore,
+    loadMore,
+  };
+}
+
+export type Directory = ReturnType<typeof useSearchDirectory>;
+
+export function searchResults(
+  query: string,
+  { conversations, spaces, people, displayName }: Directory,
+) {
   const needle = normalizeSearch(query);
   if (needle.length === 0) return [];
 
@@ -85,4 +101,4 @@ export function useSearchResults(query: string) {
   ];
 }
 
-export type SearchResult = ReturnType<typeof useSearchResults>[number];
+export type SearchResult = ReturnType<typeof searchResults>[number];

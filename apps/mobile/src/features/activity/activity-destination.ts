@@ -76,3 +76,25 @@ export function activityDestination({
     pathname: "/conversation/[conversationId]" as const,
   };
 }
+
+/**
+ * Where opening one message goes: its conversation, at the message, or
+ * for a reply kept in its thread, the thread at the reply.
+ */
+export function messageDestination({
+  account,
+  conversationId,
+  message,
+  title,
+}: {
+  account: string;
+  conversationId: string;
+  message: TargetMessage;
+  title: string;
+}) {
+  return activityDestination({
+    account,
+    item: { conversation: { conversationId }, kind: "mention", message },
+    title,
+  });
+}

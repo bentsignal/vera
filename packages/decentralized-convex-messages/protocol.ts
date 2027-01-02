@@ -24,6 +24,7 @@ import { spaceUpdateMutations } from "./spaceUpdateOperations.ts";
 export * from "./activityShapes.ts";
 export * from "./emojiShapes.ts";
 export * from "./inboxShapes.ts";
+export * from "./searchShapes.ts";
 export * from "./shapes.ts";
 export * from "./spaceShapes.ts";
 

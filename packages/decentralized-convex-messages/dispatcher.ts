@@ -21,14 +21,14 @@ import {
   threadPageIncludes,
 } from "./includes.ts";
 import * as invites from "./invites.ts";
-import { cachedCards } from "./linkCache.ts";
 import { isVisitor, requireAccountId } from "./model.ts";
-import { prefetch } from "./previews.ts";
+import { prefetch, previewQueries } from "./previews.ts";
 import { messagesProtocol } from "./protocol.ts";
 import * as push from "./pushTokens.ts";
 import * as reactions from "./reactions.ts";
 import * as readers from "./readers.ts";
 import { readMutations } from "./readHandlers.ts";
+import { searchQueries } from "./search.ts";
 import * as sending from "./sending.ts";
 import * as settings from "./settings.ts";
 import * as sightings from "./sightings.ts";
@@ -152,6 +152,8 @@ export const { dispatchMutation, dispatchQueries, dispatchQuery } =
       queries: {
         ...spaceQueryHandlers,
         ...emojiQueries,
+        ...previewQueries,
+        ...searchQueries,
         activity: async (ctx, { args, identity }) => {
           const items = await activity.activity(
             ctx,
@@ -213,10 +215,6 @@ export const { dispatchMutation, dispatchQueries, dispatchQuery } =
         },
         notificationSettings: (ctx, { identity }) =>
           settings.notificationSettings(ctx, requireAccountId(identity)),
-        linkPreviews: (ctx, { args, identity }) => {
-          requireAccountId(identity);
-          return cachedCards(ctx, args.urls, Date.now());
-        },
         reactions: async (ctx, { args, identity }) => {
           const found = await reactions.reactions(
             ctx,

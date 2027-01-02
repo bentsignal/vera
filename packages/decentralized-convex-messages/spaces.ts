@@ -25,6 +25,7 @@ import {
 import { channelName } from "./naming.ts";
 import { clearOnJoin } from "./pendingInvites.ts";
 import { forgetBadge } from "./pushBadges.ts";
+import { scheduleSweep } from "./searchIndex.ts";
 import { changeMemberCount } from "./spaceMemberCount.ts";
 import {
   memberAccess,
@@ -266,5 +267,6 @@ export async function deleteChannel(
   await deleteThreads(ctx, conversationId);
   await ctx.db.delete(channel._id);
   await scheduleForget(ctx, conversationId);
+  await scheduleSweep(ctx, conversationId);
   return null;
 }

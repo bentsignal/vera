@@ -12,6 +12,7 @@ import { recordMentions, validMentions } from "./mentions.ts";
 import { fail, requireAccess, toMessage } from "./model.ts";
 import { startFetches } from "./previews.ts";
 import { markReadUpTo } from "./readStates.ts";
+import { indexText } from "./searchIndex.ts";
 import { scheduleNumbering } from "./sequences.ts";
 import { addReply, replyTo } from "./threads.ts";
 import { stopTyping } from "./typing.ts";
@@ -136,7 +137,8 @@ export async function storeMessage(
     sentAt,
     ...replyFields(reply),
   };
-  await ctx.db.insert("messages", message);
+  const id = await ctx.db.insert("messages", message);
+  await indexText(ctx, { ...message, _id: id });
   // A message the conversation shows gets its number once it settles
   // (sequences.ts); a reply kept in its thread doesn't count there.
   if (reply?.threadOnly !== true) {

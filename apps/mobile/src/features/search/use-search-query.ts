@@ -5,7 +5,7 @@ import type {
 } from "@tanstack/react-query";
 import { useState } from "react";
 // eslint-disable-next-line no-restricted-imports -- Searches follow typing, so there is no route loader to preload them from.
-import { keepPreviousData, useQuery } from "@tanstack/react-query";
+import { keepPreviousData, useQueries, useQuery } from "@tanstack/react-query";
 
 import { createDebouncer, shownAnswer } from "./debounce";
 
@@ -42,6 +42,11 @@ export function useSearchText({
     },
     /** The text as typed; pass it to the field's `onChangeText`. */
     onChangeText: push,
+    /** A programmatic edit, such as accepting an operator suggestion. */
+    replace: (value: string) => {
+      cancel();
+      setQuery(value);
+    },
     /** The text once typing paused. */
     query,
   };
@@ -88,4 +93,39 @@ export function useSearchQuery<
     setSettled(current);
   }
   return shownAnswer({ current, isLoading, settled });
+}
+
+/** The parts of one search. The caller commits the combined rows once,
+ * after every enabled request and all display names settle. Never store
+ * intermediate selections here, as their identities may change on render. */
+export function useSearchQueries<
+  QueryFnData,
+  Data = QueryFnData,
+  Key extends QueryKey = QueryKey,
+>({
+  queries,
+}: {
+  queries: readonly UseQueryOptions<QueryFnData, DefaultError, Data, Key>[];
+}) {
+  const results = useQueries({
+    queries: queries.map(
+      (options): UseQueryOptions<QueryFnData, DefaultError, Data, Key> => ({
+        ...options,
+        placeholderData: keepPreviousData,
+      }),
+    ),
+  });
+  const enabled = queries.map((options) => options.enabled !== false);
+  const isLoading = results.some(
+    (result, index) =>
+      enabled[index] === true &&
+      !result.isError &&
+      (result.isPlaceholderData || result.data === undefined),
+  );
+  return {
+    isLoading,
+    data: results.map((result, index) =>
+      enabled[index] === true ? result.data : undefined,
+    ),
+  };
 }

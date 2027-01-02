@@ -84,6 +84,18 @@ function Details({
       <NativeHost style={{ flex: 1 }}>
         <FieldList clearsNavigationBar>
           <ProfileCard {...card} />
+          <FieldGroup.Section>
+            <NavigationRow
+              icon={{ android: "search", ios: "magnifyingglass" }}
+              label="Search Messages"
+              onPress={() =>
+                router.push({
+                  params: { account, conversationId, title: card.name },
+                  pathname: "/conversation-search/[conversationId]",
+                })
+              }
+            />
+          </FieldGroup.Section>
           <InboxSection conversation={conversation} />
           {channel?.settings}
           <ThreadsSection

@@ -13,7 +13,7 @@ import { threadRow } from "./threads.ts";
 // same round trip (see `queryResult`). An app that asks differently just
 // asks for them itself, as before.
 
-function profiles(addresses: Iterable<string>) {
+export function profiles(addresses: Iterable<string>) {
   return [...new Set(addresses)].map((accountId) =>
     queryRequest(accountsProtocol, "getProfile", { accountId }),
   );

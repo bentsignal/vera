@@ -11,6 +11,7 @@ import { previewedUrls } from "./links.ts";
 import { recordMentions, validMentions } from "./mentions.ts";
 import { fail, requireAccess, toMessage } from "./model.ts";
 import { MAX_REPLIERS } from "./protocol.ts";
+import { reindexText } from "./searchIndex.ts";
 import { markNumberDeleted } from "./sequences.ts";
 import {
   messageById,
@@ -193,6 +194,7 @@ export async function editMessage(
     linkPreviews,
     mentions,
   };
+  await reindexText(ctx, message, edited);
   // Undefined fields are removed (no mentions, no links).
   await ctx.db.patch(message._id, {
     body,
@@ -310,6 +312,7 @@ export async function deleteMessage(
   if (found.deletedAt !== undefined && found.authorId === self) return null;
   const message = await ownMessage(ctx, self, args);
   await forgetMentions(ctx, message, { saidTo: true });
+  await reindexText(ctx, message, null);
   await deleteReactions(ctx, message);
   await deleteLinkWaits(ctx, message.messageId);
   await rewriteQuotes(ctx, message, ({ authorId }) => ({

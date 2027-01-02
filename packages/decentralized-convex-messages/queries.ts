@@ -4,6 +4,7 @@ import { v } from "convex/values";
 import { activityItem, compactActivity } from "./activityShapes.ts";
 import { customEmoji, quickReaction } from "./emojiShapes.ts";
 import { inboxPage } from "./inboxShapes.ts";
+import { messageFilters, searchResults } from "./searchShapes.ts";
 import {
   conversation,
   linkCard,
@@ -124,6 +125,29 @@ export const queries = {
     }),
     returns: messagePage,
     trust: trustMessagePage,
+  }),
+  /**
+   * Messages matching all supplied filters and every word of `text` (each word starting one of the
+   * message's, ignoring case), newest first, a page at a time (about
+   * `SEARCH_PAGE_SIZE`), with their conversations. Pass a page's `next`
+   * as `cursor` for the next one. Start another group of conversations
+   * with `afterConversation` from `moreScopes`. Without
+   * `conversationId`, it searches every conversation you can read,
+   * channels left out of your inbox included; with it, that conversation
+   * only. Replies kept in their thread count too (`threadOnly`). Only
+   * this PDS answers, and it stores only its own accounts' messages, so
+   * messages written on other servers aren't found yet. Its first answer
+   * includes the profiles its results show.
+   */
+  searchMessages: defineOperation({
+    args: v.object({
+      afterConversation: v.optional(v.string()),
+      conversationId: v.optional(v.string()),
+      cursor: v.optional(v.string()),
+      filters: v.optional(messageFilters),
+      text: v.string(),
+    }),
+    returns: searchResults,
   }),
   /** A group's newest `MAX_MEMBER_EVENTS` joins and leaves, oldest first. */
   memberEvents: defineOperation({

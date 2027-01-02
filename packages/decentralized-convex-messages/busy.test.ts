@@ -65,10 +65,13 @@ void test("a send writes only its own rows, never the conversation or its member
   await say(fake, MAYA, "hi");
   t.mock.timers.tick(10);
   await say(fake, MAYA, "again");
+  // Search adds a single private row, even for a longer word.
   assert.deepEqual(fake.writes(), [
     "messages insert",
+    "searchText insert",
     "readStates insert",
     "messages insert",
+    "searchText insert",
     "readStates patch",
   ]);
 });

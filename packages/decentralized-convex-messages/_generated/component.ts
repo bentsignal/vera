@@ -2199,6 +2199,109 @@ export type ComponentApi<Name extends string | undefined = string | undefined> =
                 version: string;
               }>;
               routes?: Array<string>;
+              type: "searchMessages";
+              value: {
+                conversations: Array<{
+                  conversationId: string;
+                  kind: "direct" | "group" | "channel";
+                  members: Array<string>;
+                  name: null | string;
+                  spaceId: null | string;
+                  spaceName?: string;
+                }>;
+                messages: Array<{
+                  attachments: Array<{
+                    durationMs?: number;
+                    height?: number;
+                    kind: "image" | "video" | "file";
+                    mimeType: string;
+                    name: string;
+                    size: number;
+                    thumbnailUrl?: string;
+                    url: string;
+                    width?: number;
+                  }>;
+                  authorId: string;
+                  authorName: string;
+                  body: string;
+                  conversationId: string;
+                  deletedAt?: number;
+                  editedAt?: number;
+                  emoji?: Array<{ id: string; name: string; url: string }>;
+                  linkPreview: null | {
+                    description?: string;
+                    imageUrl?: string;
+                    siteName?: string;
+                    title?: string;
+                    url: string;
+                    video?: {
+                      durationMs?: number;
+                      height?: number;
+                      url: string;
+                      width?: number;
+                    };
+                  };
+                  linkPreviews?: Array<{
+                    link: string;
+                    preview?: null | {
+                      description?: string;
+                      imageUrl?: string;
+                      siteName?: string;
+                      title?: string;
+                      url: string;
+                      video?: {
+                        durationMs?: number;
+                        height?: number;
+                        url: string;
+                        width?: number;
+                      };
+                    };
+                  }>;
+                  mentions?: Array<{ accountId: string; name: string }>;
+                  messageId: string;
+                  quote?: {
+                    attachment?: {
+                      durationMs?: number;
+                      height?: number;
+                      kind: "image" | "video" | "file";
+                      mimeType: string;
+                      name: string;
+                      size: number;
+                      thumbnailUrl?: string;
+                      url: string;
+                      width?: number;
+                    };
+                    authorId: string;
+                    body: string;
+                    deleted?: boolean;
+                    messageId?: string;
+                  };
+                  sentAt: number;
+                  threadId?: string;
+                  threadOnly?: boolean;
+                }>;
+                moreScopes?: string;
+                next: string | null;
+              };
+            }
+          | {
+              answered?: Array<{
+                request: {
+                  lastChanged: string;
+                  operation: { args: any; type: string };
+                  plugin: string;
+                  version: string;
+                };
+                routes?: Array<string>;
+                value: any;
+              }>;
+              include?: Array<{
+                lastChanged: string;
+                operation: { args: any; type: string };
+                plugin: string;
+                version: string;
+              }>;
+              routes?: Array<string>;
               type: "memberEvents";
               value: Array<{
                 accountId: string;
@@ -3245,6 +3348,23 @@ export type ComponentApi<Name extends string | undefined = string | undefined> =
                   limit?: number;
                 };
                 type: "list";
+              }
+            | {
+                args: {
+                  afterConversation?: string;
+                  conversationId?: string;
+                  cursor?: string;
+                  filters?: {
+                    authorId?: string;
+                    has?: Array<"image" | "video" | "file" | "link">;
+                    kind?: "direct" | "group" | "channel";
+                    mentionId?: string;
+                    since?: number;
+                    until?: number;
+                  };
+                  text: string;
+                };
+                type: "searchMessages";
               }
             | { args: { conversationId: string }; type: "memberEvents" }
             | {
@@ -4803,6 +4923,109 @@ export type ComponentApi<Name extends string | undefined = string | undefined> =
               version: string;
             }>;
             routes?: Array<string>;
+            type: "searchMessages";
+            value: {
+              conversations: Array<{
+                conversationId: string;
+                kind: "direct" | "group" | "channel";
+                members: Array<string>;
+                name: null | string;
+                spaceId: null | string;
+                spaceName?: string;
+              }>;
+              messages: Array<{
+                attachments: Array<{
+                  durationMs?: number;
+                  height?: number;
+                  kind: "image" | "video" | "file";
+                  mimeType: string;
+                  name: string;
+                  size: number;
+                  thumbnailUrl?: string;
+                  url: string;
+                  width?: number;
+                }>;
+                authorId: string;
+                authorName: string;
+                body: string;
+                conversationId: string;
+                deletedAt?: number;
+                editedAt?: number;
+                emoji?: Array<{ id: string; name: string; url: string }>;
+                linkPreview: null | {
+                  description?: string;
+                  imageUrl?: string;
+                  siteName?: string;
+                  title?: string;
+                  url: string;
+                  video?: {
+                    durationMs?: number;
+                    height?: number;
+                    url: string;
+                    width?: number;
+                  };
+                };
+                linkPreviews?: Array<{
+                  link: string;
+                  preview?: null | {
+                    description?: string;
+                    imageUrl?: string;
+                    siteName?: string;
+                    title?: string;
+                    url: string;
+                    video?: {
+                      durationMs?: number;
+                      height?: number;
+                      url: string;
+                      width?: number;
+                    };
+                  };
+                }>;
+                mentions?: Array<{ accountId: string; name: string }>;
+                messageId: string;
+                quote?: {
+                  attachment?: {
+                    durationMs?: number;
+                    height?: number;
+                    kind: "image" | "video" | "file";
+                    mimeType: string;
+                    name: string;
+                    size: number;
+                    thumbnailUrl?: string;
+                    url: string;
+                    width?: number;
+                  };
+                  authorId: string;
+                  body: string;
+                  deleted?: boolean;
+                  messageId?: string;
+                };
+                sentAt: number;
+                threadId?: string;
+                threadOnly?: boolean;
+              }>;
+              moreScopes?: string;
+              next: string | null;
+            };
+          }
+        | {
+            answered?: Array<{
+              request: {
+                lastChanged: string;
+                operation: { args: any; type: string };
+                plugin: string;
+                version: string;
+              };
+              routes?: Array<string>;
+              value: any;
+            }>;
+            include?: Array<{
+              lastChanged: string;
+              operation: { args: any; type: string };
+              plugin: string;
+              version: string;
+            }>;
+            routes?: Array<string>;
             type: "memberEvents";
             value: Array<{
               accountId: string;
@@ -5872,5 +6095,8 @@ export type ComponentApi<Name extends string | undefined = string | undefined> =
         any,
         Name
       >;
+    };
+    searchIndex: {
+      fill: FunctionReference<"mutation", "internal", {}, null, Name>;
     };
   };
