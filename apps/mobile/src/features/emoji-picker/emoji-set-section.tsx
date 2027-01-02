@@ -40,13 +40,7 @@ export function AddEmojiSection({ onAdd }: { onAdd: () => void }) {
   return (
     <FieldGroup.Section>
       <ListItem
-        leading={
-          <SymbolIcon
-            name={{ android: "add_circle", ios: "plus.circle.fill" }}
-            size={22}
-            tintColorClassName="accent-accent"
-          />
-        }
+        icon={{ android: "add_circle", ios: "plus.circle.fill" }}
         onPress={onAdd}
       >
         <Text>Add Emoji</Text>

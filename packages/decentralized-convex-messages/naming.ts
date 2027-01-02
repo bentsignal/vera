@@ -1,5 +1,5 @@
 /** The kinds of things whose IDs name their creator's home domain. */
-export type CreatedKind = "channel" | "group" | "space";
+export type CreatedKind = "channel" | "group" | "role" | "space";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 

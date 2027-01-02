@@ -1,0 +1,168 @@
+import type { Channel } from "@decentralized-convex/messages";
+import type { ReactNode } from "react";
+import { Pressable, Text, View } from "react-native";
+import { GestureDetector } from "react-native-gesture-handler";
+import Animated, { useAnimatedRef } from "react-native-reanimated";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+
+import type { ArrangeListProps } from "./arrange-list-types";
+import { Avatar } from "~/components/avatar";
+import { DragList } from "~/components/drag-list";
+import { SymbolIcon } from "~/components/symbol-icon";
+import { ANDROID_TAB_BAR } from "~/components/tab-bar";
+import { impact } from "~/lib/native-extras";
+import {
+  endsOf,
+  ROW_GAP,
+  SECTION_GAP,
+  segmentCorners,
+  useFormColors,
+} from "./form-segments";
+
+/**
+ * Android `ArrangeList`: React Native rows drawn like the Material list
+ * around them, since Compose's lists can't be reordered.
+ */
+export function ArrangeList({
+  items,
+  onMore,
+  onReorder,
+  others = [],
+  pins,
+}: ArrangeListProps) {
+  const colors = useFormColors();
+  const insets = useSafeAreaInsets();
+  const bottomInset = insets.bottom + ANDROID_TAB_BAR;
+  const scrollable = useAnimatedRef<Animated.ScrollView>();
+  return (
+    <Animated.ScrollView
+      ref={scrollable}
+      style={{ backgroundColor: colors.surface, flex: 1 }}
+      contentContainerStyle={{ gap: SECTION_GAP, padding: 16 }}
+    >
+      {items.length > 0 && (
+        <DragList
+          bottomInset={bottomInset}
+          gap={ROW_GAP}
+          ids={items.map((channel) => channel.conversationId)}
+          onPickUp={impact}
+          onReorder={onReorder}
+          rowHeight={ROW_HEIGHT}
+          scrollable={scrollable}
+          renderRow={(index, handle) => {
+            const channel = items[index];
+            return (
+              channel !== undefined && (
+                <Row
+                  channel={channel}
+                  color={colors.surfaceContainer}
+                  ends={endsOf(index, items.length)}
+                  pins={pins}
+                >
+                  <GestureDetector gesture={handle}>
+                    <View
+                      accessibilityLabel={`Move ${channel.name}`}
+                      className="-m-4 p-4"
+                      collapsable={false}
+                    >
+                      <SymbolIcon
+                        name={{
+                          android: "drag_handle",
+                          ios: "line.3.horizontal",
+                        }}
+                        size={24}
+                        tintColorClassName="accent-muted"
+                      />
+                    </View>
+                  </GestureDetector>
+                </Row>
+              )
+            );
+          }}
+        />
+      )}
+      {others.length > 0 && (
+        <View style={{ gap: ROW_GAP }}>
+          {others.map((channel, index) => (
+            <Row
+              key={channel.conversationId}
+              channel={channel}
+              color={colors.surfaceContainer}
+              ends={endsOf(index, others.length)}
+              pins={pins}
+            />
+          ))}
+        </View>
+      )}
+      {onMore !== undefined && (
+        <Pressable
+          accessibilityRole="button"
+          className="items-center p-2"
+          onPress={onMore}
+        >
+          <Text className="text-body text-accent">Show More</Text>
+        </Pressable>
+      )}
+      {/* Keeps the end clear of the tab bar, less the gap above this. */}
+      <View style={{ height: bottomInset - SECTION_GAP }} />
+    </Animated.ScrollView>
+  );
+}
+
+const ROW_HEIGHT = 72;
+
+/** A channel, after its plus (the whole row adds it) or minus. */
+function Row({
+  channel,
+  children,
+  color,
+  ends,
+  pins,
+}: Pick<ArrangeListProps, "pins"> & {
+  channel: Channel;
+  /** At the row's end. */
+  children?: ReactNode;
+  color: string;
+  ends: ReturnType<typeof endsOf>;
+}) {
+  const pinned = pins?.isPinned(channel) === true;
+  function toggle() {
+    pins?.onToggle(channel);
+  }
+  return (
+    <Pressable
+      android_ripple={{ foreground: true }}
+      className="flex-row items-center gap-4 overflow-hidden px-8"
+      disabled={pins === undefined || pinned}
+      style={{
+        backgroundColor: color,
+        height: ROW_HEIGHT,
+        ...segmentCorners(ends),
+      }}
+      onPress={toggle}
+    >
+      {pins !== undefined && (
+        <Pressable
+          accessibilityLabel={`${pinned ? "Unpin" : "Pin"} ${channel.name}`}
+          accessibilityRole="button"
+          hitSlop={12}
+          onPress={toggle}
+        >
+          <SymbolIcon
+            name={{
+              android: pinned ? "do_not_disturb_on" : "add_circle",
+              ios: "circle",
+            }}
+            size={24}
+            tintColorClassName={pinned ? "accent-destructive" : "accent-accent"}
+          />
+        </Pressable>
+      )}
+      <Avatar channel name={channel.name} size="sm" uri={channel.photoUrl} />
+      <Text className="text-foreground flex-1 text-[14px]" numberOfLines={1}>
+        {`#${channel.name}`}
+      </Text>
+      {children}
+    </Pressable>
+  );
+}

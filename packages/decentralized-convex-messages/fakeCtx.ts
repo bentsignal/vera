@@ -119,6 +119,36 @@ function range() {
   return builder;
 }
 
+/**
+ * A search index's filter: every word searched for starts a word of the
+ * field (Convex ranks by relevance; tests only check what matches).
+ */
+function searchFilter() {
+  const filters: Filter[] = [];
+  function words(text: unknown) {
+    return String(text)
+      .toLowerCase()
+      .split(/[^a-z0-9]+/u)
+      .filter(Boolean);
+  }
+  const builder = {
+    eq: (field: string, value: unknown) => {
+      filters.push((row) => valueAt(row, field) === value);
+      return builder;
+    },
+    search: (field: string, text: string) => {
+      filters.push((row) =>
+        words(text).every((word) =>
+          words(valueAt(row, field)).some((have) => have.startsWith(word)),
+        ),
+      );
+      return builder;
+    },
+    filters,
+  };
+  return builder;
+}
+
 /** A scheduler that notes each call rather than running it. */
 function recorder(scheduled: { args: unknown; delay: number }[]) {
   return {
@@ -208,6 +238,19 @@ export function fakeCtx(tables: Record<string, Record<string, unknown>[]>) {
           const builder = range();
           build(builder);
           return results(select(table, index, builder.filters), reads);
+        },
+        withSearchIndex: (
+          _index: string,
+          build: (builder: ReturnType<typeof searchFilter>) => unknown,
+        ) => {
+          const builder = searchFilter();
+          build(builder);
+          return results(
+            (rows[table] ?? []).filter((row) =>
+              builder.filters.every((filter) => filter(row)),
+            ),
+            reads,
+          );
         },
       }),
     },

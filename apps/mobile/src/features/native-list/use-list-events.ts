@@ -276,6 +276,7 @@ function onReaction(
 export function useListEvents({
   messageOf,
   openThread,
+  spaceId,
   toggleReaction,
   viewReactions,
   openMenu,
@@ -285,6 +286,8 @@ export function useListEvents({
   /** The message a row shows, by the row's ID. */
   messageOf: (rowId: string) => Message | undefined;
   openThread: ((message: Message) => void) | undefined;
+  /** A channel's space, for the profiles opened from it. */
+  spaceId: string | undefined;
   toggleReaction: ToggleReaction;
   /** Who reacted to a part, in the sheet. */
   viewReactions: ViewReactions;
@@ -311,7 +314,7 @@ export function useListEvents({
   }
   const actions = {
     openMedia: useOpenMedia(cover),
-    openProfile: covering(useOpenProfile()),
+    openProfile: covering(useOpenProfile(spaceId)),
     openThread: openThread && covering(openThread),
     toggleReaction,
     viewReactions,

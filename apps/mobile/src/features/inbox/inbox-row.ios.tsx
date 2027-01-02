@@ -1,23 +1,34 @@
 import type { ReactNode } from "react";
 import { View } from "react-native";
 import { useRouter } from "expo-router";
-import { Button, ContextMenu, Host, List, RNHostView } from "@expo/ui/swift-ui";
 import {
+  Button,
+  ContextMenu,
+  Host,
+  HStack,
+  List,
+  RNHostView,
+} from "@expo/ui/swift-ui";
+import {
+  accessibilityAddTraits,
   accessibilityLabel,
   alignmentGuide,
-  buttonStyle,
+  contentShape,
   frame,
   listRowInsets,
   listRowSeparator,
   listStyle,
+  onTapGesture,
   scrollContentBackground,
   scrollDisabled,
+  shapes,
   tint,
 } from "@expo/ui/swift-ui/modifiers";
 import { useCSSVariable } from "uniwind";
 
 import type { RowAction } from "./row-actions";
 import type { ConversationSummary, ThreadSummaryRow } from "./types";
+import { useTapHighlight } from "~/components/tap-highlight";
 import { useRunAs } from "~/features/messaging/account";
 import { usePrefetchConversation } from "~/features/messaging/prefetch";
 import { usernameOf } from "~/features/messaging/profiles";
@@ -67,12 +78,12 @@ function ActionButtons({
 
 /**
  * One native Inbox row: a one-row SwiftUI List, so it gets the system's
- * own press highlight and separator, with `actions` in its long-press
- * menu. `children` is the shared React Native look, hosted inside and
- * ignoring touches so SwiftUI handles taps and presses.
+ * own separator, with `actions` in its long-press menu. `children` is the
+ * shared React Native look, hosted inside and ignoring touches so SwiftUI
+ * handles taps and presses.
  *
- * The hosted look is hidden from accessibility, and the button reads
- * `label` instead. Left in, React Native views inside the SwiftUI button
+ * The hosted look is hidden from accessibility, and the row reads
+ * `label` instead. Left in, React Native views inside a SwiftUI button
  * broke the Inbox's accessibility tree: XCTest couldn't read any of the
  * app while the Inbox was mounted (`kAXErrorIllegalArgument` on the app
  * itself), so simulator taps failed everywhere on it.
@@ -93,8 +104,9 @@ function NativeRow({
   children: ReactNode;
 }) {
   const colors = useToneColors();
+  const tapped = useTapHighlight(onPress);
   return (
-    // The SwiftUI button reports only the tap, so the touch is caught here.
+    // The tap gesture reports only the tap, so the touch is caught here.
     <View onTouchStart={onPressIn}>
       <Host style={{ height: INBOX_ROW_HEIGHT }}>
         <List
@@ -105,8 +117,8 @@ function NativeRow({
           ]}
         >
           <ContextMenu
-            // The system's own row background and separator, so a press
-            // lifts the row into its highlight and the separator blends in.
+            // The system's own row background and separator, so a long
+            // press lifts the row as it is and the separator blends in.
             modifiers={[
               listRowInsets({ bottom: 0, leading: 0, top: 0, trailing: 0 }),
               listRowSeparator("visible", "bottom"),
@@ -116,14 +128,19 @@ function NativeRow({
               <ActionButtons actions={actions} colors={colors} />
             </ContextMenu.Items>
             <ContextMenu.Trigger>
-              <Button
+              <HStack
                 modifiers={[
-                  buttonStyle("plain"),
                   frame({ height: INBOX_ROW_HEIGHT, maxWidth: Infinity }),
+                  contentShape(shapes.rectangle()),
+                  // A tap gesture, not a button: a button lights the row as
+                  // a finger lands (the one-row list can't scroll, so it
+                  // doesn't wait), even for a swipe to Spaces. The row
+                  // lights once it's a tap (`useTapHighlight`).
+                  onTapGesture(() => tapped.onPress?.()),
                   alignmentGuide("listRowSeparatorLeading", TEXT_INSET),
                   accessibilityLabel(label),
+                  accessibilityAddTraits(["isButton"]),
                 ]}
-                onPress={onPress}
               >
                 <RNHostView>
                   {/* A fixed height, not flex: SwiftUI reports the host's
@@ -134,12 +151,15 @@ function NativeRow({
                     pointerEvents="none"
                     accessibilityElementsHidden
                     className="flex-row"
-                    style={{ height: INBOX_ROW_HEIGHT }}
+                    style={{
+                      backgroundColor: tapped.color,
+                      height: INBOX_ROW_HEIGHT,
+                    }}
                   >
                     {children}
                   </View>
                 </RNHostView>
-              </Button>
+              </HStack>
             </ContextMenu.Trigger>
           </ContextMenu>
         </List>

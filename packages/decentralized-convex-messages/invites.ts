@@ -19,6 +19,15 @@ import {
 import { clearOnJoin, pendingInvites } from "./pendingInvites.ts";
 import { MAX_INVITE_LINK_LIFETIME } from "./protocol.ts";
 import { forgetBadge } from "./pushBadges.ts";
+import {
+  changeMemberCount,
+  invitedSpaceMemberCount,
+} from "./spaceMemberCount.ts";
+import {
+  mayStillInvite,
+  requirePermission,
+  spaceAccess,
+} from "./spacePermissions.ts";
 import { isLinkRevokedFor } from "./spaceRemovals.ts";
 
 type Mutations = (typeof messagesProtocol)["mutations"];
@@ -48,19 +57,21 @@ function getLink(ctx: QueryCtx, code: string) {
     .unique();
 }
 
-function isExpired(link: Doc<"spaceInviteLinks">, now = Date.now()) {
-  return link.expiresAt !== undefined && link.expiresAt <= now;
+/** A link's maker may change it; anyone else needs `manageInvites`. */
+async function requireLinkAccess(
+  ctx: QueryCtx,
+  link: Doc<"spaceInviteLinks">,
+  self: string,
+) {
+  if (link.createdBy === self) {
+    await requireSpaceRole(ctx, link.spaceId, self, "member");
+  } else {
+    await requirePermission(ctx, link.spaceId, self, "manageInvites");
+  }
 }
 
-/** Members counted for an invitation; a bigger space says this many. */
-const MAX_MEMBERS_COUNTED = 1_000;
-
-function memberCount(ctx: QueryCtx, spaceId: string) {
-  return ctx.db
-    .query("spaceMembers")
-    .withIndex("by_space_account", (index) => index.eq("spaceId", spaceId))
-    .take(MAX_MEMBERS_COUNTED)
-    .then((members) => members.length);
+function isExpired(link: Doc<"spaceInviteLinks">, now = Date.now()) {
+  return link.expiresAt !== undefined && link.expiresAt <= now;
 }
 
 /** Adds the caller to a space and clears what that settles. */
@@ -71,6 +82,7 @@ async function join(ctx: MutationCtx, spaceId: string, self: string) {
       role: "member",
       spaceId,
     });
+    await changeMemberCount(ctx, spaceId, 1);
     await scheduleJoin(ctx, spaceId, self);
   }
   await clearOnJoin(ctx, spaceId, self);
@@ -81,7 +93,7 @@ export async function inviteToSpace(
   self: string,
   args: Args<"inviteToSpace">,
 ) {
-  await requireSpaceRole(ctx, args.spaceId, self, "member");
+  await requirePermission(ctx, args.spaceId, self, "invite");
   const invited: string[] = [];
   for (const accountId of normalizeMembers(args.members, self)) {
     const isMember =
@@ -136,8 +148,9 @@ export async function spaceInvites(ctx: QueryCtx, self: string) {
     result.push({
       invitedAt: invite._creationTime,
       invitedBy: invite.invitedBy,
-      memberCount: await memberCount(ctx, invite.spaceId),
+      memberCount: await invitedSpaceMemberCount(ctx, space),
       name: space.name,
+      ...(space.photoUrl === undefined ? {} : { photoUrl: space.photoUrl }),
       spaceId: invite.spaceId,
     });
   }
@@ -166,7 +179,7 @@ export async function createSpaceInviteLink(
   self: string,
   args: Args<"createSpaceInviteLink">,
 ) {
-  await requireSpaceRole(ctx, args.spaceId, self, "member");
+  await requirePermission(ctx, args.spaceId, self, "invite");
   const { expiresIn } = args;
   if (
     expiresIn !== undefined &&
@@ -208,12 +221,10 @@ export async function setSpaceInviteLinkExpiry(
   const link = await getLink(ctx, args.code);
   if (link === null || isExpired(link, Date.now()))
     fail("SPACE_INVITE_LINK_NOT_FOUND");
-  await requireSpaceRole(
-    ctx,
-    link.spaceId,
-    self,
-    link.createdBy === self ? "member" : "owner",
-  );
+  await requireLinkAccess(ctx, link, self);
+  if (link.createdBy === self) {
+    await requirePermission(ctx, link.spaceId, self, "invite");
+  }
   const { expiresIn } = args;
   if (
     expiresIn !== undefined &&
@@ -237,12 +248,7 @@ export async function revokeSpaceInviteLink(
 ) {
   const link = await getLink(ctx, args.code);
   if (link === null) return null;
-  await requireSpaceRole(
-    ctx,
-    link.spaceId,
-    self,
-    link.createdBy === self ? "member" : "owner",
-  );
+  await requireLinkAccess(ctx, link, self);
   await ctx.db.delete(link._id);
   return null;
 }
@@ -252,7 +258,7 @@ export async function spaceInviteLinks(
   self: string,
   spaceId: string,
 ) {
-  const { member } = await requireSpaceRole(ctx, spaceId, self, "member");
+  const { access } = await spaceAccess(ctx, spaceId, self);
   const links = await ctx.db
     .query("spaceInviteLinks")
     .withIndex("by_space", (index) => index.eq("spaceId", spaceId))
@@ -262,7 +268,7 @@ export async function spaceInviteLinks(
     .filter(
       (link) =>
         !isExpired(link, now) &&
-        (member.role === "owner" || link.createdBy === self),
+        (access.permissions.has("manageInvites") || link.createdBy === self),
     )
     .map(toLink)
     .sort((left, right) => right.createdAt - left.createdAt);
@@ -277,13 +283,15 @@ export async function spaceInviteLinkPreview(
   if (link === null || isExpired(link)) return null;
   // To someone removed since it was made, it's a dead link.
   if (await isLinkRevokedFor(ctx, link, self)) return null;
+  if (!(await mayStillInvite(ctx, link.spaceId, link.createdBy))) return null;
   const space = await getSpace(ctx, link.spaceId);
   if (space === null) return null;
   return {
     expiresAt: link.expiresAt ?? null,
     isMember: (await getSpaceMember(ctx, link.spaceId, self)) !== null,
-    memberCount: await memberCount(ctx, link.spaceId),
+    memberCount: await invitedSpaceMemberCount(ctx, space),
     name: space.name,
+    ...(space.photoUrl === undefined ? {} : { photoUrl: space.photoUrl }),
     spaceId: link.spaceId,
   };
 }
@@ -299,7 +307,8 @@ export async function joinSpaceWithLink(
     link === null ||
     (await getSpace(ctx, link.spaceId)) === null ||
     // An owner removed them after the link was made.
-    (await isLinkRevokedFor(ctx, link, self))
+    (await isLinkRevokedFor(ctx, link, self)) ||
+    !(await mayStillInvite(ctx, link.spaceId, link.createdBy))
   ) {
     fail("SPACE_INVITE_LINK_NOT_FOUND");
   }

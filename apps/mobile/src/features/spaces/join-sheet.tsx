@@ -6,6 +6,7 @@ import { useRouter } from "expo-router";
 
 import { showActionSheet } from "~/components/action-sheet";
 import { ProminentButton } from "~/components/prominent-button";
+import { SpaceIcon } from "~/components/space-icon";
 import { AccountScope, useAccounts } from "~/features/messaging/account";
 import {
   useInviteLinkPreview,
@@ -18,17 +19,8 @@ type Preview = ReturnType<typeof useInviteLinkPreview>["previews"][number];
 /** Keeps the sheet one size while it loads, so it doesn't jump. */
 const SHEET_HEIGHT = 420;
 
-function SpaceTile({ name }: { name: string }) {
-  return (
-    <View
-      className="bg-accent size-20 items-center justify-center rounded-3xl"
-      style={{ borderCurve: "continuous" }}
-    >
-      <Text className="text-large-title text-on-accent font-bold">
-        {name.charAt(0).toUpperCase()}
-      </Text>
-    </View>
-  );
+function SpaceTile({ name, photoUrl }: { name: string; photoUrl?: string }) {
+  return <SpaceIcon name={name} size="lg" uri={photoUrl} />;
 }
 
 function Card({ children }: { children: ReactNode }) {
@@ -68,7 +60,6 @@ function JoinCard({
       {
         params: {
           account: preview.account,
-          name: preview.name,
           spaceId: preview.spaceId,
         },
         pathname: "/spaces/[spaceId]",
@@ -92,7 +83,7 @@ function JoinCard({
 
   return (
     <Card>
-      <SpaceTile name={preview.name} />
+      <SpaceTile name={preview.name} photoUrl={preview.photoUrl} />
       <Text className="text-subhead text-muted mt-3 text-center">
         {preview.isMember ? "You're already in" : "You're invited to join"}
       </Text>

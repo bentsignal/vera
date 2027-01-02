@@ -1,61 +1,39 @@
-import type { Space } from "@decentralized-convex/messages";
-import { Alert } from "react-native";
+import type { Space, SpaceMember } from "@decentralized-convex/messages";
 
 import { showActionSheet } from "~/components/action-sheet";
 import { useProfiles } from "~/features/messaging/profiles";
-import { useSpaceActions } from "~/features/messaging/spaces";
+import { useMemberActions } from "./member-actions";
 
 /**
- * What tapping a member of `space` does: owners choose between their
- * profile and removing them (other owners can't be removed); everyone
- * else opens the profile.
+ * What tapping a member of `space` does: a choice of their profile, their
+ * Roles, and removing them; when you may do neither, their profile.
  */
 export function useMemberPress(
   space: Space,
   openProfile: (accountId: string) => void,
 ) {
-  const { removeMember } = useSpaceActions();
+  const actionsFor = useMemberActions(space);
   const profileOf = useProfiles(
     space.members.map((member) => member.accountId),
   );
 
-  function confirmRemove(accountId: string) {
-    const name = profileOf(accountId).displayName;
-    Alert.alert(`Remove ${name} from ${space.name}?`, undefined, [
-      { style: "cancel", text: "Cancel" },
-      {
-        onPress: () =>
-          void removeMember
-            .mutateAsync({ accountId, spaceId: space.spaceId })
-            .catch(() =>
-              Alert.alert(
-                "Couldn't Remove Member",
-                "Check your connection and try again.",
-              ),
-            ),
-        style: "destructive",
-        text: "Remove",
-      },
-    ]);
-  }
-
-  function onMemberPress(member: Space["members"][number]) {
-    if (space.role !== "owner" || member.role === "owner") {
-      openProfile(member.accountId);
+  return (member: SpaceMember) => {
+    const { accountId } = member;
+    const { displayName } = profileOf(accountId);
+    const { openRoles, remove } = actionsFor(member, displayName);
+    if (openRoles === undefined && remove === undefined) {
+      openProfile(accountId);
       return;
     }
     showActionSheet(
       [
-        { label: "View Profile", onPress: () => openProfile(member.accountId) },
-        {
-          destructive: true,
-          label: "Remove from Space",
-          onPress: () => confirmRemove(member.accountId),
-        },
+        { label: "View Profile", onPress: () => openProfile(accountId) },
+        ...(openRoles ? [{ label: "Roles", onPress: openRoles }] : []),
+        ...(remove
+          ? [{ destructive: true, label: "Remove from Space", onPress: remove }]
+          : []),
       ],
-      profileOf(member.accountId).displayName,
+      displayName,
     );
-  }
-
-  return onMemberPress;
+  };
 }

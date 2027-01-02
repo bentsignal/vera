@@ -32,7 +32,7 @@ import { searchQueries } from "./search.ts";
 import * as sending from "./sending.ts";
 import * as settings from "./settings.ts";
 import * as sightings from "./sightings.ts";
-import * as spaceQueries from "./spaceQueries.ts";
+import { spaceMutationHandlers, spaceQueryHandlers } from "./spaceHandlers.ts";
 import * as spaces from "./spaces.ts";
 import * as threadLists from "./threadLists.ts";
 import * as threads from "./threads.ts";
@@ -56,6 +56,7 @@ export const { dispatchMutation, dispatchQueries, dispatchQuery } =
           conversations.createGroup(ctx, requireAccountId(identity), args),
         createSpace: (ctx, { args, identity }) =>
           spaces.createSpace(ctx, requireAccountId(identity), args),
+        ...spaceMutationHandlers,
         createSpaceInviteLink: (ctx, { args, identity }) =>
           invites.createSpaceInviteLink(ctx, requireAccountId(identity), args),
         declineSpaceInvite: (ctx, { args, identity }) =>
@@ -149,6 +150,7 @@ export const { dispatchMutation, dispatchQueries, dispatchQuery } =
           push.unregisterPushToken(ctx, requireAccountId(identity), args.token),
       },
       queries: {
+        ...spaceQueryHandlers,
         ...emojiQueries,
         ...previewQueries,
         ...searchQueries,
@@ -221,8 +223,6 @@ export const { dispatchMutation, dispatchQueries, dispatchQuery } =
           );
           return routedQueryResult(found.reactions, found.routes);
         },
-        space: (ctx, { args, identity }) =>
-          spaceQueries.space(ctx, requireAccountId(identity), args.spaceId),
         thread: async (ctx, { args, identity }) => {
           const found = await threads.thread(
             ctx,
@@ -267,26 +267,6 @@ export const { dispatchMutation, dispatchQueries, dispatchQuery } =
           );
           return routedQueryResult(found.typists, found.routes);
         },
-        spaceInviteLinkPreview: (ctx, { args, identity }) =>
-          invites.spaceInviteLinkPreview(
-            ctx,
-            requireAccountId(identity),
-            args.code,
-          ),
-        spaceInviteLinks: (ctx, { args, identity }) =>
-          invites.spaceInviteLinks(
-            ctx,
-            requireAccountId(identity),
-            args.spaceId,
-          ),
-        spaceChannels: (ctx, { args, identity }) =>
-          spaceQueries.spaceChannels(ctx, requireAccountId(identity), args),
-        spaceMembers: (ctx, { args, identity }) =>
-          spaceQueries.spaceMembers(ctx, requireAccountId(identity), args),
-        spaceInvites: (ctx, { identity }) =>
-          invites.spaceInvites(ctx, requireAccountId(identity)),
-        spaces: (ctx, { identity }) =>
-          spaceQueries.spaces(ctx, requireAccountId(identity)),
       },
     },
     mutation,

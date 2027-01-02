@@ -38,6 +38,17 @@ export function preview(
   return `${prefix || `${name}: `}${messageSummary(message)}`;
 }
 
+/** The other person's photo in a direct conversation, else its own. */
+function avatarOf(
+  conversation: Conversation,
+  other: string | undefined,
+  profileOf: ReturnType<typeof useProfileState>["profileOf"],
+) {
+  return other === undefined
+    ? (conversation.photoUrl ?? null)
+    : profileOf(other).avatarUrl;
+}
+
 function summarize(
   account: string,
   conversation: Conversation,
@@ -55,7 +66,7 @@ function summarize(
     id: conversation.conversationId,
     key: `${account} ${conversation.conversationId}`,
     kind: conversation.kind,
-    avatarUrl: other === undefined ? null : profileOf(other).avatarUrl,
+    avatarUrl: avatarOf(conversation, other, profileOf),
     affiliated: other !== undefined && profileOf(other).affiliated,
     lastActivityAt: new Date(
       conversation.lastMessage?.sentAt ?? conversation.updatedAt,

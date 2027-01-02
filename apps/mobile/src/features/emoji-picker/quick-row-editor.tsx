@@ -18,10 +18,11 @@ import type { Picked } from "./emoji-catalog";
 import type { useQuickReactions } from "./quick-reactions";
 import { GesturePressable } from "~/components/gesture-pressable";
 import { SymbolIcon } from "~/components/symbol-icon";
+import { moved } from "~/lib/moved";
 import { lightImpact, selectionTick } from "~/lib/native-extras";
 import { emojiLabel, emojiToken, pickedOf } from "./custom-emoji";
 import { ReactionEmoji } from "./reaction-emoji";
-import { moved, slotAt, slotPosition } from "./reorder";
+import { slotAt, slotPosition } from "./reorder";
 
 // Your quick reactions while editing them: hold one and drag it to move
 // it, or tap its minus to take it out. Every emoji sits at its slot by a

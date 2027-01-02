@@ -1,4 +1,5 @@
-// Tests only: the indexes `fakeCtx` reads by, as schema.ts defines them.
+// Tests only: each table's indexes, as schema.ts declares them, for
+// fakeCtx.ts.
 
 export const INDEXES: Record<string, Record<string, string[]>> = {
   assistants: { by_account: ["accountId"] },
@@ -16,6 +17,8 @@ export const INDEXES: Record<string, Record<string, string[]>> = {
   conversations: {
     by_conversation: ["conversationId"],
     by_space: ["spaceId"],
+    by_space_join_inbox: ["spaceId", "joinShowsInInbox"],
+    by_space_pinned: ["spaceId", "pinned", "position"],
     by_space_position: ["spaceId", "position"],
   },
   inboxBumps: { by_conversation: ["conversationId"] },
@@ -27,10 +30,7 @@ export const INDEXES: Record<string, Record<string, string[]>> = {
     by_conversation: ["conversationId"],
   },
   linkPreviewCache: { by_url: ["url"] },
-  linkPreviewWaits: {
-    by_message: ["messageId"],
-    by_url: ["url"],
-  },
+  linkPreviewWaits: { by_message: ["messageId"], by_url: ["url"] },
   memberEvents: { by_conversation_at: ["conversationId", "at"] },
   members: {
     by_account: ["accountId"],
@@ -40,9 +40,7 @@ export const INDEXES: Record<string, Record<string, string[]>> = {
     by_account_conversation_sent: ["accountId", "conversationId", "sentAt"],
     by_account_sent: ["accountId", "sentAt"],
   },
-  messageWords: {
-    by_conversation_word_sent: ["conversationId", "word", "sentAt"],
-  },
+  messageWords: { by_conversation_word_sent: ["conversationId", "word", "sentAt"] },
   messages: {
     by_chat_sent: ["conversationId", "threadOnly", "sentAt"],
     by_conversation_sent: ["conversationId", "sentAt"],
@@ -91,6 +89,11 @@ export const INDEXES: Record<string, Record<string, string[]>> = {
   spaceMembers: {
     by_account: ["accountId"],
     by_space_account: ["spaceId", "accountId"],
+    by_space_ranked: ["spaceId", "ranked"],
+  },
+  spaceRoles: {
+    by_role: ["roleId"],
+    by_space_position: ["spaceId", "position"],
   },
   spaces: { by_space: ["spaceId"] },
   threadMembers: {

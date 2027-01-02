@@ -1,4 +1,8 @@
-import { fillMaxWidth, weight } from "@expo/ui/jetpack-compose/modifiers";
+import {
+  fillMaxWidth,
+  onVisibilityChanged,
+  weight,
+} from "@expo/ui/jetpack-compose/modifiers";
 
 export const fillWidth = [fillMaxWidth()];
 export const fillRow = [fillMaxWidth()];
@@ -13,7 +17,26 @@ export const dismissKeyboardOnScroll = [];
 export const editingList = [];
 export const hideKeyboardOnScroll = [];
 export const edgeToEdgeRow = [];
+export const underStatusBar = [];
+export const bleedSection = [];
+export const bleedRow = [];
+/** A card's margin, for one drawn in a `BleedSection`. */
+export const CARD_MARGIN = 0;
+export const closeSections = [];
+export const firstSection = [];
+export const topSection = [];
 export const plainRow = [fillMaxWidth()];
+/** Calls `handler` when a row scrolls into view (see `ui-modifiers.ts`). */
+export function onShown(handler: () => void) {
+  return [
+    onVisibilityChanged(
+      (visible) => {
+        if (visible) handler();
+      },
+      { minFractionVisible: 0 },
+    ),
+  ];
+}
 export function choiceButton(_label: string, _selected: boolean) {
   return [];
 }

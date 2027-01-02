@@ -61,7 +61,7 @@ function NewSpacePeople({ name }: { name: string }) {
     });
     closeSheet();
     router.push({
-      params: { account: self, name, spaceId },
+      params: { account: self, spaceId },
       pathname: "/spaces/[spaceId]",
     });
   }
@@ -78,12 +78,7 @@ function NewSpacePeople({ name }: { name: string }) {
       </Stack.Toolbar>
       <NativeHost style={{ flex: 1 }} {...dragDismiss}>
         <FieldList modifiers={dismissKeyboardOnScroll}>
-          <PeoplePicker
-            search={search}
-            selected={members}
-            footer="Invite people now, or later from the space. They join once they accept."
-            onPress={toggle}
-          />
+          <PeoplePicker search={search} selected={members} onPress={toggle} />
         </FieldList>
       </NativeHost>
     </>

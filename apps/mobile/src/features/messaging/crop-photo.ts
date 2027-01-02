@@ -43,12 +43,17 @@ function cancelled(error: unknown) {
  */
 export async function cropSquare(
   uri: string,
-  options: { format: "jpeg" | "png"; shape: "circle" | "rectangle" },
+  options: {
+    /** Width over height; square unless given. */
+    aspectRatio?: number;
+    format: "jpeg" | "png";
+    shape: "circle" | "rectangle";
+  },
 ) {
   if (cropTool === null) return null;
   return cropTool
     .openCropperAsync({
-      aspectRatio: 1,
+      aspectRatio: options.aspectRatio ?? 1,
       compressImageQuality: options.format === "jpeg" ? 0.7 : 1,
       format: options.format,
       imageUri: uri,
@@ -62,13 +67,28 @@ export async function cropSquare(
 }
 
 /**
+ * How a photo is cropped: a circle (a profile photo), a square (a space's
+ * or channel's), or twice as wide as tall (a banner).
+ */
+export type PhotoCrop = "circle" | "square" | "wide";
+
+/** The width over height a crop keeps. */
+export function cropAspect(crop: PhotoCrop) {
+  return crop === "wide" ? 2 : 1;
+}
+
+/**
  * The part of `asset` the person keeps from the crop screen, as a JPEG,
  * or nothing when they cancel. Without the crop screen, `asset` itself.
  */
-export async function cropPhoto(asset: ImagePickerAsset) {
+export async function cropPhoto(
+  asset: ImagePickerAsset,
+  crop: PhotoCrop = "circle",
+) {
   const result = await cropSquare(asset.uri, {
+    aspectRatio: cropAspect(crop),
     format: "jpeg",
-    shape: "circle",
+    shape: crop === "circle" ? "circle" : "rectangle",
   });
   if (result === null) return asset;
   if (result === undefined) return undefined;

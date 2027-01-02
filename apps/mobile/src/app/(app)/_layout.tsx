@@ -81,6 +81,24 @@ const EMOJI_PICKER_OPTIONS = {
   title: "Emoji",
 } satisfies ComponentProps<typeof Stack.Screen>["options"];
 
+/** A page topped by its `ProfileCard`, which runs up under the header. */
+const CARD_PAGE = {
+  headerTransparent: Platform.OS === "ios",
+  title: "",
+} satisfies ComponentProps<typeof Stack.Screen>["options"];
+
+/**
+ * A space's forms opened from outside Home's stack (someone's Roles, a
+ * channel's info), so they don't jump to the Home tab.
+ */
+const SPACE_FORMS = [
+  "member-roles",
+  "channel-settings",
+  "space-members",
+  "space-roles",
+  "space-role",
+] as const;
+
 function AppStack() {
   const formScreen = useFormScreenOptions();
   return (
@@ -99,16 +117,16 @@ function AppStack() {
       />
       <Stack.Screen
         name="conversation-info/[conversationId]"
-        options={{ headerTransparent: Platform.OS === "ios", title: "" }}
+        options={CARD_PAGE}
       />
       <Stack.Screen
         name="conversation-threads/[conversationId]"
         options={{ ...formScreen, title: "Threads" }}
       />
-      <Stack.Screen
-        name="profile/[address]"
-        options={{ headerTransparent: Platform.OS === "ios", title: "" }}
-      />
+      <Stack.Screen name="profile/[address]" options={CARD_PAGE} />
+      {SPACE_FORMS.map((name) => (
+        <Stack.Screen key={name} name={name} options={formScreen} />
+      ))}
       <Stack.Screen
         name="affiliated"
         options={{

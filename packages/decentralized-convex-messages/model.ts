@@ -336,6 +336,7 @@ export async function toConversation(
     members,
     muted: alerts === "none",
     name: conversation.name ?? null,
+    photoUrl: conversation.photoUrl,
     pinnedAt: member?.pinnedAt,
     readAt: read.readAt,
     showInInbox:
