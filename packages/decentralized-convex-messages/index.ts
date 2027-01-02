@@ -110,6 +110,7 @@ export type {
   CustomEmoji,
   CustomEmojiRef,
   MessageEmoji,
+  MessageFilters,
   InboxKind,
   InboxThread,
   LinkCard,

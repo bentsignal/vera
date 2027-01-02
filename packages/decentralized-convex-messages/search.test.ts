@@ -10,6 +10,7 @@ import {
   ids,
   indexed,
   LEFT,
+  MAYA,
   ME,
   message,
   OTHER_SPACE,
@@ -134,4 +135,104 @@ void test("a specific keyword in a chat excludes unrelated short replies", async
     text: "Kibble",
   });
   assert.deepEqual(ids(result), ["m20"]);
+});
+
+void test("combines author, explicit mentions, links, kind and a half-open time range", async () => {
+  const fake = fixture({ filled: true });
+  const mentions = [{ accountId: ME, name: "Me" }];
+  for (const row of [
+    message("m11", GROUP, "@Me driving vera.chat", { mentions }),
+    message("m12", GROUP, "@Me driving vera.chat", { mentions, authorId: ME }),
+    message("m13", GROUP, "@Me driving vera.chat"),
+    message("m14", GROUP, "@Me driving", { mentions }),
+    message("m15", CHANNEL, "@Me driving vera.chat", { mentions }),
+    message("m16", GROUP, "@Me driving vera.chat", { mentions }),
+    message("m17", LEFT, "@Me driving vera.chat", { mentions }),
+  ])
+    await fake.ctx.db.insert("messages", row);
+  const { ctx } = await indexed(fake);
+  const found = await searchMessages(ctx, ME, {
+    text: "driv",
+    filters: {
+      kind: "group",
+      authorId: MAYA,
+      mentionId: ME,
+      has: ["link"],
+      since: 11,
+      until: 16,
+    },
+  });
+  assert.deepEqual(ids(found), ["m11"]);
+  assert.deepEqual(
+    ids(
+      await searchMessages(ctx, ME, {
+        text: "",
+        filters: { kind: "channel", since: 8, until: 15 },
+      }),
+    ),
+    ["m8"],
+  );
+  assert.deepEqual(
+    ids(
+      await searchMessages(ctx, ME, {
+        text: "",
+        filters: { since: 12, until: 12 },
+      }),
+    ),
+    [],
+  );
+});
+
+void test("filter-only searches include captionless media and require each content type", async () => {
+  const fake = fixture({ filled: true });
+  for (const [id, kinds] of [
+    ["m20", ["image", "file"]],
+    ["m21", ["image"]],
+    ["m22", ["video"]],
+  ] as const) {
+    await fake.ctx.db.insert(
+      "messages",
+      message(id, GROUP, "", {
+        attachments: kinds.map((kind) => ({
+          kind,
+          name: "pic",
+          size: 10,
+          mimeType: "test",
+          url: "https://vera.chat/file",
+        })),
+      }),
+    );
+  }
+  const { ctx } = await indexed(fake);
+  assert.deepEqual(
+    ids(
+      await searchMessages(ctx, ME, {
+        text: "",
+        filters: { has: ["image", "file"] },
+      }),
+    ),
+    ["m20"],
+  );
+  assert.deepEqual(
+    ids(
+      await searchMessages(ctx, ME, { text: "", filters: { has: ["image"] } }),
+    ),
+    ["m21", "m20"],
+  );
+  assert.deepEqual(
+    ids(
+      await searchMessages(ctx, ME, { text: "", filters: { has: ["video"] } }),
+    ),
+    ["m22"],
+  );
+  assert.deepEqual(
+    ids(
+      await searchMessages(ctx, ME, { text: "", filters: { has: ["link"] } }),
+    ),
+    [],
+  );
+  assert.deepEqual(
+    ids(await searchMessages(ctx, ME, { text: "", filters: {} })),
+    [],
+  );
 });

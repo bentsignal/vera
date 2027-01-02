@@ -1,8 +1,26 @@
+import type { Infer } from "convex/values";
 import { v } from "convex/values";
 
-import { activityConversation, message } from "./shapes.ts";
+import { activityConversation, conversationKind, message } from "./shapes.ts";
 
-// What `searchMessages` answers (see search.ts).
+export const contentKind = v.union(
+  v.literal("image"),
+  v.literal("video"),
+  v.literal("file"),
+  v.literal("link"),
+);
+
+/** Inclusive start and exclusive end, in epoch milliseconds. */
+export const messageFilters = v.object({
+  authorId: v.optional(v.string()),
+  mentionId: v.optional(v.string()),
+  kind: v.optional(conversationKind),
+  has: v.optional(v.array(contentKind)),
+  since: v.optional(v.number()),
+  until: v.optional(v.number()),
+});
+
+export type MessageFilters = Infer<typeof messageFilters>;
 
 /**
  * About how many messages a page of `searchMessages` finds: a page can

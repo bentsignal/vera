@@ -42,6 +42,11 @@ export function useSearchText({
     },
     /** The text as typed; pass it to the field's `onChangeText`. */
     onChangeText: push,
+    /** A programmatic edit, such as accepting an operator suggestion. */
+    replace: (value: string) => {
+      cancel();
+      setQuery(value);
+    },
     /** The text once typing paused. */
     query,
   };

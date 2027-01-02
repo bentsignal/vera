@@ -7,12 +7,14 @@ import { SEARCH_PAGE_SIZE } from "@decentralized-convex/messages";
 import { pdsQuery } from "@decentralized-convex/tanstack-query";
 import { pds } from "@vera/backend/pds";
 
+import type { Filter } from "./filters";
 import type { Page, RequestPage } from "./message-pages";
 import { useVisibleAccounts } from "~/features/messaging/account";
 import { conversationTitle } from "~/features/messaging/conversations";
 import { useProfileState } from "~/features/messaging/profiles";
 import { pdsResultOr } from "~/features/messaging/results";
 import { normalizeSearch } from "./debounce";
+import { requestFilters } from "./filters";
 import { hitsIn, mergePages, stableOrder } from "./message-pages";
 import { searchWordsOf } from "./snippet";
 import { useSearchQueries } from "./use-search-query";
@@ -53,11 +55,12 @@ function titleOf(
 function useSearchPages(
   query: string,
   accounts: string[],
+  filters: Filter[],
   within?: { conversationId: string },
 ) {
   const text = normalizeSearch(query);
-  const key = JSON.stringify([accounts, within?.conversationId, text]);
-  const enabled = searchWordsOf(text).length > 0;
+  const key = JSON.stringify([accounts, within?.conversationId, text, filters]);
+  const enabled = filters.length > 0 || searchWordsOf(text).length > 0;
   const [more, setMore] = useState<{
     key: string;
     requests: RequestPage[];
@@ -76,7 +79,14 @@ function useSearchPages(
   const answer = useSearchQueries({
     queries: requests.map(({ account, ...rest }) =>
       pdsQuery({
-        args: { text, conversationId: within?.conversationId, ...rest },
+        args: {
+          text,
+          filters: filters.length
+            ? requestFilters(filters, account)
+            : undefined,
+          conversationId: within?.conversationId,
+          ...rest,
+        },
         options: {
           enabled,
           select: (result): Page | null | undefined => {
@@ -113,12 +123,28 @@ function useSearchPages(
   return { found, loadMore, complete: next.length === 0, ready };
 }
 
+function useFilteredPages(
+  query: string,
+  filters: Filter[],
+  visible: string[],
+  within?: { account: string; conversationId: string },
+) {
+  const chat = filters.find((item) => item.op === "in");
+  const accounts = within
+    ? [within.account]
+    : visible.filter((account) => !chat || chat.account === account);
+  const selected =
+    within ?? (chat ? { conversationId: chat.value } : undefined);
+  return useSearchPages(query, accounts, filters, selected);
+}
+
 /** One committed order per search. Never insert above an existing row
  * when older matches arrive or a subscription refreshes. Revoked hits
  * disappear and edits keep their live content. */
 interface Shown {
   query: string;
   scope: string;
+  filterKey: string;
   hits: MessageHit[];
   complete: boolean;
 }
@@ -134,18 +160,20 @@ interface Shown {
  */
 export function useMessageSearch(
   query: string,
+  filters: Filter[],
   within?: { readonly account: string; readonly conversationId: string },
 ) {
   const visible = useVisibleAccounts().map(({ address }) => address);
-  const accounts = within === undefined ? visible : [within.account];
-  const search = useSearchPages(query, accounts, within);
+  const search = useFilteredPages(query, filters, visible, within);
+  const filterKey = JSON.stringify(filters);
   const profiles = useProfileState(
     search.found.flatMap((hit) => peopleIn(hit.account, hit)),
   );
 
-  const scope = JSON.stringify([accounts, within?.conversationId]);
+  const scope = JSON.stringify([within ?? visible]);
   const [shown, setShown] = useState<Shown>({
     scope,
+    filterKey: "[]",
     query: "",
     hits: [],
     complete: true,
@@ -167,9 +195,12 @@ export function useMessageSearch(
   );
   const current = {
     scope,
+    filterKey,
     query,
     hits:
-      shown.query === query && shown.scope === scope
+      shown.query === query &&
+      shown.scope === scope &&
+      shown.filterKey === filterKey
         ? stableOrder(shown.hits, hits)
         : hits,
     complete: search.complete,
@@ -180,6 +211,7 @@ export function useMessageSearch(
     result.scope === scope ? result : { hits: undefined, query: "" };
   return {
     complete: result.complete,
+    filtered: result.filterKey !== "[]",
     searching: !ready,
     hits: visibleResult.hits,
     loadMore: search.loadMore,
@@ -190,6 +222,7 @@ export function useMessageSearch(
 function changed(shown: Shown, current: Shown) {
   return (
     shown.query !== current.query ||
+    shown.filterKey !== current.filterKey ||
     shown.scope !== current.scope ||
     shown.complete !== current.complete ||
     shown.hits.length !== current.hits.length ||

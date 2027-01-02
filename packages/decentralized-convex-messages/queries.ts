@@ -4,7 +4,7 @@ import { v } from "convex/values";
 import { activityItem, compactActivity } from "./activityShapes.ts";
 import { customEmoji, quickReaction } from "./emojiShapes.ts";
 import { inboxPage } from "./inboxShapes.ts";
-import { searchResults } from "./searchShapes.ts";
+import { messageFilters, searchResults } from "./searchShapes.ts";
 import {
   conversation,
   linkCard,
@@ -127,7 +127,7 @@ export const queries = {
     trust: trustMessagePage,
   }),
   /**
-   * Messages that say every word of `text` (each word starting one of the
+   * Messages matching all supplied filters and every word of `text` (each word starting one of the
    * message's, ignoring case), newest first, a page at a time (about
    * `SEARCH_PAGE_SIZE`), with their conversations. Pass a page's `next`
    * as `cursor` for the next one. Start another group of conversations
@@ -144,6 +144,7 @@ export const queries = {
       afterConversation: v.optional(v.string()),
       conversationId: v.optional(v.string()),
       cursor: v.optional(v.string()),
+      filters: v.optional(messageFilters),
       text: v.string(),
     }),
     returns: searchResults,

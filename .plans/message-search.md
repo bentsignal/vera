@@ -15,10 +15,37 @@ from a different account scope never carry over. If a lookup takes a second
 after the debounce, a spinner fades in over the list. It stays for at least
 500 ms without moving rows, blocking taps or delaying results.
 
+## Explicit filters
+
+Search keeps ordinary names in the text. The filter row and typed operators
+produce the same parameters. For example, `from:Maya driving is:dm` looks
+for Maya's own messages in direct chats. `in:"Maya Chen" driving` searches
+both sides of that conversation. Ambiguous names offer a choice. The phone
+resolves suggestions from loaded inbox and space pages. It can page older
+inbox entries, and a full address works even without a suggested profile.
+
+- `from:` and `mentions:` use account IDs. `me` resolves separately for
+  each account. Mentions are explicit @mentions.
+- `in:` scopes the search to one account and conversation. `is:` selects
+  DM, group or channel. The conversation screen already fixes these.
+- `has:` accepts image, video, file and link. Multiple choices require all
+  of them. Links use the same recognition as message previews.
+- Date offers On, Before, After, Between dates and Between years. Typed
+  forms include `date:2025-04-02`, `date:2023..2025` and
+  `date:2024-02-29..2024-04-30`. Both endpoints count. The phone sends
+  local calendar boundaries as an inclusive start and exclusive end in
+  milliseconds, so daylight saving changes work. Before and After exclude
+  the specified day.
+
+Filters work without keywords. The server applies them while paging and
+uses the existing time index to seek directly into the interval. Future
+natural-language retrieval can call the same structured operation.
+
 ## Keywords, scope and paging
 
-`searchText` stores one row per message containing words. It holds the
-normalized text and a reference to the original. Sends and history imports
+`searchText` stores one row per live message, including captionless media.
+It holds normalized text, author ID, optional content types and mentioned
+account IDs, and a reference to the original. Sends and history imports
 write it in the same transaction. Edits replace the row. Deletion removes it.
 Deleting a channel schedules a batched sweep. The host checks every ten
 minutes for unfinished indexing, even on a quiet server.
@@ -56,8 +83,9 @@ memory feature is unchanged.
 - The initial prefix implementation wrote a document for every prefix of
   every distinct word. With `devFullSeed.ts` bodies 0–119, 32-character IDs
   and a group conversation ID, Convex `getDocumentSize` averaged 42.9 rows
-  and 8,617 bytes per message. This version averaged 311 bytes. Eight
-  emoji-only bodies produced no rows. These are document sizes, excluding
+  and 8,617 bytes per message. The text-only prototype averaged 311 bytes and skipped
+  eight emoji-only bodies. Filters now include those bodies and add
+  sender and optional filter data to each row. These are document sizes, excluding
   database indexes, reads and execution costs.
 - The tradeoff is read bandwidth. A rare or absent word can scan the
   searcher's entire text history. Common searches can stop at the first

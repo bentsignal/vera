@@ -3,6 +3,7 @@ import test from "node:test";
 
 import type { Doc } from "./_generated/dataModel.js";
 import type { QueryCtx } from "./_generated/server.js";
+import type { MessageFilters } from "./searchShapes.ts";
 import {
   fixture,
   GROUP,
@@ -31,7 +32,7 @@ async function busyGroup(count: number, { sameTime = false } = {}) {
 
 async function everyPage(
   ctx: QueryCtx,
-  args: { conversationId?: string; text: string },
+  args: { conversationId?: string; text: string; filters?: MessageFilters },
 ) {
   const pages: string[][] = [];
   let cursor: string | undefined;
@@ -163,4 +164,33 @@ void test("a page with no matches can still lead to an older result", async () =
   const { ctx } = await busyGroup(8001);
   const pages = await everyPage(ctx, { conversationId: GROUP, text: "Luigi" });
   assert.deepEqual(pages, [[], ["m1"]]);
+});
+
+void test("retains both date limits on every page, even without keywords", async () => {
+  const { ctx } = await busyGroup(240);
+  const pages = await everyPage(ctx, {
+    text: "",
+    filters: { since: 1021, until: 1171, kind: "group" },
+  });
+  assert.equal(pages.length, 3);
+  assert.deepEqual(
+    pages.flat(),
+    Array.from({ length: 150 }, (_, i) => "p" + (170 - i)),
+  );
+});
+
+void test("upgrades an old text-only entry without duplicating it", async () => {
+  const fake = fixture({ filled: true });
+  const first = message("m101", GROUP, "pizza");
+  const id = await fake.ctx.db.insert("messages", first);
+  await fake.ctx.db.insert("searchText", {
+    message: id,
+    position: "old",
+    terms: " pizza ",
+    conversationId: GROUP,
+  });
+  await backfillBatch(fake.ctx, null);
+  const rows = fake.rows("searchText").filter((row) => row.message === id);
+  assert.equal(rows.length, 1);
+  assert.equal(rows[0]?.authorId, first.authorId);
 });

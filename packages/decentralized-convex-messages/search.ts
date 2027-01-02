@@ -25,7 +25,11 @@ export async function searchMessages(
   args: OperationArgs<Queries["searchMessages"]>,
 ) {
   const words = searchWords(args.text);
-  if (words.length === 0)
+  const { filters = {} } = args;
+  const filtered = Object.values(filters).some(
+    (value) => !Array.isArray(value) || value.length > 0,
+  );
+  if (!words.length && !filtered && !args.conversationId)
     return { conversations: [], messages: [], next: null };
   const spaces = spaceReads(ctx);
   const accessTo = accessFinder(ctx, self, spaces);
@@ -35,7 +39,24 @@ export async function searchMessages(
     args.conversationId,
     args.afterConversation,
   );
-  const { rows, next } = await readNewestFirst(ctx, ids, words, args.cursor);
+  const kind = filters.kind;
+  const matching =
+    kind === undefined
+      ? ids
+      : (
+          await Promise.all(
+            ids.map(async (id) =>
+              (await accessTo(id))?.conversation.kind === kind ? id : null,
+            ),
+          )
+        ).filter((id) => id !== null);
+  const { rows, next } = await readNewestFirst(
+    ctx,
+    matching,
+    words,
+    args.cursor,
+    filters,
+  );
   const shown = new Map<string, Doc<"conversations">>();
   const found = await Promise.all(
     rows.map(async (row) => {

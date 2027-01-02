@@ -12,11 +12,13 @@ import type { MessageHit } from "~/features/search/use-message-search";
 import { ScreenList } from "~/components/screen-list";
 import { messageDestination } from "~/features/activity/activity-destination";
 import { AccountScope, useAccount } from "~/features/messaging/account";
+import { useConversation } from "~/features/messaging/conversations";
+import { FilterBar, FilterSuggestions } from "~/features/search/filter-bar";
 import { MessageHitRow } from "~/features/search/message-row";
 import { SearchProgress } from "~/features/search/search-progress";
 import { searchWordsOf } from "~/features/search/snippet";
 import { useMessageSearch } from "~/features/search/use-message-search";
-import { useSearchText } from "~/features/search/use-search-query";
+import { useSearchFilters } from "~/features/search/use-search-filters";
 
 /** The native stack's event this screen listens for. */
 interface StackEvents {
@@ -37,14 +39,17 @@ function ConversationSearch({
   const { address: account } = useAccount();
   const searchBar = useRef<SearchBarCommands>(null);
   const navigation = useNavigation<StackEvents>();
-  const { query: typed, onChangeText } = useSearchText();
-  const { complete, hits, loadMore, query, searching } = useMessageSearch(
-    typed,
-    {
-      account,
-      conversationId,
-    },
-  );
+  const { members } = useConversation(conversationId);
+  const state = useSearchFilters(searchBar, { account, members });
+  const { complete, hits, loadMore, query, searching, filtered } =
+    useMessageSearch(
+      state.pending ? "" : state.text,
+      state.pending ? [] : state.filters,
+      {
+        account,
+        conversationId,
+      },
+    );
   const words = searchWordsOf(query);
   // Opening the screen puts the field over the keyboard once it has slid
   // in: iOS ignores focusing a search bar that's still moving.
@@ -86,28 +91,36 @@ function ConversationSearch({
         autoFocus
         hideWhenScrolling={false}
         obscureBackground={false}
-        onChangeText={(event) => onChangeText(event.nativeEvent.text)}
+        onChangeText={(event) => state.onChangeText(event.nativeEvent.text)}
       />
-      <ScreenList
-        data={hits ?? []}
-        keyExtractor={(hit) => hit.key}
-        onEndReached={loadMore}
-        ListEmptyComponent={
-          hits !== undefined && complete && query.trim().length > 0 ? (
-            <Text className="text-body text-muted pt-16 text-center">
-              No results
-            </Text>
-          ) : null
-        }
-        renderItem={({ item }) => (
-          <MessageHitRow
-            hit={item}
-            inConversation
-            words={words}
-            onPress={() => open(item)}
-          />
-        )}
-      />
+      {state.pending ? (
+        <FilterSuggestions state={state} />
+      ) : (
+        <ScreenList
+          keyboardShouldPersistTaps="handled"
+          ListHeaderComponent={<FilterBar state={state} />}
+          data={hits ?? []}
+          keyExtractor={(hit) => hit.key}
+          onEndReached={loadMore}
+          ListEmptyComponent={
+            hits !== undefined &&
+            complete &&
+            (filtered || query.trim().length > 0) ? (
+              <Text className="text-body text-muted pt-16 text-center">
+                No results
+              </Text>
+            ) : null
+          }
+          renderItem={({ item }) => (
+            <MessageHitRow
+              hit={item}
+              inConversation
+              words={words}
+              onPress={() => open(item)}
+            />
+          )}
+        />
+      )}
       <SearchProgress searching={searching} />
     </>
   );

@@ -17,6 +17,7 @@ import {
   said,
   spaceRole,
 } from "./protocol.ts";
+import { contentKind } from "./searchShapes.ts";
 import { spaceTables } from "./spaceTables.ts";
 
 export default defineSchema({
@@ -190,9 +191,13 @@ export default defineSchema({
       "conversationId",
       "sentAt",
     ]),
-  // One compact row per message with words. Search scans these without
+  // One compact row per live message. Search scans these without
   // loading attachments, quotes or link cards for messages that don't match.
   searchText: defineTable({
+    // Absent on text-only entries until the backfill reaches them.
+    authorId: v.optional(v.string()),
+    has: v.optional(v.array(contentKind)),
+    mentions: v.optional(v.array(v.string())),
     conversationId: v.string(),
     message: v.id("messages"),
     position: v.string(),

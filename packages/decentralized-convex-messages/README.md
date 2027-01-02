@@ -63,7 +63,11 @@ else.) `video` stays in `linkPreview` for the messages that have one.
 `messages.searchMessages` finds messages that say every word of `text`
 (each word starting one of the message's, ignoring case), newest first, in
 every conversation the caller can read now, or with `conversationId`, in
-that one. Page through older text with `cursor` from `next` and through
+that one. Optional `filters` combine `authorId`, `mentionId`, `kind`
+(`direct`, `group`, `channel`), `has` (all specified types among `image`,
+`video`, `file`, `link`), `since` (inclusive) and `until` (exclusive) in
+epoch milliseconds. Use empty `text` to search by filters alone, including
+messages with no caption. Page through older text with `cursor` from `next` and through
 groups of conversations with `afterConversation` from `moreScopes`. The
 host periodically calls `searchIndex.fill` to start or resume indexing
 existing history. Only the home PDS answers,

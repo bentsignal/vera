@@ -6,6 +6,7 @@ import type { SearchResult } from "~/features/search/use-search";
 import { ScreenList } from "~/components/screen-list";
 import { SymbolIcon } from "~/components/symbol-icon";
 import { messageDestination } from "~/features/activity/activity-destination";
+import { FilterBar, FilterSuggestions } from "~/features/search/filter-bar";
 import { MessageHitRow } from "~/features/search/message-row";
 import {
   blurNativeSearch,
@@ -15,8 +16,11 @@ import {
 import { SearchProgress } from "~/features/search/search-progress";
 import { searchWordsOf } from "~/features/search/snippet";
 import { useMessageSearch } from "~/features/search/use-message-search";
-import { useSearchResults } from "~/features/search/use-search";
-import { useSearchText } from "~/features/search/use-search-query";
+import {
+  searchResults,
+  useSearchDirectory,
+} from "~/features/search/use-search";
+import { useSearchFilters } from "~/features/search/use-search-filters";
 
 const ICONS = {
   channel: { android: "tag", ios: "number" },
@@ -90,17 +94,7 @@ function rowsOf(
   ];
 }
 
-export default function SearchScreen() {
-  const router = useRouter();
-  const { query: typed, onChangeText } = useSearchText();
-  // Everything shows the search the messages answer, so chats and people
-  // never show for one search beside messages for another.
-  const { complete, hits, loadMore, query, searching } =
-    useMessageSearch(typed);
-  const results = useSearchResults(query);
-  const words = searchWordsOf(query);
-  const rows = rowsOf(results, hits);
-
+function useFocusSearchBar() {
   // Selecting the tab opens the search field over the keyboard. The frame
   // waits for the native search bar to attach on the first visit.
   useFocusEffect(() => {
@@ -110,6 +104,24 @@ export default function SearchScreen() {
       blurNativeSearch();
     };
   });
+}
+
+export default function SearchScreen() {
+  const router = useRouter();
+  const directory = useSearchDirectory();
+  const state = useSearchFilters(nativeSearchBarRef, directory);
+  // Everything shows the search the messages answer, so chats and people
+  // never show for one search beside messages for another.
+  const { complete, hits, loadMore, query, searching, filtered } =
+    useMessageSearch(
+      state.pending ? "" : state.text,
+      state.pending ? [] : state.filters,
+    );
+  const results = filtered ? [] : searchResults(query, directory);
+  const words = searchWordsOf(query);
+  const rows = rowsOf(results, hits);
+
+  useFocusSearchBar();
 
   function open(result: SearchResult) {
     const { target } = result;
@@ -156,34 +168,45 @@ export default function SearchScreen() {
         hideWhenScrolling={false}
         obscureBackground={false}
         placement="automatic"
-        onChangeText={(event) => onChangeText(event.nativeEvent.text)}
+        onChangeText={(event) => state.onChangeText(event.nativeEvent.text)}
       />
-      <ScreenList
-        data={rows}
-        keyExtractor={(row) => row.id}
-        getItemType={(row) => row.kind}
-        onEndReached={loadMore}
-        ListEmptyComponent={
-          hits !== undefined && complete && query.trim().length > 0 ? (
-            <Text className="text-body text-muted pt-16 text-center">
-              No results
-            </Text>
-          ) : null
-        }
-        renderItem={({ item }) =>
-          item.kind === "heading" ? (
-            <Heading title={item.title} />
-          ) : item.kind === "message" ? (
-            <MessageHitRow
-              hit={item.hit}
-              words={words}
-              onPress={() => openHit(item.hit)}
-            />
-          ) : (
-            <ResultRow result={item.result} onPress={() => open(item.result)} />
-          )
-        }
-      />
+      {state.pending ? (
+        <FilterSuggestions state={state} />
+      ) : (
+        <ScreenList
+          keyboardShouldPersistTaps="handled"
+          ListHeaderComponent={<FilterBar state={state} />}
+          data={rows}
+          keyExtractor={(row) => row.id}
+          getItemType={(row) => row.kind}
+          onEndReached={loadMore}
+          ListEmptyComponent={
+            hits !== undefined &&
+            complete &&
+            (filtered || query.trim().length > 0) ? (
+              <Text className="text-body text-muted pt-16 text-center">
+                No results
+              </Text>
+            ) : null
+          }
+          renderItem={({ item }) =>
+            item.kind === "heading" ? (
+              <Heading title={item.title} />
+            ) : item.kind === "message" ? (
+              <MessageHitRow
+                hit={item.hit}
+                words={words}
+                onPress={() => openHit(item.hit)}
+              />
+            ) : (
+              <ResultRow
+                result={item.result}
+                onPress={() => open(item.result)}
+              />
+            )
+          }
+        />
+      )}
       <SearchProgress searching={searching} />
     </>
   );

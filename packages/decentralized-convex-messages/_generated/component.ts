@@ -3354,6 +3354,14 @@ export type ComponentApi<Name extends string | undefined = string | undefined> =
                   afterConversation?: string;
                   conversationId?: string;
                   cursor?: string;
+                  filters?: {
+                    authorId?: string;
+                    has?: Array<"image" | "video" | "file" | "link">;
+                    kind?: "direct" | "group" | "channel";
+                    mentionId?: string;
+                    since?: number;
+                    until?: number;
+                  };
                   text: string;
                 };
                 type: "searchMessages";

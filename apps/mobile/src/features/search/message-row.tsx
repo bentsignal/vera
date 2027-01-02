@@ -2,6 +2,7 @@ import { Pressable, Text, View } from "react-native";
 
 import type { MessageHit } from "./use-message-search";
 import { SymbolIcon } from "~/components/symbol-icon";
+import { messageSummary } from "~/features/messaging/inbox";
 import { formatInboxTimestamp } from "~/lib/format";
 import { snippetOf } from "./snippet";
 
@@ -24,7 +25,7 @@ export function MessageHitRow({
   words: readonly string[];
   onPress: () => void;
 }) {
-  const parts = snippetOf(hit.message.body, words);
+  const parts = snippetOf(messageSummary(hit.message), words);
   return (
     <Pressable
       onPress={onPress}
