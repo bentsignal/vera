@@ -2,7 +2,7 @@ import { v } from "convex/values";
 
 import type { Doc } from "./_generated/dataModel.js";
 import type { MutationCtx } from "./_generated/server.js";
-import { internal } from "./_generated/api.js";
+import { api, internal } from "./_generated/api.js";
 import { internalMutation, mutation } from "./_generated/server.js";
 import { startFill } from "./inboxFill.ts";
 import { searchTerms } from "./searchWords.ts";
@@ -31,18 +31,13 @@ function entry(ctx: MutationCtx, message: Indexed) {
     .unique();
 }
 
-async function remove(ctx: MutationCtx, row: Doc<"searchText">) {
-  if (row.vector !== undefined) await ctx.db.delete(row.vector);
-  await ctx.db.delete(row._id);
-}
-
 export async function reindexText(
   ctx: MutationCtx,
   before: Indexed,
   after: Indexed | null,
 ) {
   const row = await entry(ctx, before);
-  if (row !== null) await remove(ctx, row);
+  if (row !== null) await ctx.db.delete(row._id);
   if (after !== null) await indexText(ctx, after);
 }
 
@@ -57,7 +52,7 @@ export async function forgetText(
       q.eq("conversationId", conversationId),
     )
     .take(limit);
-  for (const row of rows) await remove(ctx, row);
+  for (const row of rows) await ctx.db.delete(row._id);
   return rows.length === limit;
 }
 
@@ -97,16 +92,18 @@ export async function backfillBatch(ctx: MutationCtx, cursor: string | null) {
 }
 
 export const fill = mutation({
-  returns: v.boolean(),
+  returns: v.null(),
   args: {},
   handler: async (ctx) => {
     const state = await status(ctx);
-    if (state?.done) return false;
+    if (state?.done) return null;
     await startFill(ctx);
     const cursor = await backfillBatch(ctx, state?.cursor ?? null);
     const next = { done: cursor === null, key, cursor: cursor ?? undefined };
     if (state === null) await ctx.db.insert("sequencing", next);
     else await ctx.db.patch(state._id, next);
-    return cursor !== null;
+    if (cursor !== null)
+      await ctx.scheduler.runAfter(0, api.searchIndex.fill, {});
+    return null;
   },
 });

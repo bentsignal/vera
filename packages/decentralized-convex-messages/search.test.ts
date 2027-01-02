@@ -114,3 +114,24 @@ void test("finds an edited message by its new words, and a deleted one not at al
     fake.rows("searchText").every(({ message }) => message !== first._id),
   );
 });
+
+void test("a specific keyword in a chat excludes unrelated short replies", async () => {
+  const fake = fixture({ filled: true });
+  for (const [index, body] of [
+    "Pick up some kibble for the dog",
+    "lol (#308)",
+    "haha yes (#440)",
+    "👀 (#274)",
+  ].entries()) {
+    await fake.ctx.db.insert(
+      "messages",
+      message(`m${20 + index}`, GROUP, body),
+    );
+  }
+  const { ctx } = await indexed(fake);
+  const result = await searchMessages(ctx, ME, {
+    conversationId: GROUP,
+    text: "Kibble",
+  });
+  assert.deepEqual(ids(result), ["m20"]);
+});

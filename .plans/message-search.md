@@ -7,26 +7,24 @@ Messages written on a different PDS still need the federation work below.
 
 ## One list per search
 
-After a 400 ms typing pause the phone starts keyword and semantic lookups
-together. It holds the previous list, including people and chats, until it
-has the new results and names. It shows keyword matches newest first,
-then related messages in similarity order within each account. Older
-pages append. Live edits update the text and deleted or inaccessible
-results disappear. Results from a different account scope never carry over.
-
-The related-message action has a 1.6 second client deadline. A failure,
-timeout or disabled server means keyword results alone for this search.
-A late answer cannot reorder what's on screen. Numbers and standalone
-alphanumeric codes use just keyword search.
+After a 400 ms typing pause the phone asks for keyword matches. It holds
+the previous list, including people and chats, until it has the new results
+and names. It shows messages newest first. Older pages append. Live edits
+update the text and deleted or inaccessible results disappear. Results
+from a different account scope never carry over. If the lookup takes more
+than 450 ms after the debounce, a thin bar fades in over the list. It never
+delays results or takes up a row. The gradient moves on iOS unless Reduce
+Motion is on. Android fades the gradient in place to avoid dropping frames.
 
 ## Keywords, scope and paging
 
 `searchText` stores one row per message containing words. It holds the
 normalized text and a reference to the original. Sends and history imports
-write it in the same transaction. Edits replace it with a new ID and remove
-any old vector. Deletion removes both. Deleting a channel schedules a
-batched sweep. The host's minute worker also backfills old messages in
-resumable batches of 100, even if the server is quiet. Existing history
+write it in the same transaction. Edits replace the row. Deletion removes it.
+Deleting a channel schedules a batched sweep. The host checks every ten
+minutes for unfinished indexing, even on a quiet server.
+Each batch indexes up to 100 older messages, saves the cursor
+and immediately schedules the next batch until complete. Existing history
 becomes searchable as that backfill and the inbox fill progress.
 
 - Every query word must start a word in the body, ignoring case. A query of
@@ -43,49 +41,30 @@ becomes searchable as that backfill and the inbox fill progress.
   of conversations and advances the newest outstanding boundary first.
   Neither inbox size nor the number of keyword matches has a fixed cutoff.
 
-## Related messages
+## Why keyword-only
 
-The PDS's `messageSearch` module owns gateway calls. It uses the same
-zero-data-retention setting as assistant memory, with OpenAI
-text-embedding-3-small at 256 dimensions. This processes ordinary private
-messages, including history, and search terms on enabled servers. See
-[server settings](../services/backend/README.md#message-search).
-Do not fall back to a provider without ZDR.
-
-One shared cron runs each minute. A missing vector on a text row is the
-queue. The worker embeds batches of up to 48 messages, each separately,
-so a quiet chat needn't fill a block. It sends up to 2,000 Unicode code
-points per message. Keyword search keeps the whole text. Late writes
-check the exact text row ID and skip superseded versions. Failed batches
-stay pending. Sending a message schedules no embedding job.
-
-A signed-in local account has its own search allowance. The component runs
-Convex vector search with conversation filters in groups of 64. It keeps
-the best 24 candidates per account with score at least 0.40 and stops
-starting new groups after 1.2 seconds. Semantic recall is approximate and
-a large inbox can time out. The action checks membership before returning
-opaque IDs. A live PDS query checks those versions, scope and membership
-again, removes keyword duplicates, and fetches the original messages.
+In a test with ten queries over the same authenticated connection in
+Maya’s seeded conversation, the median keyword response took 253 ms.
+With semantic results included, the median was 921 ms,
+excluding debounce and rendering. “kibble” found the one message with that
+word. All nine extra results were unrelated, including seven “lol” replies.
+Shawn chose keyword-only for this release. Message search sends no text to
+an embedding provider and stores no vectors. The assistant's separate
+memory feature is unchanged.
 
 ## Costs and limits
 
 - The initial prefix implementation wrote a document for every prefix of
   every distinct word. With `devFullSeed.ts` bodies 0–119, 32-character IDs
   and a group conversation ID, Convex `getDocumentSize` averaged 42.9 rows
-  and 8,617 bytes per message. This version averaged 311 bytes for keywords
-  alone and 2,672 bytes including the vector and its reference. Eight
+  and 8,617 bytes per message. This version averaged 311 bytes. Eight
   emoji-only bodies produced no rows. These are document sizes, excluding
-  database indexes, the vector index, reads, gateway and execution costs.
+  database indexes, reads and execution costs.
 - The tradeoff is read bandwidth. A rare or absent word can scan the
   searcher's entire text history. Common searches can stop at the first
   page. The phone fetches additional pages automatically as needed. A
   Convex full-text index has a [1,024 result limit](https://docs.convex.dev/production/state/limits)
   and its relevance ordering doesn't provide this chronological cursor.
-- In an isolated gateway check with 16 synthetic query/message pairs,
-  256 and 512 dimensions each ranked the intended message first in all
-  16 cases. At 128 dimensions it was 15. This checks ranking before the
-  similarity cutoff, not recall on real histories. Monitor read bandwidth,
-  vector query usage, queue progress and gateway spend as history grows.
 
 ## Later: other servers
 

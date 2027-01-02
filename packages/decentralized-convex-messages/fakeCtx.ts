@@ -209,8 +209,6 @@ export function fakeCtx(tables: Record<string, Record<string, unknown>[]>) {
     scheduler: recorder(scheduled),
     db: {
       delete: (id: string) => update(id, "delete", () => null),
-      normalizeId: (table: string, id: string) =>
-        id.startsWith(table + ":") ? id : null,
       get: (id: string) => {
         const table = id.slice(0, id.indexOf(":"));
         return Promise.resolve(

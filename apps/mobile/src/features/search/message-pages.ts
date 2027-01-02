@@ -7,7 +7,6 @@ export interface RequestPage {
   account: string;
   afterConversation?: string;
   cursor?: string;
-  related?: string[];
 }
 export interface Page extends RequestPage {
   found: {
@@ -24,9 +23,7 @@ function stream({ account, afterConversation }: RequestPage) {
 // Each group of conversations and account has an independent time
 // cursor. Only show hits that cannot be preceded by an unloaded hit.
 export function mergePages(pages: readonly Page[], asked: RequestPage[]) {
-  const latest = new Map(
-    pages.filter((p) => !p.related).map((p) => [stream(p), p]),
-  );
+  const latest = new Map(pages.map((p) => [stream(p), p]));
   const requested = new Set(asked.map(stream));
   const cursors = new Set(
     asked.map((p) => JSON.stringify([stream(p), p.cursor])),
@@ -54,38 +51,19 @@ export function mergePages(pages: readonly Page[], asked: RequestPage[]) {
 
 export function hitsIn(pages: readonly Page[], through: number) {
   const seen = new Set<string>();
-  const hits = pages.flatMap(({ account, found, related }) => {
+  const hits = pages.flatMap(({ account, found }) => {
     const conversations = new Map(
       found.conversations.map((c) => [c.conversationId, c]),
     );
     return found.messages.flatMap((message) => {
       const conversation = conversations.get(message.conversationId);
       const key = account + " " + message.messageId;
-      if (
-        !conversation ||
-        seen.has(key) ||
-        (!related && message.sentAt < through)
-      )
-        return [];
+      if (!conversation || seen.has(key) || message.sentAt < through) return [];
       seen.add(key);
-      return [{ account, conversation, key, message, semantic: !!related }];
+      return [{ account, conversation, key, message }];
     });
   });
-  return hits.sort(
-    (a, b) =>
-      Number(a.semantic) - Number(b.semantic) ||
-      (a.semantic ? 0 : b.message.sentAt - a.message.sentAt),
-  );
-}
-
-// Numbers and codes have to match literally. A phrase with a number in
-// it (for example, a street address) can still have meaningful context.
-export function semanticQuery(text: string) {
-  return (
-    text.length > 1 &&
-    /\p{L}/u.test(text) &&
-    !/^[\p{L}\p{N}_-]*\p{N}[\p{L}\p{N}_-]*$/u.test(text)
-  );
+  return hits.sort((a, b) => b.message.sentAt - a.message.sentAt);
 }
 
 export function stableOrder<T extends { key: string }>(

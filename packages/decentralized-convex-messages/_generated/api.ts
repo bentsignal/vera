@@ -77,8 +77,6 @@ import type * as searchIndex from "../searchIndex.js";
 import type * as searchMerge from "../searchMerge.js";
 import type * as searchScope from "../searchScope.js";
 import type * as searchShapes from "../searchShapes.js";
-import type * as searchTables from "../searchTables.js";
-import type * as searchVectors from "../searchVectors.js";
 import type * as searchWords from "../searchWords.js";
 import type * as sending from "../sending.js";
 import type * as sequences from "../sequences.js";
@@ -187,8 +185,6 @@ const fullApi: ApiFromModules<{
   searchMerge: typeof searchMerge;
   searchScope: typeof searchScope;
   searchShapes: typeof searchShapes;
-  searchTables: typeof searchTables;
-  searchVectors: typeof searchVectors;
   searchWords: typeof searchWords;
   sending: typeof sending;
   sequences: typeof sequences;

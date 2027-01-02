@@ -43,7 +43,6 @@ export const INDEXES: Record<string, Record<string, string[]>> = {
   searchText: {
     by_conversation_sent: ["conversationId", "position"],
     by_message: ["message"],
-    by_vector: ["vector"],
   },
   messages: {
     by_chat_sent: ["conversationId", "threadOnly", "sentAt"],

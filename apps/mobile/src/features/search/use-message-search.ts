@@ -15,7 +15,6 @@ import { pdsResultOr } from "~/features/messaging/results";
 import { normalizeSearch } from "./debounce";
 import { hitsIn, mergePages, stableOrder } from "./message-pages";
 import { searchWordsOf } from "./snippet";
-import { useRelated } from "./use-related";
 import { useSearchQueries } from "./use-search-query";
 
 /** A message a search found, with what its row shows. */
@@ -59,7 +58,6 @@ function useSearchPages(
   const text = normalizeSearch(query);
   const key = JSON.stringify([accounts, within?.conversationId, text]);
   const enabled = searchWordsOf(text).length > 0;
-  const related = useRelated(accounts, text, within?.conversationId);
   const [more, setMore] = useState<{
     key: string;
     requests: RequestPage[];
@@ -74,7 +72,6 @@ function useSearchPages(
   const requests = [
     ...accounts.map((account): RequestPage => ({ account })),
     ...extra,
-    ...related.requests,
   ];
   const answer = useSearchQueries({
     queries: requests.map(({ account, ...rest }) =>
@@ -103,7 +100,7 @@ function useSearchPages(
   if (!answer.isLoading && needed.length) {
     setMore({ key, target, requests: [...extra, ...needed] });
   }
-  const ready = related.ready && !answer.isLoading && !needed.length;
+  const ready = !answer.isLoading && !needed.length;
   function loadMore() {
     if (ready && next.length) {
       setMore({
@@ -127,7 +124,7 @@ interface Shown {
 }
 
 /**
- * Keyword hits (newest first) and related messages for one debounced query,
+ * Keyword hits, newest first, for one debounced query,
  * across the visible accounts, or with `within`, in that one conversation.
  * Each account's home PDS searches the messages it stores (see
  * `searchMessages`), a page at a time: `loadMore` asks for the next. The
@@ -183,6 +180,7 @@ export function useMessageSearch(
     result.scope === scope ? result : { hits: undefined, query: "" };
   return {
     complete: result.complete,
+    searching: !ready,
     hits: visibleResult.hits,
     loadMore: search.loadMore,
     query: visibleResult.query,

@@ -17,7 +17,6 @@ import {
   said,
   spaceRole,
 } from "./protocol.ts";
-import { searchTables } from "./searchTables.ts";
 import { spaceTables } from "./spaceTables.ts";
 
 export default defineSchema({
@@ -191,7 +190,16 @@ export default defineSchema({
       "conversationId",
       "sentAt",
     ]),
-  ...searchTables,
+  // One compact row per message with words. Search scans these without
+  // loading attachments, quotes or link cards for messages that don't match.
+  searchText: defineTable({
+    conversationId: v.string(),
+    message: v.id("messages"),
+    position: v.string(),
+    terms: v.string(),
+  })
+    .index("by_conversation_sent", ["conversationId", "position"])
+    .index("by_message", ["message"]),
   // Each message a conversation shows (not one kept in its thread), with
   // its number in sent order, so unread messages are counted without
   // reading them (see sequences.ts).

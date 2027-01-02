@@ -2,12 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 
 import type { Page } from "./message-pages.ts";
-import {
-  hitsIn,
-  mergePages,
-  semanticQuery,
-  stableOrder,
-} from "./message-pages.ts";
+import { hitsIn, mergePages, stableOrder } from "./message-pages.ts";
 
 function page(
   account: string,
@@ -64,12 +59,15 @@ void test("advance the newest boundary first, including through pages without ma
   );
 });
 
-void test("keyword hits precede related hits, which keep their rank and never duplicate a row", () => {
-  const related = { ...page("a", [3, 1, 2], null), related: ["x", "y", "z"] };
-  const pages = [page("a", [1], null), page("b", [2], null), related];
+void test("merge pages newest first, deduplicating only within each account", () => {
+  const pages = [
+    page("a", [3, 1], null),
+    page("b", [2], null),
+    page("a", [2, 1], null),
+  ];
   assert.deepEqual(
     hitsIn(pages, -Infinity).map((hit) => hit.key),
-    ["b 2", "a 1", "a 3", "a 2"],
+    ["a 3", "b 2", "a 2", "a 1"],
   );
 });
 
@@ -77,21 +75,14 @@ void test("appending a page or refreshing a message preserves surviving rows in 
   const before = [
     { key: "first", text: "old" },
     { key: "removed", text: "gone" },
-    { key: "semantic", text: "match" },
+    { key: "last", text: "match" },
   ];
   const edited = { key: "first", text: "edited" };
   const added = { key: "new", text: "page 2" };
-  const semantic = { key: "semantic", text: "match" };
-  assert.deepEqual(stableOrder(before, [added, edited, semantic]), [
+  const last = { key: "last", text: "match" };
+  assert.deepEqual(stableOrder(before, [added, edited, last]), [
     edited,
-    semantic,
+    last,
     added,
   ]);
-});
-
-void test("codes and numbers stay literal while phrases can use both searches", () => {
-  for (const text of ["", "!", "f", "12345", "qzxxg98765", "AB-123"])
-    assert.equal(semanticQuery(text), false);
-  for (const text of ["pet food", "12 Main St", "飛行機"])
-    assert.equal(semanticQuery(text), true);
 });

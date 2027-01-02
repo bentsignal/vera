@@ -28,10 +28,12 @@ crons.hourly(
   {},
 );
 
+// Start the one-time keyword backfill even on quiet servers. It schedules
+// its own next batch and only reads its completion marker once caught up.
 crons.interval(
   "index message history",
-  { minutes: 1 },
-  internal.messageSearch.build,
+  { minutes: 10 },
+  internal.searchHistory.fill,
   {},
 );
 

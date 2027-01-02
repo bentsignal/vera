@@ -13,6 +13,7 @@ import { ScreenList } from "~/components/screen-list";
 import { messageDestination } from "~/features/activity/activity-destination";
 import { AccountScope, useAccount } from "~/features/messaging/account";
 import { MessageHitRow } from "~/features/search/message-row";
+import { SearchProgress } from "~/features/search/search-progress";
 import { searchWordsOf } from "~/features/search/snippet";
 import { useMessageSearch } from "~/features/search/use-message-search";
 import { useSearchText } from "~/features/search/use-search-query";
@@ -37,10 +38,13 @@ function ConversationSearch({
   const searchBar = useRef<SearchBarCommands>(null);
   const navigation = useNavigation<StackEvents>();
   const { query: typed, onChangeText } = useSearchText();
-  const { complete, hits, loadMore, query } = useMessageSearch(typed, {
-    account,
-    conversationId,
-  });
+  const { complete, hits, loadMore, query, searching } = useMessageSearch(
+    typed,
+    {
+      account,
+      conversationId,
+    },
+  );
   const words = searchWordsOf(query);
   // Opening the screen puts the field over the keyboard once it has slid
   // in: iOS ignores focusing a search bar that's still moving.
@@ -104,6 +108,7 @@ function ConversationSearch({
           />
         )}
       />
+      <SearchProgress searching={searching} />
     </>
   );
 }

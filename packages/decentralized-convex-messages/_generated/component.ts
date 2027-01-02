@@ -3354,7 +3354,6 @@ export type ComponentApi<Name extends string | undefined = string | undefined> =
                   afterConversation?: string;
                   conversationId?: string;
                   cursor?: string;
-                  related?: Array<string>;
                   text: string;
                 };
                 type: "searchMessages";
@@ -6090,29 +6089,6 @@ export type ComponentApi<Name extends string | undefined = string | undefined> =
       >;
     };
     searchIndex: {
-      fill: FunctionReference<"mutation", "internal", {}, boolean, Name>;
-    };
-    searchVectors: {
-      nearest: FunctionReference<
-        "action",
-        "internal",
-        { conversationId?: string; self: string; vector: Array<number> },
-        Array<string>,
-        Name
-      >;
-      pending: FunctionReference<
-        "query",
-        "internal",
-        {},
-        Array<{ source: string; text: string }>,
-        Name
-      >;
-      save: FunctionReference<
-        "mutation",
-        "internal",
-        { items: Array<{ embedding: Array<number>; source: string }> },
-        null,
-        Name
-      >;
+      fill: FunctionReference<"mutation", "internal", {}, null, Name>;
     };
   };

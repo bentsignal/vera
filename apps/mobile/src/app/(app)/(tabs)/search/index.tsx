@@ -1,4 +1,4 @@
-import { Pressable, Text, View } from "react-native";
+import { Platform, Pressable, Text, View } from "react-native";
 import { Stack, useFocusEffect, useRouter } from "expo-router";
 
 import type { MessageHit } from "~/features/search/use-message-search";
@@ -12,6 +12,7 @@ import {
   focusNativeSearch,
   nativeSearchBarRef,
 } from "~/features/search/native-search";
+import { SearchProgress } from "~/features/search/search-progress";
 import { searchWordsOf } from "~/features/search/snippet";
 import { useMessageSearch } from "~/features/search/use-message-search";
 import { useSearchResults } from "~/features/search/use-search";
@@ -94,7 +95,8 @@ export default function SearchScreen() {
   const { query: typed, onChangeText } = useSearchText();
   // Everything shows the search the messages answer, so chats and people
   // never show for one search beside messages for another.
-  const { complete, hits, loadMore, query } = useMessageSearch(typed);
+  const { complete, hits, loadMore, query, searching } =
+    useMessageSearch(typed);
   const results = useSearchResults(query);
   const words = searchWordsOf(query);
   const rows = rowsOf(results, hits);
@@ -140,7 +142,13 @@ export default function SearchScreen() {
 
   return (
     <>
-      <Stack.Title>Search</Stack.Title>
+      {/* On iOS the detached search tab focuses immediately. A large
+          title would briefly appear before the keyboard hides it. */}
+      {Platform.OS === "ios" ? (
+        <Stack.Screen options={{ headerLargeTitleEnabled: false }} />
+      ) : (
+        <Stack.Title>Search</Stack.Title>
+      )}
       <Stack.SearchBar
         ref={nativeSearchBarRef}
         placeholder="People, chats, spaces, messages"
@@ -176,6 +184,7 @@ export default function SearchScreen() {
           )
         }
       />
+      <SearchProgress searching={searching} underStatusBar />
     </>
   );
 }

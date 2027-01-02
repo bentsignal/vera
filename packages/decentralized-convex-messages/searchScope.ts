@@ -8,12 +8,12 @@ export async function searchScope(
   self: string,
   conversationId?: string,
   after?: string,
-  limit = 128,
 ) {
   if (conversationId !== undefined) {
     await requireAccess(ctx, conversationId, self);
     return { ids: [conversationId], moreScopes: undefined };
   }
+  const limit = 128;
   const rows = await ctx.db
     .query("inboxEntries")
     .withIndex("by_account_conversation", (q) => {

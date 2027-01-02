@@ -14,31 +14,10 @@ import { profiles } from "./includes.ts";
 import { fail, isVisitor, requireAccountId, toMessage } from "./model.ts";
 import { readNewestFirst } from "./searchMerge.ts";
 import { searchScope } from "./searchScope.ts";
-import { saysAll, searchWords } from "./searchWords.ts";
+import { searchWords } from "./searchWords.ts";
 import { spaceReads } from "./spaceReads.ts";
 
 type Queries = (typeof messagesProtocol)["queries"];
-
-// Candidates carry only opaque version IDs. Resolve them again under
-// current membership so edits, deletes and removals invalidate a result.
-async function relatedRows(
-  ctx: QueryCtx,
-  ids: string[],
-  conversationId?: string,
-) {
-  if (ids.length > 32) return fail("INVALID_CURSOR");
-  const entries = await Promise.all(
-    ids.map(async (raw) => {
-      const id = ctx.db.normalizeId("searchText", raw);
-      return id === null ? null : ctx.db.get(id);
-    }),
-  );
-  return entries.filter(
-    (row): row is Doc<"searchText"> =>
-      row?.vector !== undefined &&
-      (conversationId === undefined || row.conversationId === conversationId),
-  );
-}
 
 export async function searchMessages(
   ctx: QueryCtx,
@@ -50,26 +29,16 @@ export async function searchMessages(
     return { conversations: [], messages: [], next: null };
   const spaces = spaceReads(ctx);
   const accessTo = accessFinder(ctx, self, spaces);
-  const { ids, moreScopes } =
-    args.related === undefined
-      ? await searchScope(
-          ctx,
-          self,
-          args.conversationId,
-          args.afterConversation,
-        )
-      : { ids: [], moreScopes: undefined };
-  const { rows, next } =
-    args.related === undefined
-      ? await readNewestFirst(ctx, ids, words, args.cursor)
-      : {
-          rows: await relatedRows(ctx, args.related, args.conversationId),
-          next: null,
-        };
+  const { ids, moreScopes } = await searchScope(
+    ctx,
+    self,
+    args.conversationId,
+    args.afterConversation,
+  );
+  const { rows, next } = await readNewestFirst(ctx, ids, words, args.cursor);
   const shown = new Map<string, Doc<"conversations">>();
   const found = await Promise.all(
     rows.map(async (row) => {
-      if (args.related !== undefined && saysAll(row.terms, words)) return null;
       const access = await accessTo(row.conversationId);
       if (!access) return null;
       const message = await ctx.db.get(row.message);
